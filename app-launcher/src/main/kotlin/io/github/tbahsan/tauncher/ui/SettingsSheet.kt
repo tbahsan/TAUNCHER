@@ -14,66 +14,90 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.tbahsan.tauncher.R
 import io.github.tbahsan.tauncher.data.InstalledIconPack
 import io.github.tbahsan.tauncher.theming.CalendarSystem
+import io.github.tbahsan.tauncher.theming.ClockStyle
+import io.github.tbahsan.tauncher.theming.FontChoice
+import io.github.tbahsan.tauncher.theming.GirihPattern
+import io.github.tbahsan.tauncher.theming.GirihWeight
+import io.github.tbahsan.tauncher.theming.IconShape
+import io.github.tbahsan.tauncher.theming.IconSize
 import io.github.tbahsan.tauncher.theming.LauncherSettings
 import io.github.tbahsan.tauncher.theming.ThemeMode
 import io.github.tbahsan.tauncher.theming.WallpaperSource
+import io.github.tbahsan.tauncher.theming.calendar.PrayerSolarEngine
 
 /**
- * The settings sheet — long-press the home screen to open it.
- *
- * Every control writes straight through to DataStore via [onSave]; the
- * settings flow then recomposes the whole UI, so this sheet can never drift
- * from what is rendered (the same single-source-of-truth rule as
- * LauncherSettings itself).
- *
- * Chip labels come from string resources (row-29 string hygiene — the
- * enums' own `label` fields are developer-facing only).
+ * Full Monochrome Geometry customization studio — long-press empty home space
+ * to open. Every control writes atomically through [onSave] to DataStore.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsSheet(
     settings: LauncherSettings,
     iconPacks: List<InstalledIconPack>,
+    homeCustom: Boolean,
+    hasHiddenPin: Boolean,
     onDismiss: () -> Unit,
     onSave: (LauncherSettings) -> Unit,
     onPickWallpaper: () -> Unit,
+    onExportBackup: () -> Unit,
+    onImportBackup: () -> Unit,
+    onAddQsTile: () -> Unit,
+    onSetHiddenPin: (String?) -> Unit,
+    onResetHome: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var prayerSectionExpanded by remember { mutableStateOf(settings.prayerTimesEnabled) }
+    var showPinDialog by remember { mutableStateOf(false) }
+    var newPin by remember { mutableStateOf("") }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(
                 text = stringResource(R.string.settings_title),
                 style = MaterialTheme.typography.headlineSmall,
             )
 
+            // --- Appearance ---
             Section(stringResource(R.string.settings_theme)) {
-                ChipRow {
+                ChipWrap {
                     for (mode in ThemeMode.entries) {
                         FilterChip(
                             selected = settings.themeMode == mode,
@@ -84,26 +108,87 @@ fun SettingsSheet(
                 }
             }
 
-            Section(stringResource(R.string.settings_calendar)) {
-                ChipRow {
-                    for (system in CalendarSystem.entries) {
+            Section(stringResource(R.string.settings_clock_style)) {
+                ChipWrap {
+                    for (style in ClockStyle.entries) {
                         FilterChip(
-                            selected = settings.calendarSystem == system,
-                            onClick = { onSave(settings.copy(calendarSystem = system)) },
-                            label = { Text(stringResource(system.labelRes())) },
+                            selected = settings.clockStyle == style,
+                            onClick = { onSave(settings.copy(clockStyle = style)) },
+                            label = { Text(stringResource(style.labelRes())) },
                         )
                     }
                 }
             }
 
-            // Icon packs: offered only when at least one pack is installed —
-            // an "Original"-only list would just be noise.
+            Section(stringResource(R.string.settings_font)) {
+                ChipWrap {
+                    for (font in FontChoice.entries) {
+                        FilterChip(
+                            selected = settings.fontChoice == font,
+                            onClick = { onSave(settings.copy(fontChoice = font)) },
+                            label = { Text(stringResource(font.labelRes())) },
+                        )
+                    }
+                }
+            }
+
+            // --- Wallpaper & Girih ---
+            HorizontalDivider()
+
+            Section(stringResource(R.string.settings_wallpaper)) {
+                ChipWrap {
+                    FilterChip(
+                        selected = settings.wallpaperSource == WallpaperSource.BUNDLED_GIRIH,
+                        onClick = { onSave(settings.copy(wallpaperSource = WallpaperSource.BUNDLED_GIRIH)) },
+                        label = { Text(stringResource(R.string.wallpaper_bundled)) },
+                    )
+                    FilterChip(
+                        selected = settings.wallpaperSource == WallpaperSource.USER_PHOTO,
+                        onClick = onPickWallpaper,
+                        label = { Text(stringResource(R.string.wallpaper_photo)) },
+                    )
+                }
+            }
+
+            SwitchRow(
+                title = stringResource(R.string.settings_girih),
+                checked = settings.geometryEnabled,
+                onChange = { onSave(settings.copy(geometryEnabled = it)) },
+            )
+
+            if (settings.geometryEnabled || settings.wallpaperSource == WallpaperSource.BUNDLED_GIRIH) {
+                Section(stringResource(R.string.settings_girih_pattern)) {
+                    ChipWrap {
+                        for (pattern in GirihPattern.entries) {
+                            FilterChip(
+                                selected = settings.girihPattern == pattern,
+                                onClick = { onSave(settings.copy(girihPattern = pattern)) },
+                                label = { Text(stringResource(pattern.labelRes())) },
+                            )
+                        }
+                    }
+                }
+                if (settings.geometryEnabled) {
+                    Section(stringResource(R.string.settings_girih_weight)) {
+                        ChipWrap {
+                            for (weight in GirihWeight.entries) {
+                                FilterChip(
+                                    selected = settings.girihWeight == weight,
+                                    onClick = { onSave(settings.copy(girihWeight = weight)) },
+                                    label = { Text(stringResource(weight.labelRes())) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // --- Icons & Density ---
+            HorizontalDivider()
+
             if (iconPacks.isNotEmpty()) {
                 Section(stringResource(R.string.settings_icon_pack)) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
+                    ChipWrap {
                         FilterChip(
                             selected = settings.iconPackPackage == null,
                             onClick = { onSave(settings.copy(iconPackPackage = null)) },
@@ -116,6 +201,30 @@ fun SettingsSheet(
                                 label = { Text(pack.label) },
                             )
                         }
+                    }
+                }
+            }
+
+            Section(stringResource(R.string.settings_icon_shape)) {
+                ChipWrap {
+                    for (shape in IconShape.entries) {
+                        FilterChip(
+                            selected = settings.iconShape == shape,
+                            onClick = { onSave(settings.copy(iconShape = shape)) },
+                            label = { Text(stringResource(shape.labelRes())) },
+                        )
+                    }
+                }
+            }
+
+            Section(stringResource(R.string.settings_icon_size)) {
+                ChipWrap {
+                    for (size in IconSize.entries) {
+                        FilterChip(
+                            selected = settings.iconSize == size,
+                            onClick = { onSave(settings.copy(iconSize = size)) },
+                            label = { Text(stringResource(size.labelRes())) },
+                        )
                     }
                 }
             }
@@ -136,16 +245,18 @@ fun SettingsSheet(
                 )
             }
 
+            Section(stringResource(R.string.settings_dock_size)) {
+                Stepper(
+                    value = settings.dockSize,
+                    range = 3..5,
+                    onChange = { onSave(settings.copy(dockSize = it)) },
+                )
+            }
+
             SwitchRow(
                 title = stringResource(R.string.settings_labels),
                 checked = settings.showLabels,
                 onChange = { onSave(settings.copy(showLabels = it)) },
-            )
-
-            SwitchRow(
-                title = stringResource(R.string.settings_girih),
-                checked = settings.geometryEnabled,
-                onChange = { onSave(settings.copy(geometryEnabled = it)) },
             )
 
             SwitchRow(
@@ -154,24 +265,166 @@ fun SettingsSheet(
                 onChange = { onSave(settings.copy(showStatusStrip = it)) },
             )
 
-            Section(stringResource(R.string.settings_wallpaper)) {
-                ChipRow {
-                    FilterChip(
-                        selected = settings.wallpaperSource == WallpaperSource.BUNDLED_GIRIH,
-                        onClick = { onSave(settings.copy(wallpaperSource = WallpaperSource.BUNDLED_GIRIH)) },
-                        label = { Text(stringResource(R.string.wallpaper_bundled)) },
+            // --- Calendar & Opt-In Prayer (collapsed by default per §2 row 13) ---
+            HorizontalDivider()
+
+            Section(stringResource(R.string.settings_calendar)) {
+                ChipWrap {
+                    for (system in CalendarSystem.entries) {
+                        FilterChip(
+                            selected = settings.calendarSystem == system,
+                            onClick = { onSave(settings.copy(calendarSystem = system)) },
+                            label = { Text(stringResource(system.labelRes())) },
+                        )
+                    }
+                }
+            }
+
+            SwitchRow(
+                title = stringResource(R.string.settings_triple_calendar),
+                checked = settings.tripleCalendarStrip,
+                onChange = { onSave(settings.copy(tripleCalendarStrip = it)) },
+            )
+
+            TextButton(onClick = { prayerSectionExpanded = !prayerSectionExpanded }) {
+                Text(
+                    stringResource(
+                        if (prayerSectionExpanded) R.string.settings_prayer_hide else R.string.settings_prayer_show,
+                    ),
+                )
+            }
+            if (prayerSectionExpanded) {
+                SwitchRow(
+                    title = stringResource(R.string.settings_prayer_enable),
+                    checked = settings.prayerTimesEnabled,
+                    onChange = { onSave(settings.copy(prayerTimesEnabled = it)) },
+                )
+                if (settings.prayerTimesEnabled) {
+                    Section(stringResource(R.string.settings_prayer_city)) {
+                        ChipWrap {
+                            for (city in PrayerSolarEngine.BUNDLED_CITIES) {
+                                FilterChip(
+                                    selected = settings.prayerCityId == city.id,
+                                    onClick = { onSave(settings.copy(prayerCityId = city.id)) },
+                                    label = { Text(city.name) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // --- Motion, Privacy, Quick Settings & SAF Backup ---
+            HorizontalDivider()
+
+            Section(stringResource(R.string.settings_motion)) {
+                ChipWrap {
+                    val speeds = listOf(
+                        0f to R.string.motion_off,
+                        0.5f to R.string.motion_slow,
+                        1.0f to R.string.motion_normal,
+                        1.5f to R.string.motion_fast,
+                        2.0f to R.string.motion_snappy,
                     )
-                    FilterChip(
-                        selected = settings.wallpaperSource == WallpaperSource.USER_PHOTO,
-                        // Picking a photo persists it through the activity's
-                        // Photo Picker result; selecting the chip alone only
-                        // marks the intent.
-                        onClick = onPickWallpaper,
-                        label = { Text(stringResource(R.string.wallpaper_photo)) },
-                    )
+                    for ((scale, labelId) in speeds) {
+                        FilterChip(
+                            selected = settings.motionScale == scale,
+                            onClick = { onSave(settings.copy(motionScale = scale)) },
+                            label = { Text(stringResource(labelId)) },
+                        )
+                    }
+                }
+            }
+
+            Section(stringResource(R.string.settings_backup_title)) {
+                Text(
+                    text = stringResource(R.string.settings_backup_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                ChipWrap {
+                    OutlinedButton(onClick = onExportBackup) {
+                        Text(stringResource(R.string.backup_export))
+                    }
+                    OutlinedButton(onClick = onImportBackup) {
+                        Text(stringResource(R.string.backup_import))
+                    }
+                }
+            }
+
+            Section(stringResource(R.string.settings_tools_title)) {
+                ChipWrap {
+                    OutlinedButton(onClick = onAddQsTile) {
+                        Text(stringResource(R.string.settings_add_qs_tile))
+                    }
+                    OutlinedButton(onClick = {
+                        newPin = ""
+                        showPinDialog = true
+                    }) {
+                        Text(
+                            stringResource(
+                                if (hasHiddenPin) R.string.settings_change_pin else R.string.settings_set_pin,
+                            ),
+                        )
+                    }
+                }
+            }
+
+            if (homeCustom) {
+                TextButton(onClick = onResetHome) {
+                    Text(stringResource(R.string.reset_home_layout))
                 }
             }
         }
+    }
+
+    if (showPinDialog) {
+        AlertDialog(
+            onDismissRequest = { showPinDialog = false },
+            title = { Text(stringResource(R.string.settings_pin_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.hidden_pin_honesty_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = newPin,
+                        onValueChange = { newPin = it.filter(Char::isDigit).take(6) },
+                        label = { Text(stringResource(R.string.hidden_pin_label)) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = newPin.length >= 4,
+                    onClick = {
+                        onSetHiddenPin(newPin)
+                        showPinDialog = false
+                    },
+                ) {
+                    Text(stringResource(R.string.save))
+                }
+            },
+            dismissButton = {
+                Row {
+                    if (hasHiddenPin) {
+                        TextButton(onClick = {
+                            onSetHiddenPin(null)
+                            showPinDialog = false
+                        }) {
+                            Text(stringResource(R.string.clear_pin))
+                        }
+                    }
+                    TextButton(onClick = { showPinDialog = false }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            },
+        )
     }
 }
 
@@ -187,12 +440,17 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChipRow(content: @Composable () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+private fun ChipWrap(content: @Composable () -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        content()
+    }
 }
 
-/** − / + stepper. The glyphs are mathematical symbols, not translatable strings. */
 @Composable
 private fun Stepper(value: Int, range: IntRange, onChange: (Int) -> Unit) {
     Row(
@@ -247,8 +505,6 @@ private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
     }
 }
 
-// Enum → string resource. The mapping lives in code; the user-facing text
-// lives in resources (row-29 string hygiene).
 @StringRes
 private fun ThemeMode.labelRes(): Int = when (this) {
     ThemeMode.SYSTEM -> R.string.theme_system
@@ -261,4 +517,50 @@ private fun CalendarSystem.labelRes(): Int = when (this) {
     CalendarSystem.GREGORIAN -> R.string.calendar_gregorian
     CalendarSystem.HIJRI -> R.string.calendar_hijri
     CalendarSystem.BANGLA -> R.string.calendar_bangla
+}
+
+@StringRes
+private fun GirihPattern.labelRes(): Int = when (this) {
+    GirihPattern.LATTICE -> R.string.girih_lattice
+    GirihPattern.ZELLIJ -> R.string.girih_zellij
+    GirihPattern.KHATAM -> R.string.girih_khatam
+    GirihPattern.MIHRAB -> R.string.girih_mihrab
+}
+
+@StringRes
+private fun GirihWeight.labelRes(): Int = when (this) {
+    GirihWeight.OFF -> R.string.girih_weight_off
+    GirihWeight.SUBTLE -> R.string.girih_weight_subtle
+    GirihWeight.BOLD -> R.string.girih_weight_bold
+}
+
+@StringRes
+private fun IconShape.labelRes(): Int = when (this) {
+    IconShape.Adaptive -> R.string.shape_adaptive
+    IconShape.Circle -> R.string.shape_circle
+    IconShape.Squircle -> R.string.shape_squircle
+    IconShape.RoundedSquare -> R.string.shape_rounded
+    IconShape.Teardrop -> R.string.shape_teardrop
+}
+
+@StringRes
+private fun IconSize.labelRes(): Int = when (this) {
+    IconSize.SMALL -> R.string.size_small
+    IconSize.MEDIUM -> R.string.size_medium
+    IconSize.LARGE -> R.string.size_large
+}
+
+@StringRes
+private fun ClockStyle.labelRes(): Int = when (this) {
+    ClockStyle.HERO -> R.string.clock_hero
+    ClockStyle.MONO -> R.string.clock_mono
+    ClockStyle.HALO -> R.string.clock_halo
+    ClockStyle.PLATE -> R.string.clock_plate
+}
+
+@StringRes
+private fun FontChoice.labelRes(): Int = when (this) {
+    FontChoice.SANS -> R.string.font_sans
+    FontChoice.SERIF -> R.string.font_serif
+    FontChoice.MONO -> R.string.font_mono
 }

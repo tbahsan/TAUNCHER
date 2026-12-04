@@ -283,7 +283,7 @@
     <div class="reveal in">
       <p class="eyebrow">
         <svg width="9" height="9" viewBox="0 0 108 108" aria-hidden="true"><g stroke="#8f8f8a" stroke-width="10" fill="none"><path d="M54 20 L88 54 L54 88 L20 54 Z"/><path d="M30 30 H78 V78 H30 Z"/></g></svg>
-        Open source · Android 14+ · Zero permissions
+        Open source · Android 14+ · Zero runtime permissions
       </p>
       <h1>A launcher drawn<br><em>with geometry.</em></h1>
       <p class="lede">
@@ -296,7 +296,7 @@
         <a class="btn btn-primary" href="https://github.com/tbahsan/TAUNCHER/releases">Get the APK</a>
         <a class="btn btn-ghost" href="https://github.com/tbahsan/TAUNCHER">View source</a>
       </div>
-      <p class="cta-note">v0.1.1 · GPL-3.0 · the phone above is a design concept — the shipped app is simpler today, and growing weekly</p>
+      <p class="cta-note">v0.1.6 · GPL-3.0 · core launcher, theming studio, icon-pack engine &amp; Bangla i18n shipped — widgets next</p>
     </div>
 
     <!-- Phone stage: soft glow, rotating girih rosette, floating mockup.
@@ -401,10 +401,10 @@
 
   <!-- ================= STATS ================= -->
   <div class="stats reveal">
-    <div class="stat"><span class="stat-num">0</span><span class="stat-label">permissions</span></div>
+    <div class="stat"><span class="stat-num">0</span><span class="stat-label">runtime permissions</span></div>
     <div class="stat"><span class="stat-num">3</span><span class="stat-label">calendar systems</span></div>
-    <div class="stat"><span class="stat-num">14</span><span class="stat-label">widget designs</span></div>
-    <div class="stat"><span class="stat-num">8</span><span class="stat-label">icon motifs</span></div>
+    <div class="stat"><span class="stat-num">4</span><span class="stat-label">girih patterns</span></div>
+    <div class="stat"><span class="stat-num">16</span><span class="stat-label">icon motifs</span></div>
   </div>
 
   <!-- ================= CALENDARS ================= -->
@@ -467,8 +467,8 @@
             <path d="M12 3 L19.5 6 V11.2 C19.5 15.9 16.3 19.4 12 21 C7.7 19.4 4.5 15.9 4.5 11.2 V6 Z"/>
           </svg>
         </div>
-        <h3>Zero permissions</h3>
-        <p>No internet, no storage, no location — ever. The manifest asks for nothing, and the permission policy is written down and enforced in review.</p>
+        <h3>Near-zero permissions</h3>
+        <p>No internet, no storage, no location, no runtime prompts. Only benign install-time <code>ACCESS_NETWORK_STATE</code> powers the status strip, enforced by PROJECT.md §9.</p>
       </div>
       <div class="card feature-card reveal" style="--d:0.06s">
         <span class="f-num">02</span>
@@ -528,8 +528,8 @@
     <div class="sec-head reveal"><span class="sec-num">03</span><span class="sec-line"></span><span class="sec-label">Trust</span></div>
     <div class="trust-grid">
       <div class="reveal">
-        <span class="zero-word">zero.</span>
-        <p class="trust-sub">permissions in the manifest. The policy is the product — written down in PROJECT.md §9 and enforced in every review.</p>
+        <span class="zero-word">0</span>
+        <p class="trust-sub">runtime permissions. Only benign <code>ACCESS_NETWORK_STATE</code> is declared for the status strip — governed by PROJECT.md §9.</p>
       </div>
       <ul class="trust-list reveal" style="--d:0.08s">
         <li>Internet access</li>
@@ -565,9 +565,8 @@
       <div class="card reveal" style="--d: 0.08s;">
         <h3>Girih Icon Pack <span style="font-family: var(--serif); font-style: italic; color: var(--ink-faint); font-size: 0.85rem;">· themes</span></h3>
         <p style="font-size: 0.87rem; color: var(--ink-soft); line-height: 1.6; margin-bottom: 20px;">
-          The theme: eight-point-star motifs drawn as vectors. Works today in
-          Nova/Lawnchair-style launchers' icon pickers — Tauncher resolving
-          packs itself is on the roadmap, not shipped yet.
+          The theme: 16 eight-point-star and girih motifs drawn as crisp vectors.
+          Works inside Tauncher as well as Nova/Lawnchair-style launchers' icon pickers.
         </p>
         <a class="btn btn-ghost" href="https://github.com/tbahsan/TAUNCHER/releases">Download pack</a>
       </div>
@@ -591,23 +590,23 @@
     </p>
     <div class="status-cols">
       <div class="card reveal">
-        <h3>Working</h3>
+        <h3>Working (v0.1.6)</h3>
         <ul>
-          <li>Swipable home pages + searchable drawer</li>
-          <li>Settings: theme, calendars, grids, wallpaper</li>
-          <li>Offline calendar engine, golden-tested</li>
-          <li>Girih wallpaper layers + photo wallpaper</li>
-          <li>Icon-pack motifs + appfilter tooling</li>
+          <li>Multi-page drag &amp; drop home, floating dock, swipe-up drawer &amp; control center</li>
+          <li>4 girih patterns, 5 icon shapes, 4 clock styles, motion tokens &amp; photo wallpaper</li>
+          <li>Icon-pack resolution + 16-motif girih icon pack with Original fallback</li>
+          <li>Offline Gregorian/Hijri/Bangla calendars + opt-in offline Prayer &amp; Qibla engine</li>
+          <li>Hidden apps with PIN, battery QS tile, SAF JSON backup/restore &amp; Bangla (<code>values-bn</code>)</li>
         </ul>
       </div>
       <div class="card reveal" style="--d:0.08s">
         <h3>Next</h3>
         <ul>
-          <li>Drag &amp; drop, home shortcuts</li>
-          <li>Icon-pack resolution in the launcher</li>
-          <li>Widget engine (shelf → code)</li>
-          <li>Bangla translation, values-bn</li>
-          <li>Umm al-Qura year table for exact Hijri</li>
+          <li>AppWidgetHost + Glance starter widgets (Phase 4)</li>
+          <li>Per-widget backgrounds &amp; widget stacks</li>
+          <li>User-installed SAF font slot &amp; notification badges</li>
+          <li>Umm al-Qura year table + multi-year Bangla anchors</li>
+          <li>R8 release hardening, macrobenchmarks &amp; F-Droid listing</li>
         </ul>
       </div>
     </div>

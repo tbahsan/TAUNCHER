@@ -2,22 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-        No runtime permissions today: no INTERNET, no background services,
-        nothing to track. Project permission policy (PROJECT.md §9): benign
-        normal permissions only when they power a visible feature; special
-        access only as opt-in; never location/phone-state/contacts.
-
-        The <queries> block below is NOT a permission and triggers no prompt —
-        it is the visibility declaration Android 11+ requires before the
-        system will let us see any other apps at all. Without it a launcher's
-        app list is EMPTY (real-device report against v0.1.0, 2026-12-04).
-        We declare exactly one thing: apps offering a launcher entry point.
-    -->
-    <!--
         Tier-1 permission (PROJECT.md §9): ACCESS_NETWORK_STATE is a benign
         normal permission — no runtime prompt, no special access — powering
-        the network-type half of the status strip. Battery needs nothing:
-        the system's sticky ACTION_BATTERY_CHANGED broadcast is free.
+        the network-type half of the status strip. Everything else (battery,
+        dock, hidden apps, SAF backup, torch, QS tile) is Tier 0 (zero permissions).
     -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
@@ -26,11 +14,6 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
-        <!--
-            Icon packs (increment #2): the de-facto standard theme actions.
-            ADW lineage (what our own pack declares) + Nova. Still visibility
-            declarations — no runtime permissions added.
-        -->
         <intent>
             <action android:name="org.adw.launcher.THEMES" />
             <category android:name="android.intent.category.DEFAULT" />
@@ -55,17 +38,6 @@
             android:stateNotNeeded="true"
             android:windowSoftInputMode="adjustResize">
 
-            <!--
-                THE heart of a launcher: HOME + DEFAULT makes this activity a
-                candidate whenever the user presses the home button or swipes home.
-                The system then asks the user to pick a default (first time only).
-
-                NOTE (decision 30, 2026-12-04): a CATEGORY_LAUNCHER filter used to
-                live here so the app showed in the regular app list during early
-                development. It is gone: a launcher does not need it, and while it
-                existed, the launcher's own app could (briefly) appear in its own
-                list — exactly the class of bug an icon pack must never ship with.
-            -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
@@ -73,6 +45,22 @@
             </intent-filter>
 
         </activity>
+
+        <!--
+            Tauncher Quick Settings battery tile (PROJECT.md §9 — Tier 0).
+            BIND_QUICK_SETTINGS_TILE is required by the system to bind TO us,
+            not a permission we request from the user.
+        -->
+        <service
+            android:name=".tile.BatteryTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_qs_battery"
+            android:label="@string/qs_battery_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

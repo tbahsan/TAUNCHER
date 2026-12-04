@@ -10,5 +10,39 @@
 
 <resources>
     <item component="ComponentInfo{com.whatsapp/com.whatsapp.Main}" drawable="ic_girih_star" />
+    <item component="ComponentInfo{org.thoughtcrime.securesms/}" drawable="ic_girih_shield" />
+    <item component="ComponentInfo{org.telegram.messenger/}" drawable="ic_girih_arch" />
+    <item component="ComponentInfo{com.google.android.apps.messaging/}" drawable="ic_girih_tile" />
+    <item component="ComponentInfo{com.android.mms/}" drawable="ic_girih_tile" />
+    <item component="ComponentInfo{com.google.android.dialer/}" drawable="ic_girih_octagon" />
+    <item component="ComponentInfo{com.android.dialer/}" drawable="ic_girih_octagon" />
+    <item component="ComponentInfo{com.google.android.contacts/}" drawable="ic_girih_rosette" />
+    <item component="ComponentInfo{com.android.contacts/}" drawable="ic_girih_rosette" />
     <item component="ComponentInfo{org.mozilla.firefox/org.mozilla.firefox.App}" drawable="ic_girih_compass" />
+    <item component="ComponentInfo{com.android.chrome/}" drawable="ic_girih_compass" />
+    <item component="ComponentInfo{com.brave.browser/}" drawable="ic_girih_shield" />
+    <item component="ComponentInfo{org.fdroid.fdroid/}" drawable="ic_girih_lattice" />
+    <item component="ComponentInfo{com.android.vending/}" drawable="ic_girih_interlace" />
+    <item component="ComponentInfo{com.android.settings/}" drawable="ic_girih_rosette" />
+    <item component="ComponentInfo{com.google.android.GoogleCamera/}" drawable="ic_girih_lens" />
+    <item component="ComponentInfo{com.android.camera2/}" drawable="ic_girih_lens" />
+    <item component="ComponentInfo{com.google.android.apps.photos/}" drawable="ic_girih_lens" />
+    <item component="ComponentInfo{com.google.android.deskclock/}" drawable="ic_girih_clock" />
+    <item component="ComponentInfo{com.android.deskclock/}" drawable="ic_girih_clock" />
+    <item component="ComponentInfo{com.google.android.calculator/}" drawable="ic_girih_calc" />
+    <item component="ComponentInfo{com.android.calculator2/}" drawable="ic_girih_calc" />
+    <item component="ComponentInfo{com.google.android.calendar/}" drawable="ic_girih_lattice" />
+    <item component="ComponentInfo{com.google.android.gm/}" drawable="ic_girih_mail" />
+    <item component="ComponentInfo{net.thunderbird.android/}" drawable="ic_girih_mail" />
+    <item component="ComponentInfo{com.fsck.k9/}" drawable="ic_girih_mail" />
+    <item component="ComponentInfo{org.videolan.vlc/}" drawable="ic_girih_wave" />
+    <item component="ComponentInfo{com.spotify.music/}" drawable="ic_girih_wave" />
+    <item component="ComponentInfo{com.google.android.youtube/}" drawable="ic_girih_wave" />
+    <item component="ComponentInfo{md.obsidian/}" drawable="ic_girih_note" />
+    <item component="ComponentInfo{com.google.android.keep/}" drawable="ic_girih_note" />
+    <item component="ComponentInfo{com.google.android.apps.docs/}" drawable="ic_girih_book" />
+    <item component="ComponentInfo{com.github.android/}" drawable="ic_girih_interlace" />
+    <item component="ComponentInfo{com.termux/}" drawable="ic_girih_octagon" />
+    <item component="ComponentInfo{com.google.android.apps.maps/}" drawable="ic_girih_compass" />
+    <item component="ComponentInfo{com.google.android.documentsui/}" drawable="ic_girih_tile" />
 </resources>

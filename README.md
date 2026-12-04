@@ -5,12 +5,12 @@ By **Tasneem Bin Ahsan** · [github.com/tbahsan/TAUNCHER](https://github.com/tba
 
 A beautiful, lightweight, fully open-source launcher for **Android 14+**, with its own icon pack.
 
-> **Status:** Phase 2 in progress. Working so far: swipable home pages with a
-> live clock, searchable drawer, a settings sheet (theme, calendar system,
-> grid density, labels, girih overlay, wallpaper), an offline calendar engine
-> (Gregorian / Hijri / Bangla) with golden tests, and a girih-style icon pack
-> sample. Nothing is daily-driver ready yet. See [PROJECT.md](PROJECT.md) for
-> the full plan.
+> **Status:** `v0.1.6` — core launcher, Monochrome Geometry theming engine,
+> drawer power suite, control center, Quick Settings battery tile, SAF JSON
+> backup/restore, Bangla translation (`values-bn`), and 16-motif girih icon
+> pack are implemented with **45 JVM golden tests**. Next up:
+> AppWidgetHost + Glance starter widgets (Phase 4) and F-Droid release
+> hardening (Phase 5). See [PROJECT.md](PROJECT.md) for the full plan.
 
 ## Modules
 
@@ -46,19 +46,18 @@ DataStore · minSdk 34 (Android 14) · compileSdk 37 · Gradle 9.9.3
 Debug APKs land in `app-launcher/build/outputs/apk/debug/` and
 `iconpack/build/outputs/apk/debug/`.
 
-Run the calendar golden tests (JVM only, no device needed):
+Run all JVM golden tests (no device needed):
 
 ```sh
-./gradlew :theming-shared:test
+./gradlew :theming-shared:testDebugUnitTest :app-launcher:testDebugUnitTest
 ```
 
 ## Using a build
 
 1. Install the launcher APK (`adb install app-launcher-debug.apk`, or sideload).
 2. Press Home → choose **Tauncher** → *Always* (or once, to test).
-3. **Long-press empty home space** to open settings.
-4. The icon pack installs like any APK; pick it from a Nova/Lawnchair-style
-   launcher's icon-picker (or from Tauncher once the pack layer lands).
+3. **Long-press empty home space** to open settings; **swipe up** for the app drawer; **swipe down** for the control center.
+4. The icon pack installs like any APK; select it in Tauncher Settings → **Icon pack**, or from a Nova/Lawnchair-style launcher's icon picker.
 
 ## Credits
 

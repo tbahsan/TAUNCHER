@@ -3,10 +3,18 @@ package io.github.tbahsan.tauncher.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.tbahsan.tauncher.theming.CalendarSystem
+import io.github.tbahsan.tauncher.theming.ClockStyle
+import io.github.tbahsan.tauncher.theming.DrawerSort
+import io.github.tbahsan.tauncher.theming.FontChoice
+import io.github.tbahsan.tauncher.theming.GirihPattern
+import io.github.tbahsan.tauncher.theming.GirihWeight
+import io.github.tbahsan.tauncher.theming.IconShape
+import io.github.tbahsan.tauncher.theming.IconSize
 import io.github.tbahsan.tauncher.theming.LauncherSettings
 import io.github.tbahsan.tauncher.theming.ThemeMode
 import io.github.tbahsan.tauncher.theming.WallpaperSource
@@ -22,74 +30,88 @@ class SettingsRepository(private val context: Context) {
     val settings: Flow<LauncherSettings> = context.settingsDataStore.data.map { prefs ->
         LauncherSettings(
             themeMode = prefs[Keys.THEME_MODE]
-                ?.let { stored -> ThemeMode.entries.firstOrNull { it.name == stored } }
+                ?.let { s -> ThemeMode.entries.firstOrNull { it.name == s } }
                 ?: ThemeMode.SYSTEM,
             geometryEnabled = prefs[Keys.GEOMETRY_ENABLED] ?: true,
-            gridColumns = prefs[Keys.GRID_COLUMNS] ?: 4,
-            drawerGridColumns = prefs[Keys.DRAWER_GRID_COLUMNS] ?: 5,
+            girihPattern = prefs[Keys.GIRIH_PATTERN]
+                ?.let { s -> GirihPattern.entries.firstOrNull { it.name == s } }
+                ?: GirihPattern.LATTICE,
+            girihWeight = prefs[Keys.GIRIH_WEIGHT]
+                ?.let { s -> GirihWeight.entries.firstOrNull { it.name == s } }
+                ?: GirihWeight.SUBTLE,
+            gridColumns = (prefs[Keys.GRID_COLUMNS] ?: 4).coerceIn(3, 6),
+            drawerGridColumns = (prefs[Keys.DRAWER_GRID_COLUMNS] ?: 5).coerceIn(4, 7),
+            dockSize = (prefs[Keys.DOCK_SIZE] ?: 4).coerceIn(3, 5),
             showLabels = prefs[Keys.SHOW_LABELS] ?: true,
+            iconShape = prefs[Keys.ICON_SHAPE]
+                ?.let { s -> IconShape.entries.firstOrNull { it.name == s } }
+                ?: IconShape.Adaptive,
+            iconSize = prefs[Keys.ICON_SIZE]
+                ?.let { s -> IconSize.entries.firstOrNull { it.name == s } }
+                ?: IconSize.MEDIUM,
+            clockStyle = prefs[Keys.CLOCK_STYLE]
+                ?.let { s -> ClockStyle.entries.firstOrNull { it.name == s } }
+                ?: ClockStyle.HERO,
+            fontChoice = prefs[Keys.FONT_CHOICE]
+                ?.let { s -> FontChoice.entries.firstOrNull { it.name == s } }
+                ?: FontChoice.SANS,
             showStatusStrip = prefs[Keys.SHOW_STATUS_STRIP] ?: true,
             calendarSystem = prefs[Keys.CALENDAR_SYSTEM]
-                ?.let { stored -> CalendarSystem.entries.firstOrNull { it.name == stored } }
+                ?.let { s -> CalendarSystem.entries.firstOrNull { it.name == s } }
                 ?: CalendarSystem.GREGORIAN,
+            tripleCalendarStrip = prefs[Keys.TRIPLE_CALENDAR_STRIP] ?: false,
             prayerTimesEnabled = prefs[Keys.PRAYER_TIMES_ENABLED] ?: false,
+            prayerCityId = prefs[Keys.PRAYER_CITY_ID] ?: "dhaka",
             wallpaperSource = prefs[Keys.WALLPAPER_SOURCE]
-                ?.let { stored -> WallpaperSource.entries.firstOrNull { it.name == stored } }
+                ?.let { s -> WallpaperSource.entries.firstOrNull { it.name == s } }
                 ?: WallpaperSource.BUNDLED_GIRIH,
             wallpaperUri = prefs[Keys.WALLPAPER_URI],
             iconPackPackage = prefs[Keys.ICON_PACK_PACKAGE],
+            drawerSort = prefs[Keys.DRAWER_SORT]
+                ?.let { s -> DrawerSort.entries.firstOrNull { it.name == s } }
+                ?: DrawerSort.ALPHABETICAL,
+            motionScale = (prefs[Keys.MOTION_SCALE] ?: 1.0f)
+                .let { if (it <= 0f) 0f else it.coerceIn(0.5f, 2.0f) },
         )
     }
 
-    suspend fun setThemeMode(mode: ThemeMode) {
-        context.settingsDataStore.edit { it[Keys.THEME_MODE] = mode.name }
-    }
-
-    suspend fun setGeometryEnabled(enabled: Boolean) {
-        context.settingsDataStore.edit { it[Keys.GEOMETRY_ENABLED] = enabled }
-    }
-
-    suspend fun setGridColumns(columns: Int) {
-        context.settingsDataStore.edit { it[Keys.GRID_COLUMNS] = columns.coerceIn(3, 6) }
-    }
-
-    suspend fun setDrawerGridColumns(columns: Int) {
-        context.settingsDataStore.edit { it[Keys.DRAWER_GRID_COLUMNS] = columns.coerceIn(4, 7) }
-    }
-
-    suspend fun setShowLabels(show: Boolean) {
-        context.settingsDataStore.edit { it[Keys.SHOW_LABELS] = show }
-    }
-
-    suspend fun setCalendarSystem(system: CalendarSystem) {
-        context.settingsDataStore.edit { it[Keys.CALENDAR_SYSTEM] = system.name }
-    }
-
-    suspend fun setPrayerTimesEnabled(enabled: Boolean) {
-        context.settingsDataStore.edit { it[Keys.PRAYER_TIMES_ENABLED] = enabled }
-    }
-
     /**
-     * Write the whole settings object in one transaction — this is what the
-     * settings sheet calls. One edit block = one atomic update, no torn reads.
+     * Write the whole settings object in one transaction — one edit block =
+     * one atomic update, no torn reads.
      */
     suspend fun save(settings: LauncherSettings) {
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.THEME_MODE] = settings.themeMode.name
             prefs[Keys.GEOMETRY_ENABLED] = settings.geometryEnabled
+            prefs[Keys.GIRIH_PATTERN] = settings.girihPattern.name
+            prefs[Keys.GIRIH_WEIGHT] = settings.girihWeight.name
             prefs[Keys.GRID_COLUMNS] = settings.gridColumns.coerceIn(3, 6)
             prefs[Keys.DRAWER_GRID_COLUMNS] = settings.drawerGridColumns.coerceIn(4, 7)
+            prefs[Keys.DOCK_SIZE] = settings.dockSize.coerceIn(3, 5)
             prefs[Keys.SHOW_LABELS] = settings.showLabels
+            prefs[Keys.ICON_SHAPE] = settings.iconShape.name
+            prefs[Keys.ICON_SIZE] = settings.iconSize.name
+            prefs[Keys.CLOCK_STYLE] = settings.clockStyle.name
+            prefs[Keys.FONT_CHOICE] = settings.fontChoice.name
             prefs[Keys.SHOW_STATUS_STRIP] = settings.showStatusStrip
             prefs[Keys.CALENDAR_SYSTEM] = settings.calendarSystem.name
+            prefs[Keys.TRIPLE_CALENDAR_STRIP] = settings.tripleCalendarStrip
             prefs[Keys.PRAYER_TIMES_ENABLED] = settings.prayerTimesEnabled
+            prefs[Keys.PRAYER_CITY_ID] = settings.prayerCityId
             prefs[Keys.WALLPAPER_SOURCE] = settings.wallpaperSource.name
-            // Local val: a cross-module public property can't be smart-cast.
+            prefs[Keys.DRAWER_SORT] = settings.drawerSort.name
+            prefs[Keys.MOTION_SCALE] = settings.motionScale.let { if (it <= 0f) 0f else it.coerceIn(0.5f, 2.0f) }
             val uri = settings.wallpaperUri
             if (uri == null) {
                 prefs.remove(Keys.WALLPAPER_URI)
             } else {
                 prefs[Keys.WALLPAPER_URI] = uri
+            }
+            val pack = settings.iconPackPackage
+            if (pack == null) {
+                prefs.remove(Keys.ICON_PACK_PACKAGE)
+            } else {
+                prefs[Keys.ICON_PACK_PACKAGE] = pack
             }
         }
     }
@@ -110,14 +132,25 @@ class SettingsRepository(private val context: Context) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val GEOMETRY_ENABLED = booleanPreferencesKey("geometry_enabled")
+        val GIRIH_PATTERN = stringPreferencesKey("girih_pattern")
+        val GIRIH_WEIGHT = stringPreferencesKey("girih_weight")
         val GRID_COLUMNS = intPreferencesKey("grid_columns")
         val DRAWER_GRID_COLUMNS = intPreferencesKey("drawer_grid_columns")
+        val DOCK_SIZE = intPreferencesKey("dock_size")
         val SHOW_LABELS = booleanPreferencesKey("show_labels")
+        val ICON_SHAPE = stringPreferencesKey("icon_shape")
+        val ICON_SIZE = stringPreferencesKey("icon_size")
+        val CLOCK_STYLE = stringPreferencesKey("clock_style")
+        val FONT_CHOICE = stringPreferencesKey("font_choice")
         val SHOW_STATUS_STRIP = booleanPreferencesKey("show_status_strip")
         val CALENDAR_SYSTEM = stringPreferencesKey("calendar_system")
+        val TRIPLE_CALENDAR_STRIP = booleanPreferencesKey("triple_calendar_strip")
         val PRAYER_TIMES_ENABLED = booleanPreferencesKey("prayer_times_enabled")
+        val PRAYER_CITY_ID = stringPreferencesKey("prayer_city_id")
         val WALLPAPER_SOURCE = stringPreferencesKey("wallpaper_source")
         val WALLPAPER_URI = stringPreferencesKey("wallpaper_uri")
         val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
+        val DRAWER_SORT = stringPreferencesKey("drawer_sort")
+        val MOTION_SCALE = floatPreferencesKey("motion_scale")
     }
 }

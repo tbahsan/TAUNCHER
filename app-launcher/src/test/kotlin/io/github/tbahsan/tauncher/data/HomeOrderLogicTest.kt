@@ -1,0 +1,142 @@
+package io.github.tbahsan.tauncher.data
+
+import io.github.tbahsan.tauncher.theming.DrawerSort
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Golden tests for home ordering, dock pinning, hidden apps, drawer sorting,
+ * and privacy PIN hashing (PROJECT.md §12 G6).
+ */
+class HomeOrderLogicTest {
+
+    private data class FakeApp(val pkg: String, val label: String = pkg, val installedAt: Long = 0L)
+
+    @Test
+    fun autoLayoutRendersAllAppsInInputOrder() {
+        val apps = listOf(FakeApp("a"), FakeApp("b"), FakeApp("c"))
+        assertEquals(apps, HomeOrderLogic.resolve(apps, HomeLayout.AUTO) { it.pkg })
+    }
+
+    @Test
+    fun customLayoutFollowsStoredOrder() {
+        val apps = listOf(FakeApp("a"), FakeApp("b"), FakeApp("c"))
+        val layout = HomeLayout(custom = true, order = listOf("c", "a", "b"))
+        assertEquals(
+            listOf("c", "a", "b"),
+            HomeOrderLogic.resolve(apps, layout) { it.pkg }.map { it.pkg },
+        )
+    }
+
+    @Test
+    fun customLayoutSkipsStaleKeysAndHiddenApps() {
+        val apps = listOf(FakeApp("a"), FakeApp("b"), FakeApp("c"))
+        val layout = HomeLayout(custom = true, order = listOf("c", "gone", "b", "a"), hidden = setOf("b"))
+        assertEquals(
+            listOf("c", "a"),
+            HomeOrderLogic.resolve(apps, layout) { it.pkg }.map { it.pkg },
+        )
+    }
+
+    @Test
+    fun customLayoutNeverAddsUnlistedApps() {
+        val apps = listOf(FakeApp("a"), FakeApp("b"), FakeApp("c"))
+        val layout = HomeLayout(custom = true, order = listOf("b"))
+        assertEquals(
+            listOf("b"),
+            HomeOrderLogic.resolve(apps, layout) { it.pkg }.map { it.pkg },
+        )
+    }
+
+    @Test
+    fun dockAutoSeedsAndRespectsPinnedOrderAndLimit() {
+        val apps = listOf(FakeApp("a"), FakeApp("b"), FakeApp("c"), FakeApp("d"), FakeApp("e"))
+        val autoDock = HomeOrderLogic.resolveDock(apps, HomeLayout.AUTO, dockSize = 4) { it.pkg }
+        assertEquals(listOf("a", "b", "c", "d"), autoDock.map { it.pkg })
+
+        val pinned = HomeOrderLogic.pinToDock(listOf("e", "c", "a"), "b", maxSlots = 3)
+        assertEquals(listOf("c", "a", "b"), pinned)
+
+        val unpinned = HomeOrderLogic.unpinFromDock(pinned, "a")
+        assertEquals(listOf("c", "b"), unpinned)
+    }
+
+    @Test
+    fun moveKeyShiftsForwardAndBackward() {
+        val order = listOf("a", "b", "c")
+        assertEquals(listOf("b", "a", "c"), HomeOrderLogic.moveKey(order, "a", 1))
+        assertEquals(listOf("b", "c", "a"), HomeOrderLogic.moveKey(order, "a", 2))
+    }
+
+    @Test
+    fun moveKeyNoopsForSameIndexOrUnknownKey() {
+        val order = listOf("a", "b")
+        assertEquals(order, HomeOrderLogic.moveKey(order, "a", 0))
+        assertEquals(order, HomeOrderLogic.moveKey(order, "zz", 1))
+    }
+
+    @Test
+    fun moveKeyClampsOutOfRange() {
+        assertEquals(
+            listOf("b", "c", "a"),
+            HomeOrderLogic.moveKey(listOf("a", "b", "c"), "a", 99),
+        )
+    }
+
+    @Test
+    fun removeFromDropsKey() {
+        assertEquals(listOf("b"), HomeOrderLogic.removeFrom(listOf("a", "b"), "a"))
+    }
+
+    @Test
+    fun addToAppendsAndIsIdempotent() {
+        assertEquals(listOf("b", "a", "c"), HomeOrderLogic.addTo(listOf("b", "a"), "c"))
+        assertEquals(listOf("a"), HomeOrderLogic.addTo(listOf("a"), "a"))
+    }
+
+    @Test
+    fun drawerSortingSupportsAlphabeticalAndRecentInstall() {
+        val apps = listOf(
+            FakeApp("p1", "Zebra", installedAt = 300L),
+            FakeApp("p2", "Alpha", installedAt = 100L),
+            FakeApp("p3", "Mango", installedAt = 200L),
+        )
+        assertEquals(
+            listOf("Alpha", "Mango", "Zebra"),
+            HomeOrderLogic.sortDrawer(apps, DrawerSort.ALPHABETICAL, { it.label }, { it.installedAt }).map { it.label },
+        )
+        assertEquals(
+            listOf("Zebra", "Mango", "Alpha"),
+            HomeOrderLogic.sortDrawer(apps, DrawerSort.RECENT_INSTALL, { it.label }, { it.installedAt }).map { it.label },
+        )
+    }
+
+    @Test
+    fun pinHashingAndVerificationWorkDeterministically() {
+        val hash = HomeOrderLogic.hashPin("1234")
+        assertTrue(HomeOrderLogic.verifyPin("1234", hash))
+        assertFalse(HomeOrderLogic.verifyPin("4321", hash))
+        assertFalse(HomeOrderLogic.verifyPin("1234", null))
+    }
+
+    @Test
+    fun encodeDecodeRoundTrip() {
+        val order = listOf("com.a/.A", "com.b/.B")
+        assertEquals(order, HomeOrderLogic.decode(HomeOrderLogic.encode(order)))
+    }
+
+    @Test
+    fun decodeHandlesNullAndBlanks() {
+        assertEquals(emptyList<String>(), HomeOrderLogic.decode(null))
+        assertEquals(emptyList<String>(), HomeOrderLogic.decode(""))
+        assertEquals(listOf("a"), HomeOrderLogic.decode("a\n\n"))
+    }
+
+    @Test
+    fun seedFlipsToCustomWithTransformedOrder() {
+        val seeded = HomeOrderLogic.seed(listOf("a", "b")) { HomeOrderLogic.removeFrom(it, "a") }
+        assertEquals(HomeLayout(custom = true, order = listOf("b")), seeded)
+    }
+}

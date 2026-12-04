@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Girih · Line — book / reader motif (original geometric vector, CC-BY-4.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M24,30 H48 L54,36 L60,30 H84 V78 H60 L54,84 L48,78 H24 Z"
+        android:strokeColor="#E8E8E4"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M54,36 V84"
+        android:strokeColor="#E8E8E4"
+        android:strokeWidth="3"
+        android:fillColor="#00000000" />
+</vector>

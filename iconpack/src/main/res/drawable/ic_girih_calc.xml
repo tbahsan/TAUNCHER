@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Girih · Line — calculator / proportion grid motif (original geometric vector, CC-BY-4.0). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M28,24 H80 V84 H28 Z"
+        android:strokeColor="#E8E8E4"
+        android:strokeWidth="3"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M28,44 H80 M54,44 V84 M38,64 H44 M41,61 V67 M62,64 H70"
+        android:strokeColor="#E8E8E4"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+</vector>

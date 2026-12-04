@@ -11,6 +11,8 @@ data class AppInfo(
     /** Fully-qualified launch activity — icon packs key on "pkg/class". */
     val activityName: String,
     val icon: Drawable,
+    /** Epoch ms when the app was first installed (used by Recent drawer sort). */
+    val firstInstallTime: Long = 0L,
 )
 
 /**
@@ -27,19 +29,22 @@ class AppRepository(private val context: Context) {
         return pm.queryIntentActivities(intent, 0)
             .asSequence()
             .map { resolveInfo ->
+                val pkg = resolveInfo.activityInfo.packageName
+                val installedAt = runCatching {
+                    pm.getPackageInfo(pkg, 0).firstInstallTime
+                }.getOrDefault(0L)
                 AppInfo(
                     label = resolveInfo.loadLabel(pm).toString(),
-                    packageName = resolveInfo.activityInfo.packageName,
+                    packageName = pkg,
                     activityName = ComponentNames.fullyQualified(
-                        resolveInfo.activityInfo.packageName,
+                        pkg,
                         resolveInfo.activityInfo.name,
                     ),
                     icon = resolveInfo.loadIcon(pm),
+                    firstInstallTime = installedAt,
                 )
             }
             .distinctBy { it.packageName }
-            // During development our own app also declares CATEGORY_LAUNCHER,
-            // so filter ourselves out of the list.
             .filter { it.packageName != context.packageName }
             .sortedBy { it.label.lowercase() }
             .toList()

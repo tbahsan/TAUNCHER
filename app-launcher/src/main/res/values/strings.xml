@@ -1,45 +1,146 @@
 <resources>
-    <!-- Shown under the icon in the app list and in system settings. -->
     <string name="app_name">Tauncher</string>
 
-    <!--
-        String-hygiene rule (PROJECT.md §2 row 29): every user-facing string
-        lives here from day one, so the Bangla translation is a copy of this
-        file — not a refactor. No hardcoded literals in Compose code.
-    -->
+    <!-- Core home & drawer -->
     <string name="all_apps">All apps</string>
     <string name="search_apps">Search apps</string>
     <string name="cant_open_app">Can’t open this app</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="restore">Restore</string>
+    <string name="unlock">Unlock</string>
 
-    <!-- Settings sheet. Chip labels map enum → resource in SettingsSheet;
-         the enums' own `label` fields are developer-facing only. -->
+    <!-- Settings sheet -->
     <string name="settings_title">Settings</string>
     <string name="settings_theme">Theme</string>
+    <string name="settings_clock_style">Clock style</string>
+    <string name="settings_font">Typography</string>
     <string name="settings_calendar">Calendar</string>
+    <string name="settings_triple_calendar">Triple-calendar strip</string>
+    <string name="settings_prayer_show">Calendar &amp; prayer (opt-in) ▾</string>
+    <string name="settings_prayer_hide">Calendar &amp; prayer (opt-in) ▴</string>
+    <string name="settings_prayer_enable">Show next prayer &amp; Qibla on home</string>
+    <string name="settings_prayer_city">City (offline)</string>
     <string name="settings_home_grid">Home grid</string>
     <string name="settings_drawer_grid">Drawer grid</string>
+    <string name="settings_dock_size">Dock slots</string>
     <string name="settings_labels">App labels</string>
     <string name="settings_girih">Girih overlay</string>
+    <string name="settings_girih_pattern">Girih pattern</string>
+    <string name="settings_girih_weight">Overlay weight</string>
     <string name="settings_wallpaper">Wallpaper</string>
+    <string name="settings_status_strip">Status strip</string>
+    <string name="settings_icon_pack">Icon pack</string>
+    <string name="settings_icon_shape">Icon shape</string>
+    <string name="settings_icon_size">Icon size</string>
+    <string name="settings_motion">Motion speed</string>
+    <string name="settings_backup_title">Backup &amp; restore (JSON)</string>
+    <string name="settings_backup_note">Saves one taunch/1 file through Android’s system picker (local, Drive, Proton, Nextcloud) — zero permissions, no cloud SDK.</string>
+    <string name="settings_tools_title">Tools &amp; privacy</string>
+    <string name="settings_add_qs_tile">Add battery QS tile</string>
+    <string name="settings_set_pin">Set hidden-apps PIN</string>
+    <string name="settings_change_pin">Change hidden-apps PIN</string>
+    <string name="settings_pin_dialog_title">Hidden-apps PIN</string>
+    <string name="clear_pin">Remove PIN</string>
+
+    <!-- Theme / Clock / Font / Calendar / Wallpaper chips -->
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="clock_hero">Hero</string>
+    <string name="clock_mono">Mono</string>
+    <string name="clock_halo">Halo</string>
+    <string name="clock_plate">Plate</string>
+    <string name="font_sans">Sans</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_mono">Mono</string>
     <string name="calendar_gregorian">Gregorian</string>
     <string name="calendar_hijri">Hijri</string>
     <string name="calendar_bangla">Bangla</string>
     <string name="wallpaper_bundled">Bundled girih</string>
     <string name="wallpaper_photo">Your photo</string>
+    <string name="icon_pack_original">Original</string>
+    <string name="qibla_short">Qibla %1$s</string>
 
-    <!-- Status strip (PROJECT.md §9 differentiators: battery %, network type).
-         Network labels stay coarse on purpose: API 37 exposes no radio-subtype
-         constants, so the strip never claims LTE/5G it cannot honestly see. -->
+    <!-- Girih patterns & weights -->
+    <string name="girih_lattice">Lattice</string>
+    <string name="girih_zellij">Zellij</string>
+    <string name="girih_khatam">Khatam</string>
+    <string name="girih_mihrab">Mihrab</string>
+    <string name="girih_weight_off">Off</string>
+    <string name="girih_weight_subtle">Subtle</string>
+    <string name="girih_weight_bold">Bold</string>
+
+    <!-- Icon shapes & sizes -->
+    <string name="shape_adaptive">Original</string>
+    <string name="shape_circle">Circle</string>
+    <string name="shape_squircle">Squircle</string>
+    <string name="shape_rounded">Rounded</string>
+    <string name="shape_teardrop">Teardrop</string>
+    <string name="size_small">Small</string>
+    <string name="size_medium">Medium</string>
+    <string name="size_large">Large</string>
+
+    <!-- Motion speed -->
+    <string name="motion_off">Off</string>
+    <string name="motion_slow">0.5×</string>
+    <string name="motion_normal">1×</string>
+    <string name="motion_fast">1.5×</string>
+    <string name="motion_snappy">2×</string>
+
+    <!-- Status strip -->
     <string name="network_wifi">Wi-Fi</string>
     <string name="network_mobile">Mobile</string>
     <string name="network_ethernet">Ethernet</string>
     <string name="network_vpn">VPN</string>
     <string name="network_offline">Offline</string>
     <string name="battery_percent">%1$d%%</string>
-    <string name="settings_status_strip">Status strip</string>
-    <string name="settings_icon_pack">Icon pack</string>
-    <string name="icon_pack_original">Original</string>
+
+    <!-- Home, Dock & Drawer power actions -->
+    <string name="add_to_home">Add to home</string>
+    <string name="remove_from_home">Remove from home</string>
+    <string name="release_to_remove">Release to remove</string>
+    <string name="reset_home_layout">Reset home layout</string>
+    <string name="pin_to_dock">Pin to dock</string>
+    <string name="unpin_from_dock">Unpin from dock</string>
+    <string name="hide_app">Hide from drawer</string>
+    <string name="unhide_app">Unhide app</string>
+    <string name="app_info">App info</string>
+    <string name="uninstall_app">Uninstall</string>
+    <string name="drawer_sort_az">A–Z</string>
+    <string name="drawer_sort_recent">Recent</string>
+    <string name="drawer_hidden_count">Hidden (%1$d)</string>
+    <string name="hidden_pin_prompt_title">Enter PIN</string>
+    <string name="hidden_pin_honesty_note">Privacy screen for passing eyes — not a security boundary. Apps remain visible in Android settings.</string>
+    <string name="hidden_pin_label">PIN (4–6 digits)</string>
+    <string name="hidden_pin_wrong">Incorrect PIN</string>
+
+    <!-- Control center -->
+    <string name="control_center_title">Control center</string>
+    <string name="cc_volume">Media volume · %1$d%%</string>
+    <string name="cc_brightness">Home brightness · %1$d%%</string>
+    <string name="cc_brightness_auto">Auto</string>
+    <string name="cc_torch">Torch</string>
+    <string name="cc_system_panels">System panels</string>
+    <string name="cc_panel_internet">Internet</string>
+    <string name="cc_panel_bluetooth">Bluetooth</string>
+    <string name="cc_panel_display">Display</string>
+    <string name="cc_panel_sound">Sound</string>
+
+    <!-- Quick Settings tile -->
+    <string name="qs_battery_tile_label">Tauncher Battery</string>
+    <string name="qs_battery_charging">Charging</string>
+    <string name="qs_battery_discharging">Battery</string>
+    <string name="qs_tile_added">Battery tile added to Quick Settings</string>
+    <string name="qs_tile_not_added">Tile was not added</string>
+
+    <!-- Backup & restore -->
+    <string name="backup_export">Export JSON</string>
+    <string name="backup_import">Restore JSON</string>
+    <string name="backup_exported">Backup saved</string>
+    <string name="backup_failed">Couldn’t save backup</string>
+    <string name="backup_invalid">Not a valid taunch/1 backup file</string>
+    <string name="backup_restore_title">Restore backup?</string>
+    <string name="backup_restore_summary">Apply settings (%1$d-column home, %2$d home apps, %3$d dock apps, %4$d hidden)? Current layout will be replaced.</string>
+    <string name="backup_restored">Backup restored</string>
 </resources>

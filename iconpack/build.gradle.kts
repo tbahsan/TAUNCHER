@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.tbahsan.tauncher.iconpack"
         minSdk = 34
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.1.3"
+        versionCode = 7
+        versionName = "0.1.6"
     }
 
     buildTypes {

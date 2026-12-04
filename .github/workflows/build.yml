@@ -23,10 +23,10 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # Golden tests (PROJECT.md §12 G6): the calendar engines must reproduce
-      # the verified vectors before anything is assembled. JVM-only, no device.
+      # Golden tests (PROJECT.md §12 G6): run every module's JVM golden tests
+      # before anything is assembled. JVM-only, no device.
       - name: Run golden tests
-        run: ./gradlew --no-daemon :theming-shared:test
+        run: ./gradlew --no-daemon :theming-shared:testDebugUnitTest :app-launcher:testDebugUnitTest
 
       - name: Build debug APKs
         run: ./gradlew --no-daemon assembleDebug

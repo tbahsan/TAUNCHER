@@ -44,6 +44,12 @@ class IconPackRepository(private val context: Context) {
     /** "pack#component" → drawable. Successes only; misses stay cheap. */
     private val drawableCache = ConcurrentHashMap<String, Drawable>()
 
+    /** Clear cached pack filters and drawables (e.g. after pack update/uninstall). */
+    fun clearCache() {
+        filterCache.clear()
+        drawableCache.clear()
+    }
+
     /** Every installed pack (label = the pack's own app label), sorted. */
     fun installedPacks(): List<InstalledIconPack> {
         val pm = context.packageManager

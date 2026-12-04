@@ -50,6 +50,8 @@ class SystemStatusRepository(private val context: Context) {
         override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) { _network.value = readNetworkKind() }
     }
 
+    private var networkRegistered = false
+
     init {
         // Sticky system broadcast: the receiver tracks changes from here on.
         ContextCompat.registerReceiver(
@@ -60,9 +62,22 @@ class SystemStatusRepository(private val context: Context) {
         )
         // Event-driven network updates — no timer, no polling. Guarded:
         // if a device ever revokes the permission, the strip stays Offline.
-        runCatching {
-            context.getSystemService(ConnectivityManager::class.java)
-                ?.registerDefaultNetworkCallback(networkCallback)
+        networkRegistered = runCatching {
+            val cm = context.getSystemService(ConnectivityManager::class.java) ?: return@runCatching false
+            cm.registerDefaultNetworkCallback(networkCallback)
+            true
+        }.getOrDefault(false)
+    }
+
+    /** Release receiver and network callback when the ViewModel clears. */
+    fun close() {
+        runCatching { context.unregisterReceiver(batteryReceiver) }
+        if (networkRegistered) {
+            runCatching {
+                context.getSystemService(ConnectivityManager::class.java)
+                    ?.unregisterNetworkCallback(networkCallback)
+            }
+            networkRegistered = false
         }
     }
 
