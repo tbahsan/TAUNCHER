@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.tbahsan.tauncher"
         minSdk = 34 // Android 14+ — the project's hard requirement
         targetSdk = 36 // conservative until the launcher is stable; bump later
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
     }
 
     buildTypes {
@@ -63,4 +63,8 @@ dependencies {
 
     // Lightweight key-value persistence for user settings.
     implementation(libs.androidx.datastore.preferences)
+
+    // JVM golden tests for the pure status logic (PROJECT.md §12 G6),
+    // same discipline as the calendar tests in theming-shared.
+    testImplementation("junit:junit:4.13.2")
 }

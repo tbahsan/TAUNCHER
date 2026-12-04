@@ -69,6 +69,8 @@ class MainActivity : ComponentActivity() {
             LauncherTheme(settings = settings) {
                 HomeScreen(
                     apps = viewModel.apps,
+                    battery = viewModel.battery,
+                    network = viewModel.network,
                     settings = settings,
                     onAppClick = { packageName -> viewModel.launch(this, packageName) },
                     onOpenDrawer = { drawerOpen = true },

@@ -29,4 +29,15 @@
     <string name="calendar_bangla">Bangla</string>
     <string name="wallpaper_bundled">Bundled girih</string>
     <string name="wallpaper_photo">Your photo</string>
+
+    <!-- Status strip (PROJECT.md §9 differentiators: battery %, network type).
+         Network labels stay coarse on purpose: API 37 exposes no radio-subtype
+         constants, so the strip never claims LTE/5G it cannot honestly see. -->
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_mobile">Mobile</string>
+    <string name="network_ethernet">Ethernet</string>
+    <string name="network_vpn">VPN</string>
+    <string name="network_offline">Offline</string>
+    <string name="battery_percent">%1$d%%</string>
+    <string name="settings_status_strip">Status strip</string>
 </resources>

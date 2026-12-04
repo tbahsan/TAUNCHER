@@ -8,6 +8,9 @@ import androidx.lifecycle.viewModelScope
 import io.github.tbahsan.tauncher.R
 import io.github.tbahsan.tauncher.data.AppInfo
 import io.github.tbahsan.tauncher.data.AppRepository
+import io.github.tbahsan.tauncher.data.BatteryState
+import io.github.tbahsan.tauncher.data.NetworkKind
+import io.github.tbahsan.tauncher.data.SystemStatusRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,6 +34,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     /** Immutable view for the UI — collected with collectAsStateWithLifecycle. */
     val apps: StateFlow<List<AppInfo>> = _apps.asStateFlow()
+
+    private val statusRepository = SystemStatusRepository(application)
+
+    /**
+     * Live battery + network type for the home status strip — the
+     * LineageOS-gap differentiators (PROJECT.md §9). Event-driven sources,
+     * exposed as StateFlows like everything else in the UI layer.
+     */
+    val battery: StateFlow<BatteryState> = statusRepository.battery
+    val network: StateFlow<NetworkKind> = statusRepository.network
 
     init {
         // viewModelScope is tied to the ViewModel's lifecycle: the job is

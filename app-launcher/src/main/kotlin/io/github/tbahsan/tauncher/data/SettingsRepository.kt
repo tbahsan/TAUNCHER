@@ -28,6 +28,7 @@ class SettingsRepository(private val context: Context) {
             gridColumns = prefs[Keys.GRID_COLUMNS] ?: 4,
             drawerGridColumns = prefs[Keys.DRAWER_GRID_COLUMNS] ?: 5,
             showLabels = prefs[Keys.SHOW_LABELS] ?: true,
+            showStatusStrip = prefs[Keys.SHOW_STATUS_STRIP] ?: true,
             calendarSystem = prefs[Keys.CALENDAR_SYSTEM]
                 ?.let { stored -> CalendarSystem.entries.firstOrNull { it.name == stored } }
                 ?: CalendarSystem.GREGORIAN,
@@ -78,6 +79,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.GRID_COLUMNS] = settings.gridColumns.coerceIn(3, 6)
             prefs[Keys.DRAWER_GRID_COLUMNS] = settings.drawerGridColumns.coerceIn(4, 7)
             prefs[Keys.SHOW_LABELS] = settings.showLabels
+            prefs[Keys.SHOW_STATUS_STRIP] = settings.showStatusStrip
             prefs[Keys.CALENDAR_SYSTEM] = settings.calendarSystem.name
             prefs[Keys.PRAYER_TIMES_ENABLED] = settings.prayerTimesEnabled
             prefs[Keys.WALLPAPER_SOURCE] = settings.wallpaperSource.name
@@ -110,6 +112,7 @@ class SettingsRepository(private val context: Context) {
         val GRID_COLUMNS = intPreferencesKey("grid_columns")
         val DRAWER_GRID_COLUMNS = intPreferencesKey("drawer_grid_columns")
         val SHOW_LABELS = booleanPreferencesKey("show_labels")
+        val SHOW_STATUS_STRIP = booleanPreferencesKey("show_status_strip")
         val CALENDAR_SYSTEM = stringPreferencesKey("calendar_system")
         val PRAYER_TIMES_ENABLED = booleanPreferencesKey("prayer_times_enabled")
         val WALLPAPER_SOURCE = stringPreferencesKey("wallpaper_source")

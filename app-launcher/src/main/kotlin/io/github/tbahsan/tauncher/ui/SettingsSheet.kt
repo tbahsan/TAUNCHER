@@ -120,6 +120,12 @@ fun SettingsSheet(
                 onChange = { onSave(settings.copy(geometryEnabled = it)) },
             )
 
+            SwitchRow(
+                title = stringResource(R.string.settings_status_strip),
+                checked = settings.showStatusStrip,
+                onChange = { onSave(settings.copy(showStatusStrip = it)) },
+            )
+
             Section(stringResource(R.string.settings_wallpaper)) {
                 ChipRow {
                     FilterChip(

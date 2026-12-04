@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -48,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tbahsan.tauncher.R
 import io.github.tbahsan.tauncher.data.AppInfo
+import io.github.tbahsan.tauncher.data.BatteryState
+import io.github.tbahsan.tauncher.data.NetworkKind
 import io.github.tbahsan.tauncher.theming.DesignTokens
 import io.github.tbahsan.tauncher.theming.GirihLayer
 import io.github.tbahsan.tauncher.theming.LauncherSettings
@@ -79,6 +82,8 @@ private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm")
 @Composable
 fun HomeScreen(
     apps: StateFlow<List<AppInfo>>,
+    battery: StateFlow<BatteryState>,
+    network: StateFlow<NetworkKind>,
     settings: LauncherSettings,
     onAppClick: (String) -> Unit,
     onOpenDrawer: () -> Unit,
@@ -196,6 +201,18 @@ fun HomeScreen(
                     }
                 }
             }
+        }
+
+        // --- Status strip: network type + battery (top-right, unobtrusive) ---
+        if (settings.showStatusStrip) {
+            StatusStrip(
+                battery = battery,
+                network = network,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = 6.dp, end = 20.dp),
+            )
         }
 
         // --- Page indicator dots ---

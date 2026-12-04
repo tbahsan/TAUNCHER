@@ -13,6 +13,14 @@
         app list is EMPTY (real-device report against v0.1.0, 2026-12-04).
         We declare exactly one thing: apps offering a launcher entry point.
     -->
+    <!--
+        Tier-1 permission (PROJECT.md §9): ACCESS_NETWORK_STATE is a benign
+        normal permission — no runtime prompt, no special access — powering
+        the network-type half of the status strip. Battery needs nothing:
+        the system's sticky ACTION_BATTERY_CHANGED broadcast is free.
+    -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />

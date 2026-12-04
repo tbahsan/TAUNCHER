@@ -22,6 +22,12 @@ data class LauncherSettings(
     /** Show app labels under icons on the home screen. */
     val showLabels: Boolean = true,
     /**
+     * Slim strip at the top of the home screen: network type + battery
+     * percent (the LineageOS-gap differentiators, PROJECT.md §9 — Tier 0/1
+     * permissions only). Default ON; toggleable like the girih overlay.
+     */
+    val showStatusStrip: Boolean = true,
+    /**
      * Calendar system for the clock, date strip and date-based widgets.
      * Three options (decision 2026-12-04); all computed offline —
      * no permissions, no internet.
