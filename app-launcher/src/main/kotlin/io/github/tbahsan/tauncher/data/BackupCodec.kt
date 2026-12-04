@@ -3,6 +3,8 @@ package io.github.tbahsan.tauncher.data
 import io.github.tbahsan.tauncher.theming.AnalogClockStyle
 import io.github.tbahsan.tauncher.theming.CalendarSystem
 import io.github.tbahsan.tauncher.theming.ClockStyle
+import io.github.tbahsan.tauncher.theming.ClockTimeFormat
+import io.github.tbahsan.tauncher.theming.DoubleTapAction
 import io.github.tbahsan.tauncher.theming.DrawerSort
 import io.github.tbahsan.tauncher.theming.FontChoice
 import io.github.tbahsan.tauncher.theming.GirihPattern
@@ -70,6 +72,10 @@ object BackupCodec {
             append("    \"wallpaperSource\": ").append(jsonStr(s.wallpaperSource.name)).append(",\n")
             append("    \"drawerSort\": ").append(jsonStr(s.drawerSort.name)).append(",\n")
             append("    \"showDrawerIndexRail\": ").append(s.showDrawerIndexRail).append(",\n")
+            append("    \"drawerAutoFocusSearch\": ").append(s.drawerAutoFocusSearch).append(",\n")
+            append("    \"notificationBadgesEnabled\": ").append(s.notificationBadgesEnabled).append(",\n")
+            append("    \"doubleTapAction\": ").append(jsonStr(s.doubleTapAction.name)).append(",\n")
+            append("    \"clockTimeFormat\": ").append(jsonStr(s.clockTimeFormat.name)).append(",\n")
             append("    \"motionScale\": ").append(s.motionScale).append("\n")
             append("  },\n")
             append("  \"layout\": {\n")
@@ -78,6 +84,7 @@ object BackupCodec {
             append("    \"dock\": ").append(jsonStringArray(l.dock)).append(",\n")
             append("    \"hidden\": ").append(jsonStringArray(l.hidden.sorted())).append(",\n")
             append("    \"hiddenPinHash\": ").append(jsonNullableStr(l.hiddenPinHash)).append(",\n")
+            append("    \"folders\": ").append(jsonFoldersArray(l.folders)).append(",\n")
             append("    \"widgetStack\": ").append(jsonStringArray(l.widgetStack)).append(",\n")
             append("    \"widgetBgOverrides\": ").append(jsonOverrideMap(l.widgetBgOverrides)).append("\n")
             append("  }\n")
@@ -134,9 +141,24 @@ object BackupCodec {
             wallpaperUri = null,
             drawerSort = enumOrDefault(sMap["drawerSort"], DrawerSort.entries, defaults.drawerSort),
             showDrawerIndexRail = (sMap["showDrawerIndexRail"] as? Boolean) ?: defaults.showDrawerIndexRail,
+            drawerAutoFocusSearch = (sMap["drawerAutoFocusSearch"] as? Boolean) ?: defaults.drawerAutoFocusSearch,
+            notificationBadgesEnabled = (sMap["notificationBadgesEnabled"] as? Boolean) ?: defaults.notificationBadgesEnabled,
+            doubleTapAction = enumOrDefault(sMap["doubleTapAction"], DoubleTapAction.entries, defaults.doubleTapAction),
+            clockTimeFormat = enumOrDefault(sMap["clockTimeFormat"], ClockTimeFormat.entries, defaults.clockTimeFormat),
             motionScale = ((sMap["motionScale"] as? Number)?.toFloat() ?: defaults.motionScale)
                 .let { if (it <= 0f) 0f else it.coerceIn(0.5f, 2.0f) },
         )
+
+        @Suppress("UNCHECKED_CAST")
+        val rawFolders = lMap["folders"] as? List<*> ?: emptyList<Any?>()
+        val folders = rawFolders.mapNotNull { item ->
+            @Suppress("UNCHECKED_CAST")
+            val fm = item as? Map<String, Any?> ?: return@mapNotNull null
+            val id = (fm["id"] as? String)?.ifBlank { null } ?: return@mapNotNull null
+            val name = (fm["name"] as? String)?.ifBlank { null } ?: return@mapNotNull null
+            val pkgs = stringList(fm["packages"])
+            if (pkgs.isEmpty()) null else HomeFolder(id, name, pkgs)
+        }
 
         @Suppress("UNCHECKED_CAST")
         val rawOverrides = lMap["widgetBgOverrides"] as? Map<String, Any?>
@@ -155,6 +177,7 @@ object BackupCodec {
             dock = stringList(lMap["dock"]),
             hidden = stringList(lMap["hidden"]).toSet(),
             hiddenPinHash = lMap["hiddenPinHash"] as? String,
+            folders = folders,
             widgetStack = stack,
             widgetBgOverrides = overrides,
             hostWidgetIds = emptyList(),
@@ -180,6 +203,13 @@ object BackupCodec {
         if (map.isEmpty()) return "{}"
         return map.entries.sortedBy { it.key }
             .joinToString(prefix = "{", postfix = "}") { "${jsonStr(it.key)}:${jsonStr(it.value.name)}" }
+    }
+
+    private fun jsonFoldersArray(folders: List<HomeFolder>): String {
+        if (folders.isEmpty()) return "[]"
+        return folders.joinToString(prefix = "[", postfix = "]") { f ->
+            "{\"id\":${jsonStr(f.id)},\"name\":${jsonStr(f.name)},\"packages\":${jsonStringArray(f.packages)}}"
+        }
     }
 
     private fun jsonStr(value: String): String = buildString(value.length + 2) {

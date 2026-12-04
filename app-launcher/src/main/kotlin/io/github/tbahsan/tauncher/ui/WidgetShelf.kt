@@ -3,6 +3,7 @@ package io.github.tbahsan.tauncher.ui
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.widget.FrameLayout
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -47,7 +48,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,6 +63,7 @@ import io.github.tbahsan.tauncher.data.NetworkKind
 import io.github.tbahsan.tauncher.theming.AnalogClockStyle
 import io.github.tbahsan.tauncher.theming.BuiltInWidgetKind
 import io.github.tbahsan.tauncher.theming.CalendarSystem
+import io.github.tbahsan.tauncher.theming.ClockTimeFormat
 import io.github.tbahsan.tauncher.theming.DesignTokens
 import io.github.tbahsan.tauncher.theming.LauncherSettings
 import io.github.tbahsan.tauncher.theming.MotionTokens
@@ -70,12 +75,36 @@ import io.github.tbahsan.tauncher.theming.calendar.PrayerSolarEngine
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private val WIDGET_TIME_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+@Composable
+internal fun rememberClockFormatter(clockTimeFormat: ClockTimeFormat): DateTimeFormatter {
+    val context = LocalContext.current
+    val use24h = when (clockTimeFormat) {
+        ClockTimeFormat.SYSTEM -> DateFormat.is24HourFormat(context)
+        ClockTimeFormat.H24 -> true
+        ClockTimeFormat.H12 -> false
+    }
+    val locale = Locale.getDefault()
+    return remember(use24h, locale) {
+        DateTimeFormatter.ofPattern(if (use24h) "HH:mm" else "h:mm a", locale)
+    }
+}
+
+@Composable
+internal fun localizedPrayerName(id: PrayerSolarEngine.PrayerId): String = stringResource(
+    when (id) {
+        PrayerSolarEngine.PrayerId.FAJR -> R.string.prayer_fajr
+        PrayerSolarEngine.PrayerId.DHUHR -> R.string.prayer_dhuhr
+        PrayerSolarEngine.PrayerId.ASR -> R.string.prayer_asr
+        PrayerSolarEngine.PrayerId.MAGHRIB -> R.string.prayer_maghrib
+        PrayerSolarEngine.PrayerId.ISHA -> R.string.prayer_isha
+    },
+)
 
 /**
  * Tauncher's Monochrome Geometry widget stack (§2 rows 21, 23, 26):
@@ -134,6 +163,7 @@ fun WidgetStackShelf(
                         now = now,
                         style = settings.analogClockStyle,
                         sketch = settings.widgetSkin == WidgetSkin.SKETCH_MATCH,
+                        timeFormatter = rememberClockFormatter(settings.clockTimeFormat),
                     )
 
                     BuiltInWidgetKind.TRIPLE_CALENDAR -> TripleCalendarWidgetContent(
@@ -145,6 +175,7 @@ fun WidgetStackShelf(
                         today = today,
                         cityId = settings.prayerCityId,
                         sketch = settings.widgetSkin == WidgetSkin.SKETCH_MATCH,
+                        timeFormatter = rememberClockFormatter(settings.clockTimeFormat),
                     )
 
                     BuiltInWidgetKind.BATTERY -> BatteryWidgetContent(
@@ -160,6 +191,7 @@ fun WidgetStackShelf(
                         now = now,
                         settings = settings,
                         sketch = settings.widgetSkin == WidgetSkin.SKETCH_MATCH,
+                        timeFormatter = rememberClockFormatter(settings.clockTimeFormat),
                     )
                 }
             }
@@ -202,6 +234,7 @@ fun WidgetStackShelf(
                                 .fillMaxWidth()
                                 .height(110.dp),
                         )
+                        val removeLabel = stringResource(R.string.widget_remove_title)
                         Text(
                             text = "×",
                             style = MaterialTheme.typography.labelMedium,
@@ -210,6 +243,7 @@ fun WidgetStackShelf(
                                 .align(Alignment.TopEnd)
                                 .clip(CircleShape)
                                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
+                                .semantics { contentDescription = removeLabel }
                                 .clickable { removeCandidate = widgetId }
                                 .padding(horizontal = 8.dp, vertical = 2.dp),
                         )
@@ -274,15 +308,21 @@ private fun AnalogClockWidgetContent(
     now: LocalTime,
     style: AnalogClockStyle,
     sketch: Boolean,
+    timeFormatter: DateTimeFormatter,
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val analogDesc = stringResource(R.string.widget_analog_cd, now.format(timeFormatter))
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Canvas(modifier = Modifier.size(64.dp)) {
+        Canvas(
+            modifier = Modifier
+                .size(64.dp)
+                .semantics { contentDescription = analogDesc },
+        ) {
             val r = size.minDimension / 2f - 3.dp.toPx()
             val c = Offset(size.width / 2f, size.height / 2f)
             val strokeW = if (sketch) 1.5.dp.toPx() else 1.25.dp.toPx()
@@ -367,14 +407,22 @@ private fun AnalogClockWidgetContent(
             drawCircle(color = ink, radius = 2.2.dp.toPx(), center = c)
         }
 
+        val styleLabel = stringResource(
+            when (style) {
+                AnalogClockStyle.INDEX -> R.string.analog_index
+                AnalogClockStyle.NUMERALS -> R.string.analog_numerals
+                AnalogClockStyle.GIRIH -> R.string.analog_girih
+                AnalogClockStyle.ARC -> R.string.analog_arc
+            },
+        )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = now.format(WIDGET_TIME_FMT),
+                text = now.format(timeFormatter),
                 style = MaterialTheme.typography.titleLarge,
                 color = ink,
             )
             Text(
-                text = stringResource(R.string.widget_analog_subtitle, style.label),
+                text = stringResource(R.string.widget_analog_subtitle, styleLabel),
                 style = MaterialTheme.typography.labelSmall,
                 color = muted,
             )
@@ -387,11 +435,12 @@ private fun TripleCalendarWidgetContent(
     today: LocalDate,
     activeSystem: CalendarSystem,
 ) {
-    val rows = remember(today) {
+    val locale = Locale.getDefault()
+    val rows = remember(today, locale) {
         listOf(
-            CalendarSystem.GREGORIAN to CalendarEngine.format(CalendarSystem.GREGORIAN, today),
-            CalendarSystem.HIJRI to CalendarEngine.format(CalendarSystem.HIJRI, today),
-            CalendarSystem.BANGLA to CalendarEngine.format(CalendarSystem.BANGLA, today),
+            CalendarSystem.GREGORIAN to CalendarEngine.format(CalendarSystem.GREGORIAN, today, locale),
+            CalendarSystem.HIJRI to CalendarEngine.format(CalendarSystem.HIJRI, today, locale),
+            CalendarSystem.BANGLA to CalendarEngine.format(CalendarSystem.BANGLA, today, locale),
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -414,19 +463,36 @@ private fun MoonSunWidgetContent(
     today: LocalDate,
     cityId: String,
     sketch: Boolean,
+    timeFormatter: DateTimeFormatter,
 ) {
     val moon = remember(today) { CalendarEngine.moonPhase(today) }
     val city = remember(cityId) { PrayerSolarEngine.cityById(cityId) }
     val solar = remember(today, city) { PrayerSolarEngine.compute(today, city) }
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val moonName = stringResource(
+        when (moon.phaseIndex) {
+            0 -> R.string.moon_phase_0
+            1 -> R.string.moon_phase_1
+            2 -> R.string.moon_phase_2
+            3 -> R.string.moon_phase_3
+            4 -> R.string.moon_phase_4
+            5 -> R.string.moon_phase_5
+            6 -> R.string.moon_phase_6
+            else -> R.string.moon_phase_7
+        },
+    )
 
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Canvas(modifier = Modifier.size(36.dp)) {
+        Canvas(
+            modifier = Modifier
+                .size(36.dp)
+                .semantics { contentDescription = moonName },
+        ) {
             val r = size.minDimension / 2f - 2.dp.toPx()
             val c = Offset(size.width / 2f, size.height / 2f)
             drawCircle(
@@ -447,14 +513,14 @@ private fun MoonSunWidgetContent(
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "${moon.name} · ${(moon.illumination * 100).roundToInt()}%",
+                text = "$moonName · ${(moon.illumination * 100).roundToInt()}%",
                 style = MaterialTheme.typography.bodyMedium,
                 color = ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "${city.name} · ↑ ${solar.sunrise.format(WIDGET_TIME_FMT)}  ↓ ${solar.maghrib.format(WIDGET_TIME_FMT)}",
+                text = "${city.name} · ↑ ${solar.sunrise.format(timeFormatter)}  ↓ ${solar.maghrib.format(timeFormatter)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = muted,
                 maxLines = 1,
@@ -537,8 +603,17 @@ private fun BatteryWidgetContent(
                     )
                 }
             }
+            val networkLabel = stringResource(
+                when (network) {
+                    NetworkKind.Wifi -> R.string.network_wifi
+                    NetworkKind.Mobile -> R.string.network_mobile
+                    NetworkKind.Ethernet -> R.string.network_ethernet
+                    NetworkKind.Vpn -> R.string.network_vpn
+                    NetworkKind.Offline -> R.string.network_offline
+                },
+            )
             Text(
-                text = network.name,
+                text = networkLabel,
                 style = MaterialTheme.typography.labelSmall,
                 color = muted,
             )
@@ -552,13 +627,22 @@ private fun PrayerQiblaWidgetContent(
     now: LocalTime,
     settings: LauncherSettings,
     sketch: Boolean,
+    timeFormatter: DateTimeFormatter,
 ) {
     val city = remember(settings.prayerCityId) { PrayerSolarEngine.cityById(settings.prayerCityId) }
     val times = remember(today, city, settings.prayerMethod, settings.hanafiAsr) {
         PrayerSolarEngine.compute(today, city, settings.prayerMethod, settings.hanafiAsr)
     }
     val qibla = remember(city) { PrayerSolarEngine.qibla(city.latitude, city.longitude) }
-    val (nextName, nextTime) = remember(times, now) { PrayerSolarEngine.nextPrayer(times, now) }
+    val (nextId, nextTime) = remember(times, now) { PrayerSolarEngine.nextPrayerId(times, now) }
+    val nextName = localizedPrayerName(nextId)
+    val fajrName = localizedPrayerName(PrayerSolarEngine.PrayerId.FAJR)
+    val dhuhrName = localizedPrayerName(PrayerSolarEngine.PrayerId.DHUHR)
+    val asrName = localizedPrayerName(PrayerSolarEngine.PrayerId.ASR)
+    val maghribName = localizedPrayerName(PrayerSolarEngine.PrayerId.MAGHRIB)
+    val ishaName = localizedPrayerName(PrayerSolarEngine.PrayerId.ISHA)
+    val qiblaStr = "${qibla.bearingDegrees}° ${qibla.cardinal}"
+    val qiblaDesc = stringResource(R.string.qibla_short, qiblaStr)
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -567,7 +651,11 @@ private fun PrayerQiblaWidgetContent(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Canvas(modifier = Modifier.size(38.dp)) {
+        Canvas(
+            modifier = Modifier
+                .size(38.dp)
+                .semantics { contentDescription = qiblaDesc },
+        ) {
             val r = size.minDimension / 2f - 2.dp.toPx()
             val c = Offset(size.width / 2f, size.height / 2f)
             drawCircle(color = ink, radius = r, center = c, style = Stroke(width = if (sketch) 1.5.dp.toPx() else 1.2.dp.toPx()))
@@ -582,14 +670,14 @@ private fun PrayerQiblaWidgetContent(
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "${city.name} · $nextName ${nextTime.format(WIDGET_TIME_FMT)} · ${stringResource(R.string.qibla_short, "${qibla.bearingDegrees}° ${qibla.cardinal}")}",
+                text = "${city.name} · $nextName ${nextTime.format(timeFormatter)} · $qiblaDesc",
                 style = MaterialTheme.typography.bodySmall,
                 color = ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "Fajr ${times.fajr.format(WIDGET_TIME_FMT)} · Dhuhr ${times.dhuhr.format(WIDGET_TIME_FMT)} · Asr ${times.asr.format(WIDGET_TIME_FMT)} · Maghrib ${times.maghrib.format(WIDGET_TIME_FMT)} · Isha ${times.isha.format(WIDGET_TIME_FMT)}",
+                text = "$fajrName ${times.fajr.format(timeFormatter)} · $dhuhrName ${times.dhuhr.format(timeFormatter)} · $asrName ${times.asr.format(timeFormatter)} · $maghribName ${times.maghrib.format(timeFormatter)} · $ishaName ${times.isha.format(timeFormatter)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = muted,
                 maxLines = 1,

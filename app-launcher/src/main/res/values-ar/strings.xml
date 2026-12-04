@@ -1,0 +1,246 @@
+<resources>
+    <!-- Arabic translation -->
+    <string name="app_name">تاونشر</string>
+
+    <!-- Core home & drawer -->
+    <string name="all_apps">كل التطبيقات</string>
+    <string name="search_apps">البحث عن التطبيقات</string>
+    <string name="cant_open_app">تعذّر فتح هذا التطبيق</string>
+    <string name="cancel">إلغاء</string>
+    <string name="save">حفظ</string>
+    <string name="restore">استعادة</string>
+    <string name="unlock">فتح القفل</string>
+
+    <!-- Settings sheet -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_theme">المظهر</string>
+    <string name="settings_clock_style">نمط الساعة</string>
+    <string name="settings_font">الخط</string>
+    <string name="settings_calendar">التقويم</string>
+    <string name="settings_triple_calendar">شريط التقاويم الثلاثة</string>
+    <string name="settings_prayer_show">التقويم والصلاة (اختياري) ▾</string>
+    <string name="settings_prayer_hide">التقويم والصلاة (اختياري) ▴</string>
+    <string name="settings_prayer_enable">عرض الصلاة القادمة والقبلة على الشاشة الرئيسية</string>
+    <string name="settings_prayer_city">المدينة (بدون إنترنت)</string>
+    <string name="settings_prayer_method">طريقة الحساب</string>
+    <string name="settings_hanafi_asr">العصر الحنفي (مثلا الظل)</string>
+    <string name="settings_home_grid">شبكة الرئيسية</string>
+    <string name="settings_drawer_grid">شبكة الدرج</string>
+    <string name="settings_drawer_index_rail">فهرس الدرج الأبجدي</string>
+    <string name="settings_dock_size">خانات الشريط السفلي</string>
+    <string name="settings_labels">أسماء التطبيقات</string>
+    <string name="settings_girih">طبقة الجريه الهندسية</string>
+    <string name="settings_girih_pattern">نمط الجريه</string>
+    <string name="settings_girih_weight">كثافة النمط</string>
+    <string name="settings_wallpaper">الخلفية</string>
+    <string name="settings_status_strip">شريط الحالة</string>
+    <string name="settings_icon_pack">حزمة الأيقونات</string>
+    <string name="settings_icon_shape">شكل الأيقونة</string>
+    <string name="settings_icon_size">حجم الأيقونة</string>
+    <string name="settings_motion">سرعة الحركة</string>
+    <string name="settings_backup_title">النسخ الاحتياطي والاستعادة (JSON)</string>
+    <string name="settings_backup_note">يحفظ ملف taunch/1 واحد عبر منتقي النظام — بدون أذونات أو حزم سحابية.</string>
+    <string name="settings_tools_title">الأدوات والخصوصية</string>
+    <string name="settings_add_qs_tile">إضافة مربع البطارية السريع</string>
+    <string name="settings_set_pin">تعيين رمز للتطبيقات المخفية</string>
+    <string name="settings_change_pin">تغيير رمز التطبيقات المخفية</string>
+    <string name="settings_pin_dialog_title">رمز التطبيقات المخفية</string>
+    <string name="clear_pin">إزالة الرمز</string>
+
+    <!-- Theme / Clock / Font / Calendar / Wallpaper chips -->
+    <string name="theme_system">النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="clock_hero">عريض</string>
+    <string name="clock_mono">أحادي</string>
+    <string name="clock_halo">محيط</string>
+    <string name="clock_plate">لوحة</string>
+    <string name="font_sans">بسيط</string>
+    <string name="font_serif">كلاسيكي</string>
+    <string name="font_mono">رقمي</string>
+    <string name="font_custom">خطك المخصص</string>
+    <string name="font_saved">تم تطبيق الخط المخصص</string>
+    <string name="font_invalid">تعذّر تحميل ملف الخط</string>
+    <string name="calendar_gregorian">ميلادي</string>
+    <string name="calendar_hijri">هجري</string>
+    <string name="calendar_bangla">بنغالي</string>
+    <string name="wallpaper_bundled">زخرفة جريه</string>
+    <string name="wallpaper_photo">صورتك</string>
+    <string name="icon_pack_original">الأصلي</string>
+    <string name="qibla_short">القبلة %1$s</string>
+
+    <!-- Girih patterns & weights -->
+    <string name="girih_lattice">شبكة</string>
+    <string name="girih_zellij">زليج</string>
+    <string name="girih_khatam">خاتم</string>
+    <string name="girih_mihrab">محراب</string>
+    <string name="girih_weight_off">إيقاف</string>
+    <string name="girih_weight_subtle">خفيف</string>
+    <string name="girih_weight_bold">واضح</string>
+
+    <!-- Icon shapes & sizes -->
+    <string name="shape_adaptive">الأصلي</string>
+    <string name="shape_circle">دائرة</string>
+    <string name="shape_squircle">مربع مستدير</string>
+    <string name="shape_rounded">زوايا ناعمة</string>
+    <string name="shape_teardrop">قطرة</string>
+    <string name="size_small">صغير</string>
+    <string name="size_medium">متوسط</string>
+    <string name="size_large">كبير</string>
+
+    <!-- Motion speed -->
+    <string name="motion_off">إيقاف</string>
+    <string name="motion_slow">0.5×</string>
+    <string name="motion_normal">1×</string>
+    <string name="motion_fast">1.5×</string>
+    <string name="motion_snappy">2×</string>
+
+    <!-- Status strip -->
+    <string name="network_wifi">واي فاي</string>
+    <string name="network_mobile">بيانات</string>
+    <string name="network_ethernet">إيثرنت</string>
+    <string name="network_vpn">VPN</string>
+    <string name="network_offline">غير متصل</string>
+    <string name="battery_percent">%1$d%%</string>
+
+    <!-- Home, Dock & Drawer power actions -->
+    <string name="add_to_home">إضافة للشاشة الرئيسية</string>
+    <string name="remove_from_home">إزالة من الشاشة الرئيسية</string>
+    <string name="release_to_remove">أفلت للإزالة</string>
+    <string name="reset_home_layout">إعادة ضبط تخطيط الرئيسية</string>
+    <string name="pin_to_dock">تثبيت في الشريط السفلي</string>
+    <string name="unpin_from_dock">إزالة من الشريط السفلي</string>
+    <string name="hide_app">إخفاء من الدرج</string>
+    <string name="unhide_app">إظهار التطبيق</string>
+    <string name="app_info">معلومات التطبيق</string>
+    <string name="uninstall_app">إلغاء التثبيت</string>
+    <string name="drawer_sort_az">أ–ي</string>
+    <string name="drawer_sort_recent">الأحدث</string>
+    <string name="drawer_hidden_count">المخفية (%1$d)</string>
+    <string name="hidden_pin_prompt_title">أدخل الرمز</string>
+    <string name="hidden_pin_honesty_note">حماية بصرية لإخفاء التطبيقات عن الأنظار فقط — تبقى التطبيقات ظاهرة في إعدادات النظام.</string>
+    <string name="hidden_pin_label">الرمز (4–6 أرقام)</string>
+    <string name="hidden_pin_wrong">الرمز غير صحيح</string>
+
+    <!-- Control center -->
+    <string name="control_center_title">مركز التحكم</string>
+    <string name="cc_volume">صوت الوسائط · %1$d%%</string>
+    <string name="cc_brightness">سطوع الشاشة · %1$d%%</string>
+    <string name="cc_brightness_auto">تلقائي</string>
+    <string name="cc_torch">الكشاف</string>
+    <string name="cc_system_panels">لوحات النظام</string>
+    <string name="cc_panel_internet">الإنترنت</string>
+    <string name="cc_panel_bluetooth">البلوتوث</string>
+    <string name="cc_panel_display">الشاشة</string>
+    <string name="cc_panel_sound">الصوت</string>
+
+    <!-- Quick Settings tile -->
+    <string name="qs_battery_tile_label">بطارية تاونشر</string>
+    <string name="qs_cc_tile_label">تحكم تاونشر</string>
+    <string name="qs_battery_charging">جاري الشحن</string>
+    <string name="qs_battery_discharging">البطارية</string>
+    <string name="qs_tile_added">تمت إضافة المربع للإعدادات السريعة</string>
+    <string name="qs_tile_not_added">لم تتم إضافة المربع</string>
+    <string name="settings_add_cc_tile">إضافة مربع التحكم السريع</string>
+
+    <!-- Widgets & Stack -->
+    <string name="settings_widgets_title">الودجات والمكدس</string>
+    <string name="settings_show_widgets">عرض مكدس الودجات في الرئيسية</string>
+    <string name="settings_analog_style">الساعة التناظرية</string>
+    <string name="analog_index">مؤشر</string>
+    <string name="analog_numerals">أرقام</string>
+    <string name="analog_girih">جريه</string>
+    <string name="analog_arc">قوس</string>
+    <string name="settings_widget_skin">أسلوب الودجت</string>
+    <string name="widget_skin_crisp">دقيق</string>
+    <string name="widget_skin_sketch">رسم يدوي</string>
+    <string name="settings_widget_bg">خلفية الودجت</string>
+    <string name="widget_bg_transparent">شفاف</string>
+    <string name="widget_bg_soft">تعتيم خفيف</string>
+    <string name="widget_bg_solid">بطاقة صلبة</string>
+    <string name="settings_widget_stack">بطاقات المكدس (1–4 · اضغط مطولًا لتغيير الخلفية)</string>
+    <string name="widget_kind_analog">ساعة تناظرية</string>
+    <string name="widget_kind_triple">التقاويم الثلاثة</string>
+    <string name="widget_kind_moon_sun">القمر والشمس</string>
+    <string name="widget_kind_battery">البطارية</string>
+    <string name="widget_kind_prayer">الصلاة والقبلة</string>
+    <string name="widget_analog_subtitle">تناظرية · %1$s</string>
+    <string name="widget_add_system">إضافة ودجت أندرويد</string>
+    <string name="widget_remove_title">إزالة الودجت؟</string>
+    <string name="widget_provider_clock">ساعة تاونشر</string>
+    <string name="widget_provider_calendar">تقاويم تاونشر الثلاثة</string>
+    <string name="widget_provider_battery">بطارية تاونشر</string>
+
+    <!-- Drawer quick actions & crash triage -->
+    <string name="drawer_actions_heading">إجراءات سريعة</string>
+    <string name="action_open_settings">إعدادات اللانشر</string>
+    <string name="action_open_cc">مركز التحكم</string>
+    <string name="action_open_wifi">لوحة الإنترنت</string>
+    <string name="action_open_bluetooth">إعدادات البلوتوث</string>
+    <string name="action_open_display">إعدادات الشاشة</string>
+    <string name="settings_copy_crash">نسخ آخر تقرير عطل</string>
+    <string name="crash_copied">تم نسخ سجل العطل</string>
+
+    <!-- Backup & restore -->
+    <string name="backup_export">تصدير JSON</string>
+    <string name="backup_import">استعادة JSON</string>
+    <string name="backup_exported">تم حفظ النسخة الاحتياطية</string>
+    <string name="backup_failed">تعذّر حفظ النسخة الاحتياطية</string>
+    <string name="backup_invalid">ليس ملف نسخ احتياطي taunch/1 صالحًا</string>
+    <string name="backup_restore_title">استعادة النسخة الاحتياطية؟</string>
+    <string name="backup_restore_summary">تطبيق الإعدادات (شبكة %1$d أعمدة، %2$d تطبيق رئيسي، %3$d في الشريط، %4$d مخفي)؟ سيتم استبدال التخطيط الحالي.</string>
+    <string name="backup_restored">تمت استعادة النسخة الاحتياطية</string>
+
+    <!-- v0.3.0 -->
+    <string name="close">إغلاق</string>
+    <string name="shortcuts_header">اختصارات التطبيق</string>
+    <string name="notification_badge_cd">%1$d إشعارات</string>
+    <string name="folder_add_app">إضافة إلى مجلد</string>
+    <string name="folder_new">مجلد جديد…</string>
+    <string name="folder_name_label">اسم المجلد</string>
+    <string name="folder_rename">إعادة تسمية</string>
+    <string name="folder_empty">لا توجد تطبيقات في هذا المجلد</string>
+    <string name="folder_open_cd">فتح مجلد %1$s، %2$d تطبيقات</string>
+
+    <string name="settings_clock_format">تنسيق الوقت</string>
+    <string name="clock_fmt_system">النظام</string>
+    <string name="clock_fmt_24">24 ساعة</string>
+    <string name="clock_fmt_12">12 ساعة</string>
+
+    <string name="settings_drawer_autofocus">تركيز البحث تلقائيًا في الدرج</string>
+    <string name="settings_double_tap">النقر المزدوج على الرئيسية</string>
+    <string name="double_tap_none">إيقاف</string>
+    <string name="double_tap_lock">قفل الشاشة</string>
+    <string name="double_tap_drawer">درج التطبيقات</string>
+    <string name="double_tap_cc">مركز التحكم</string>
+    <string name="double_tap_settings">الإعدادات</string>
+    <string name="settings_lock_service_note">خدمة إمكانية وصول اختيارية لقفل الشاشة عند النقر المزدوج فقط — لا تقرأ محتوى الشاشة.</string>
+    <string name="settings_enable_lock_service">تفعيل خدمة قفل الشاشة</string>
+    <string name="lock_service_label">قفل شاشة تاونشر</string>
+    <string name="lock_service_description">خدمة اختيارية لقفل الشاشة عند النقر المزدوج فقط. قراءة محتوى النوافذ معطلة.</string>
+    <string name="lock_service_prompt">فعّل قفل شاشة تاونشر من إعدادات إمكانية الوصول</string>
+
+    <string name="settings_notification_badges">شارات عدد الإشعارات</string>
+    <string name="settings_notification_access_note">عدّاد إشعارات محلي اختياري لشارات الشاشة الرئيسية والدرج — لا يغادر جهازك أبدًا.</string>
+    <string name="settings_grant_notification_access">منح إذن الإشعارات</string>
+
+    <string name="settings_about_title">حول تاونشر</string>
+    <string name="settings_about_version">الإصدار %1$s</string>
+    <string name="settings_about_summary">مفتوح المصدر GPL-3.0 · بدون إنترنت · بدون تتبع</string>
+
+    <string name="widget_analog_cd">ساعة تناظرية، %1$s</string>
+    <string name="moon_phase_0">محاق</string>
+    <string name="moon_phase_1">هلال متزايد</string>
+    <string name="moon_phase_2">تربيع أول</string>
+    <string name="moon_phase_3">أحدب متزايد</string>
+    <string name="moon_phase_4">بدر</string>
+    <string name="moon_phase_5">أحدب متناقص</string>
+    <string name="moon_phase_6">تربيع أخير</string>
+    <string name="moon_phase_7">هلال متناقص</string>
+
+    <string name="prayer_fajr">الفجر</string>
+    <string name="prayer_dhuhr">الظهر</string>
+    <string name="prayer_asr">العصر</string>
+    <string name="prayer_maghrib">المغرب</string>
+    <string name="prayer_isha">العشاء</string>
+</resources>

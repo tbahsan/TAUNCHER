@@ -35,9 +35,8 @@ object CalendarEngine {
     // Gregorian
     // ------------------------------------------------------------------
 
-    private val GREGORIAN_FORMAT = DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.ENGLISH)
-
-    private fun gregorian(date: LocalDate): String = date.format(GREGORIAN_FORMAT)
+    private fun gregorian(date: LocalDate, locale: Locale = Locale.ENGLISH): String =
+        date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale))
 
     // ------------------------------------------------------------------
     // Hijri — tabular (arithmetic) Islamic calendar
@@ -190,6 +189,7 @@ object CalendarEngine {
         val ageDays: Double,
         val illumination: Double,
         val nextNewMoon: LocalDate,
+        val phaseIndex: Int = 0,
     )
 
     private const val SYNODIC_MONTH = 29.530588853
@@ -206,7 +206,7 @@ object CalendarEngine {
         val toNewMoon = SYNODIC_MONTH - age
         val nameIndex = Math.round(age / (SYNODIC_MONTH / 8.0)).toInt() % 8
         val nextNewMoon = if (age < 0.01) date else date.plusDays(floor(toNewMoon).toLong())
-        return MoonPhase(MOON_NAMES[nameIndex], age, illumination, nextNewMoon)
+        return MoonPhase(MOON_NAMES[nameIndex], age, illumination, nextNewMoon, phaseIndex = nameIndex)
     }
 
     // ------------------------------------------------------------------
@@ -214,8 +214,8 @@ object CalendarEngine {
     // ------------------------------------------------------------------
 
     /** The one call the UI makes: today (or any date) in the user's system. */
-    fun format(system: CalendarSystem, date: LocalDate): String = when (system) {
-        CalendarSystem.GREGORIAN -> gregorian(date)
+    fun format(system: CalendarSystem, date: LocalDate, locale: Locale = Locale.ENGLISH): String = when (system) {
+        CalendarSystem.GREGORIAN -> gregorian(date, locale)
         CalendarSystem.HIJRI -> hijri(date)
         CalendarSystem.BANGLA -> bangla(date)
     }

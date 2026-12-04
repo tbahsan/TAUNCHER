@@ -189,4 +189,57 @@
     <string name="backup_restore_title">Restore backup?</string>
     <string name="backup_restore_summary">Apply settings (%1$d-column home, %2$d home apps, %3$d dock apps, %4$d hidden)? Current layout will be replaced.</string>
     <string name="backup_restored">Backup restored</string>
+
+    <!-- v0.3.0: Folders, Shortcuts, Badges, Double-tap & Clock format -->
+    <string name="close">Close</string>
+    <string name="shortcuts_header">App shortcuts</string>
+    <string name="notification_badge_cd">%1$d notifications</string>
+    <string name="folder_add_app">Add to folder</string>
+    <string name="folder_new">New folder…</string>
+    <string name="folder_name_label">Folder name</string>
+    <string name="folder_rename">Rename</string>
+    <string name="folder_empty">No apps in this folder yet</string>
+    <string name="folder_open_cd">Open %1$s folder, %2$d apps</string>
+
+    <string name="settings_clock_format">Clock format</string>
+    <string name="clock_fmt_system">System</string>
+    <string name="clock_fmt_24">24-hour</string>
+    <string name="clock_fmt_12">12-hour</string>
+
+    <string name="settings_drawer_autofocus">Auto-focus drawer search</string>
+    <string name="settings_double_tap">Double-tap home</string>
+    <string name="double_tap_none">Off</string>
+    <string name="double_tap_lock">Lock screen</string>
+    <string name="double_tap_drawer">App drawer</string>
+    <string name="double_tap_cc">Control center</string>
+    <string name="double_tap_settings">Settings</string>
+    <string name="settings_lock_service_note">Optional accessibility action used solely to lock your screen on double-tap — reads zero window content.</string>
+    <string name="settings_enable_lock_service">Enable screen-lock service</string>
+    <string name="lock_service_label">Tauncher Screen Lock</string>
+    <string name="lock_service_description">Opt-in accessibility action used solely to lock the screen on double-tap. Window content inspection is disabled.</string>
+    <string name="lock_service_prompt">Enable Tauncher Screen Lock in Accessibility settings</string>
+
+    <string name="settings_notification_badges">Notification count badges</string>
+    <string name="settings_notification_access_note">Optional local notification counter for home &amp; drawer badges — never leaves device.</string>
+    <string name="settings_grant_notification_access">Grant notification access</string>
+
+    <string name="settings_about_title">About Tauncher</string>
+    <string name="settings_about_version">Version %1$s</string>
+    <string name="settings_about_summary">GPL-3.0 open source · Zero internet · Zero telemetry</string>
+
+    <string name="widget_analog_cd">Analog clock, %1$s</string>
+    <string name="moon_phase_0">New Moon</string>
+    <string name="moon_phase_1">Waxing Crescent</string>
+    <string name="moon_phase_2">First Quarter</string>
+    <string name="moon_phase_3">Waxing Gibbous</string>
+    <string name="moon_phase_4">Full Moon</string>
+    <string name="moon_phase_5">Waning Gibbous</string>
+    <string name="moon_phase_6">Last Quarter</string>
+    <string name="moon_phase_7">Waning Crescent</string>
+
+    <string name="prayer_fajr">Fajr</string>
+    <string name="prayer_dhuhr">Dhuhr</string>
+    <string name="prayer_asr">Asr</string>
+    <string name="prayer_maghrib">Maghrib</string>
+    <string name="prayer_isha">Isha</string>
 </resources>

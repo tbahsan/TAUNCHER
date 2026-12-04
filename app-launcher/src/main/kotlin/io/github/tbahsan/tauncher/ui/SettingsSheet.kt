@@ -37,17 +37,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.tbahsan.tauncher.R
 import io.github.tbahsan.tauncher.data.HomeLayout
 import io.github.tbahsan.tauncher.data.InstalledIconPack
+import io.github.tbahsan.tauncher.service.NotificationBadgeStore
+import io.github.tbahsan.tauncher.service.TauncherLockService
 import io.github.tbahsan.tauncher.theming.AnalogClockStyle
 import io.github.tbahsan.tauncher.theming.BuiltInWidgetKind
 import io.github.tbahsan.tauncher.theming.CalendarSystem
 import io.github.tbahsan.tauncher.theming.ClockStyle
+import io.github.tbahsan.tauncher.theming.ClockTimeFormat
+import io.github.tbahsan.tauncher.theming.DoubleTapAction
 import io.github.tbahsan.tauncher.theming.FontChoice
 import io.github.tbahsan.tauncher.theming.GirihPattern
 import io.github.tbahsan.tauncher.theming.GirihWeight
@@ -84,14 +91,29 @@ fun SettingsSheet(
     onImportBackup: () -> Unit,
     onAddQsTile: () -> Unit,
     onAddCcTile: () -> Unit,
+    onOpenNotificationAccess: () -> Unit,
+    onOpenAccessibilitySettings: () -> Unit,
     onSetHiddenPin: (String?) -> Unit,
     onCopyCrash: () -> Unit,
     onResetHome: () -> Unit,
 ) {
+    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var prayerSectionExpanded by remember { mutableStateOf(settings.prayerTimesEnabled) }
     var showPinDialog by remember { mutableStateOf(false) }
     var newPin by remember { mutableStateOf("") }
+    val versionName = remember(context) {
+        runCatching {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull() ?: "0.3.0"
+    }
+    val lockServiceEnabled = remember(settings.doubleTapAction, context) {
+        TauncherLockService.isEnabled(context)
+    }
+    val notifAccessEnabled = remember(settings.notificationBadgesEnabled, context) {
+        NotificationBadgeStore.isListenerEnabled(context)
+    }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
@@ -128,6 +150,18 @@ fun SettingsSheet(
                             selected = settings.clockStyle == style,
                             onClick = { onSave(settings.copy(clockStyle = style)) },
                             label = { Text(stringResource(style.labelRes())) },
+                        )
+                    }
+                }
+            }
+
+            Section(stringResource(R.string.settings_clock_format)) {
+                ChipWrap {
+                    for (fmt in ClockTimeFormat.entries) {
+                        FilterChip(
+                            selected = settings.clockTimeFormat == fmt,
+                            onClick = { onSave(settings.copy(clockTimeFormat = fmt)) },
+                            label = { Text(stringResource(fmt.labelRes())) },
                         )
                     }
                 }
@@ -355,6 +389,53 @@ fun SettingsSheet(
                 onChange = { onSave(settings.copy(showDrawerIndexRail = it)) },
             )
 
+            SwitchRow(
+                title = stringResource(R.string.settings_drawer_autofocus),
+                checked = settings.drawerAutoFocusSearch,
+                onChange = { onSave(settings.copy(drawerAutoFocusSearch = it)) },
+            )
+
+            // --- Gestures & Opt-In Badges ---
+            HorizontalDivider()
+
+            Section(stringResource(R.string.settings_double_tap)) {
+                ChipWrap {
+                    for (action in DoubleTapAction.entries) {
+                        FilterChip(
+                            selected = settings.doubleTapAction == action,
+                            onClick = { onSave(settings.copy(doubleTapAction = action)) },
+                            label = { Text(stringResource(action.labelRes())) },
+                        )
+                    }
+                }
+                if (settings.doubleTapAction == DoubleTapAction.LOCK_SCREEN && !lockServiceEnabled) {
+                    Text(
+                        text = stringResource(R.string.settings_lock_service_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(onClick = onOpenAccessibilitySettings) {
+                        Text(stringResource(R.string.settings_enable_lock_service))
+                    }
+                }
+            }
+
+            SwitchRow(
+                title = stringResource(R.string.settings_notification_badges),
+                checked = settings.notificationBadgesEnabled,
+                onChange = { onSave(settings.copy(notificationBadgesEnabled = it)) },
+            )
+            if (settings.notificationBadgesEnabled && !notifAccessEnabled) {
+                Text(
+                    text = stringResource(R.string.settings_notification_access_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(onClick = onOpenNotificationAccess) {
+                    Text(stringResource(R.string.settings_grant_notification_access))
+                }
+            }
+
             // --- Calendar & Opt-In Prayer (collapsed by default per §2 row 13) ---
             HorizontalDivider()
 
@@ -489,6 +570,20 @@ fun SettingsSheet(
                     Text(stringResource(R.string.reset_home_layout))
                 }
             }
+
+            HorizontalDivider()
+
+            Section(stringResource(R.string.settings_about_title)) {
+                Text(
+                    text = stringResource(R.string.settings_about_version, versionName),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Text(
+                    text = stringResource(R.string.settings_about_summary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 
@@ -549,6 +644,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
             text = title,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { heading() },
         )
         content()
     }
@@ -708,4 +804,20 @@ private fun BuiltInWidgetKind.labelRes(): Int = when (this) {
     BuiltInWidgetKind.MOON_SUN -> R.string.widget_kind_moon_sun
     BuiltInWidgetKind.BATTERY -> R.string.widget_kind_battery
     BuiltInWidgetKind.PRAYER_QIBLA -> R.string.widget_kind_prayer
+}
+
+@StringRes
+private fun ClockTimeFormat.labelRes(): Int = when (this) {
+    ClockTimeFormat.SYSTEM -> R.string.clock_fmt_system
+    ClockTimeFormat.H24 -> R.string.clock_fmt_24
+    ClockTimeFormat.H12 -> R.string.clock_fmt_12
+}
+
+@StringRes
+private fun DoubleTapAction.labelRes(): Int = when (this) {
+    DoubleTapAction.NONE -> R.string.double_tap_none
+    DoubleTapAction.LOCK_SCREEN -> R.string.double_tap_lock
+    DoubleTapAction.OPEN_DRAWER -> R.string.double_tap_drawer
+    DoubleTapAction.CONTROL_CENTER -> R.string.double_tap_cc
+    DoubleTapAction.SETTINGS -> R.string.double_tap_settings
 }

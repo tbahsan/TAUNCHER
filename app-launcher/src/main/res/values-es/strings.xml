@@ -1,0 +1,246 @@
+<resources>
+    <!-- Spanish translation -->
+    <string name="app_name">Tauncher</string>
+
+    <!-- Core home & drawer -->
+    <string name="all_apps">Todas las apps</string>
+    <string name="search_apps">Buscar aplicaciones</string>
+    <string name="cant_open_app">No se puede abrir esta aplicación</string>
+    <string name="cancel">Cancelar</string>
+    <string name="save">Guardar</string>
+    <string name="restore">Restaurar</string>
+    <string name="unlock">Desbloquear</string>
+
+    <!-- Settings sheet -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_clock_style">Estilo del reloj</string>
+    <string name="settings_font">Tipografía</string>
+    <string name="settings_calendar">Calendario</string>
+    <string name="settings_triple_calendar">Tira de triple calendario</string>
+    <string name="settings_prayer_show">Calendario y oración (opcional) ▾</string>
+    <string name="settings_prayer_hide">Calendario y oración (opcional) ▴</string>
+    <string name="settings_prayer_enable">Mostrar próxima oración y Qibla en inicio</string>
+    <string name="settings_prayer_city">Ciudad (sin conexión)</string>
+    <string name="settings_prayer_method">Método de cálculo</string>
+    <string name="settings_hanafi_asr">Asr Hanafí (doble sombra)</string>
+    <string name="settings_home_grid">Cuadrícula de inicio</string>
+    <string name="settings_drawer_grid">Cuadrícula del cajón</string>
+    <string name="settings_drawer_index_rail">Índice A–Z del cajón</string>
+    <string name="settings_dock_size">Espacios del dock</string>
+    <string name="settings_labels">Nombres de apps</string>
+    <string name="settings_girih">Capa girih</string>
+    <string name="settings_girih_pattern">Patrón girih</string>
+    <string name="settings_girih_weight">Intensidad del patrón</string>
+    <string name="settings_wallpaper">Fondo de pantalla</string>
+    <string name="settings_status_strip">Barra de estado</string>
+    <string name="settings_icon_pack">Paquete de iconos</string>
+    <string name="settings_icon_shape">Forma de iconos</string>
+    <string name="settings_icon_size">Tamaño de iconos</string>
+    <string name="settings_motion">Velocidad de animación</string>
+    <string name="settings_backup_title">Copia de seguridad y restauración (JSON)</string>
+    <string name="settings_backup_note">Guarda un archivo taunch/1 con el selector del sistema — sin permisos ni SDK en la nube.</string>
+    <string name="settings_tools_title">Herramientas y privacidad</string>
+    <string name="settings_add_qs_tile">Añadir mosaico de batería</string>
+    <string name="settings_set_pin">Definir PIN de apps ocultas</string>
+    <string name="settings_change_pin">Cambiar PIN de apps ocultas</string>
+    <string name="settings_pin_dialog_title">PIN de apps ocultas</string>
+    <string name="clear_pin">Quitar PIN</string>
+
+    <!-- Theme / Clock / Font / Calendar / Wallpaper chips -->
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="clock_hero">Hero</string>
+    <string name="clock_mono">Mono</string>
+    <string name="clock_halo">Halo</string>
+    <string name="clock_plate">Placa</string>
+    <string name="font_sans">Sans</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_mono">Mono</string>
+    <string name="font_custom">Tu fuente</string>
+    <string name="font_saved">Fuente personalizada aplicada</string>
+    <string name="font_invalid">No se pudo cargar el archivo de fuente</string>
+    <string name="calendar_gregorian">Gregoriano</string>
+    <string name="calendar_hijri">Hégira</string>
+    <string name="calendar_bangla">Bengalí</string>
+    <string name="wallpaper_bundled">Girih incluido</string>
+    <string name="wallpaper_photo">Tu foto</string>
+    <string name="icon_pack_original">Original</string>
+    <string name="qibla_short">Qibla %1$s</string>
+
+    <!-- Girih patterns & weights -->
+    <string name="girih_lattice">Celosía</string>
+    <string name="girih_zellij">Zellige</string>
+    <string name="girih_khatam">Khatam</string>
+    <string name="girih_mihrab">Mihrab</string>
+    <string name="girih_weight_off">No</string>
+    <string name="girih_weight_subtle">Sutil</string>
+    <string name="girih_weight_bold">Intenso</string>
+
+    <!-- Icon shapes & sizes -->
+    <string name="shape_adaptive">Original</string>
+    <string name="shape_circle">Círculo</string>
+    <string name="shape_squircle">Superelipse</string>
+    <string name="shape_rounded">Redondeado</string>
+    <string name="shape_teardrop">Gota</string>
+    <string name="size_small">Pequeño</string>
+    <string name="size_medium">Mediano</string>
+    <string name="size_large">Grande</string>
+
+    <!-- Motion speed -->
+    <string name="motion_off">No</string>
+    <string name="motion_slow">0.5×</string>
+    <string name="motion_normal">1×</string>
+    <string name="motion_fast">1.5×</string>
+    <string name="motion_snappy">2×</string>
+
+    <!-- Status strip -->
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_mobile">Móvil</string>
+    <string name="network_ethernet">Ethernet</string>
+    <string name="network_vpn">VPN</string>
+    <string name="network_offline">Sin conexión</string>
+    <string name="battery_percent">%1$d%%</string>
+
+    <!-- Home, Dock & Drawer power actions -->
+    <string name="add_to_home">Añadir al inicio</string>
+    <string name="remove_from_home">Quitar del inicio</string>
+    <string name="release_to_remove">Suelta para quitar</string>
+    <string name="reset_home_layout">Restablecer diseño</string>
+    <string name="pin_to_dock">Fijar en el dock</string>
+    <string name="unpin_from_dock">Quitar del dock</string>
+    <string name="hide_app">Ocultar del cajón</string>
+    <string name="unhide_app">Mostrar app</string>
+    <string name="app_info">Info de la app</string>
+    <string name="uninstall_app">Desinstalar</string>
+    <string name="drawer_sort_az">A–Z</string>
+    <string name="drawer_sort_recent">Recientes</string>
+    <string name="drawer_hidden_count">Ocultas (%1$d)</string>
+    <string name="hidden_pin_prompt_title">Introducir PIN</string>
+    <string name="hidden_pin_honesty_note">Filtro visual de privacidad — no es un bloqueo de seguridad. Las apps siguen visibles en Ajustes de Android.</string>
+    <string name="hidden_pin_label">PIN (4–6 dígitos)</string>
+    <string name="hidden_pin_wrong">PIN incorrecto</string>
+
+    <!-- Control center -->
+    <string name="control_center_title">Centro de control</string>
+    <string name="cc_volume">Volumen multimedia · %1$d%%</string>
+    <string name="cc_brightness">Brillo de inicio · %1$d%%</string>
+    <string name="cc_brightness_auto">Auto</string>
+    <string name="cc_torch">Linterna</string>
+    <string name="cc_system_panels">Paneles del sistema</string>
+    <string name="cc_panel_internet">Internet</string>
+    <string name="cc_panel_bluetooth">Bluetooth</string>
+    <string name="cc_panel_display">Pantalla</string>
+    <string name="cc_panel_sound">Sonido</string>
+
+    <!-- Quick Settings tile -->
+    <string name="qs_battery_tile_label">Batería Tauncher</string>
+    <string name="qs_cc_tile_label">Control Tauncher</string>
+    <string name="qs_battery_charging">Cargando</string>
+    <string name="qs_battery_discharging">Batería</string>
+    <string name="qs_tile_added">Mosaico añadido a Ajustes rápidos</string>
+    <string name="qs_tile_not_added">No se añadió el mosaico</string>
+    <string name="settings_add_cc_tile">Añadir mosaico de control</string>
+
+    <!-- Widgets & Stack -->
+    <string name="settings_widgets_title">Widgets y pila</string>
+    <string name="settings_show_widgets">Mostrar pila de widgets en inicio</string>
+    <string name="settings_analog_style">Esfera analógica</string>
+    <string name="analog_index">Índices</string>
+    <string name="analog_numerals">Números</string>
+    <string name="analog_girih">Girih</string>
+    <string name="analog_arc">Arco</string>
+    <string name="settings_widget_skin">Estilo de widget</string>
+    <string name="widget_skin_crisp">Nítido</string>
+    <string name="widget_skin_sketch">Boceto</string>
+    <string name="settings_widget_bg">Fondo de widget</string>
+    <string name="widget_bg_transparent">Transparente</string>
+    <string name="widget_bg_soft">Velo suave</string>
+    <string name="widget_bg_solid">Tarjeta sólida</string>
+    <string name="settings_widget_stack">Tarjetas de pila (1–4 · mantén pulsado para cambiar fondo)</string>
+    <string name="widget_kind_analog">Reloj analógico</string>
+    <string name="widget_kind_triple">Triple calendario</string>
+    <string name="widget_kind_moon_sun">Luna y sol</string>
+    <string name="widget_kind_battery">Batería</string>
+    <string name="widget_kind_prayer">Oración y Qibla</string>
+    <string name="widget_analog_subtitle">Analógico · %1$s</string>
+    <string name="widget_add_system">Añadir widget de Android</string>
+    <string name="widget_remove_title">¿Quitar widget?</string>
+    <string name="widget_provider_clock">Reloj Tauncher</string>
+    <string name="widget_provider_calendar">Triple calendario Tauncher</string>
+    <string name="widget_provider_battery">Batería Tauncher</string>
+
+    <!-- Drawer quick actions & crash triage -->
+    <string name="drawer_actions_heading">Acciones rápidas</string>
+    <string name="action_open_settings">Ajustes del lanzador</string>
+    <string name="action_open_cc">Centro de control</string>
+    <string name="action_open_wifi">Panel de Internet</string>
+    <string name="action_open_bluetooth">Ajustes de Bluetooth</string>
+    <string name="action_open_display">Ajustes de pantalla</string>
+    <string name="settings_copy_crash">Copiar último fallo</string>
+    <string name="crash_copied">Registro de fallo copiado al portapapeles</string>
+
+    <!-- Backup & restore -->
+    <string name="backup_export">Exportar JSON</string>
+    <string name="backup_import">Restaurar JSON</string>
+    <string name="backup_exported">Copia guardada</string>
+    <string name="backup_failed">No se pudo guardar la copia</string>
+    <string name="backup_invalid">No es un archivo taunch/1 válido</string>
+    <string name="backup_restore_title">¿Restaurar copia?</string>
+    <string name="backup_restore_summary">¿Aplicar ajustes (%1$d columnas, %2$d apps en inicio, %3$d en dock, %4$d ocultas)? Se reemplazará el diseño actual.</string>
+    <string name="backup_restored">Copia restaurada</string>
+
+    <!-- v0.3.0 -->
+    <string name="close">Cerrar</string>
+    <string name="shortcuts_header">Atajos de la app</string>
+    <string name="notification_badge_cd">%1$d notificaciones</string>
+    <string name="folder_add_app">Añadir a carpeta</string>
+    <string name="folder_new">Nueva carpeta…</string>
+    <string name="folder_name_label">Nombre de carpeta</string>
+    <string name="folder_rename">Renombrar</string>
+    <string name="folder_empty">Aún no hay apps en esta carpeta</string>
+    <string name="folder_open_cd">Abrir carpeta %1$s, %2$d apps</string>
+
+    <string name="settings_clock_format">Formato de hora</string>
+    <string name="clock_fmt_system">Sistema</string>
+    <string name="clock_fmt_24">24 horas</string>
+    <string name="clock_fmt_12">12 horas</string>
+
+    <string name="settings_drawer_autofocus">Enfocar búsqueda automáticamente</string>
+    <string name="settings_double_tap">Doble toque en inicio</string>
+    <string name="double_tap_none">Desactivado</string>
+    <string name="double_tap_lock">Bloquear pantalla</string>
+    <string name="double_tap_drawer">Cajón de apps</string>
+    <string name="double_tap_cc">Centro de control</string>
+    <string name="double_tap_settings">Ajustes</string>
+    <string name="settings_lock_service_note">Acción de accesibilidad opcional usada solo para bloquear la pantalla con doble toque — no lee contenido de ventana.</string>
+    <string name="settings_enable_lock_service">Activar servicio de bloqueo</string>
+    <string name="lock_service_label">Bloqueo de pantalla Tauncher</string>
+    <string name="lock_service_description">Acción de accesibilidad opcional usada solo para bloquear la pantalla al tocar dos veces. La lectura de contenido está desactivada.</string>
+    <string name="lock_service_prompt">Activa el bloqueo de Tauncher en Accesibilidad</string>
+
+    <string name="settings_notification_badges">Insignias de notificaciones</string>
+    <string name="settings_notification_access_note">Contador local opcional de notificaciones para inicio y cajón — nunca sale del dispositivo.</string>
+    <string name="settings_grant_notification_access">Conceder acceso a notificaciones</string>
+
+    <string name="settings_about_title">Acerca de Tauncher</string>
+    <string name="settings_about_version">Versión %1$s</string>
+    <string name="settings_about_summary">Código abierto GPL-3.0 · Sin internet · Sin telemetría</string>
+
+    <string name="widget_analog_cd">Reloj analógico, %1$s</string>
+    <string name="moon_phase_0">Luna nueva</string>
+    <string name="moon_phase_1">Luna creciente</string>
+    <string name="moon_phase_2">Cuarto creciente</string>
+    <string name="moon_phase_3">Gibosa creciente</string>
+    <string name="moon_phase_4">Luna llena</string>
+    <string name="moon_phase_5">Gibosa menguante</string>
+    <string name="moon_phase_6">Cuarto menguante</string>
+    <string name="moon_phase_7">Luna menguante</string>
+
+    <string name="prayer_fajr">Fajr</string>
+    <string name="prayer_dhuhr">Dhuhr</string>
+    <string name="prayer_asr">Asr</string>
+    <string name="prayer_maghrib">Magrib</string>
+    <string name="prayer_isha">Isha</string>
+</resources>

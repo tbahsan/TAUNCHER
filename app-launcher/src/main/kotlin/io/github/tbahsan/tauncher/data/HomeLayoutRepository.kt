@@ -23,6 +23,7 @@ class HomeLayoutRepository(private val context: Context) {
             dock = HomeOrderLogic.decode(prefs[Keys.DOCK]),
             hidden = HomeOrderLogic.decode(prefs[Keys.HIDDEN]).toSet(),
             hiddenPinHash = prefs[Keys.HIDDEN_PIN_HASH],
+            folders = HomeOrderLogic.decodeFolders(prefs[Keys.FOLDERS]),
             widgetStack = stack,
             widgetBgOverrides = HomeOrderLogic.decodeOverrides(prefs[Keys.WIDGET_BG_OVERRIDES]),
             hostWidgetIds = HomeOrderLogic.decodeIntList(prefs[Keys.HOST_WIDGET_IDS]),
@@ -135,6 +136,34 @@ class HomeLayoutRepository(private val context: Context) {
         }
     }
 
+    suspend fun createFolder(name: String, pkg: String) {
+        context.homeDataStore.edit { prefs ->
+            val current = HomeOrderLogic.decodeFolders(prefs[Keys.FOLDERS])
+            prefs[Keys.FOLDERS] = HomeOrderLogic.encodeFolders(HomeOrderLogic.createFolder(current, name, pkg))
+        }
+    }
+
+    suspend fun addToFolder(folderId: String, pkg: String) {
+        context.homeDataStore.edit { prefs ->
+            val current = HomeOrderLogic.decodeFolders(prefs[Keys.FOLDERS])
+            prefs[Keys.FOLDERS] = HomeOrderLogic.encodeFolders(HomeOrderLogic.addToFolder(current, folderId, pkg))
+        }
+    }
+
+    suspend fun removeFromFolder(folderId: String, pkg: String) {
+        context.homeDataStore.edit { prefs ->
+            val next = HomeOrderLogic.removeFromFolder(HomeOrderLogic.decodeFolders(prefs[Keys.FOLDERS]), folderId, pkg)
+            if (next.isEmpty()) prefs.remove(Keys.FOLDERS) else prefs[Keys.FOLDERS] = HomeOrderLogic.encodeFolders(next)
+        }
+    }
+
+    suspend fun renameFolder(folderId: String, newName: String) {
+        context.homeDataStore.edit { prefs ->
+            val next = HomeOrderLogic.renameFolder(HomeOrderLogic.decodeFolders(prefs[Keys.FOLDERS]), folderId, newName)
+            if (next.isEmpty()) prefs.remove(Keys.FOLDERS) else prefs[Keys.FOLDERS] = HomeOrderLogic.encodeFolders(next)
+        }
+    }
+
     /** Restore a full HomeLayout atomically (used by SAF backup restore). */
     suspend fun restore(layout: HomeLayout) {
         context.homeDataStore.edit { prefs ->
@@ -144,6 +173,7 @@ class HomeLayoutRepository(private val context: Context) {
             if (layout.hidden.isEmpty()) prefs.remove(Keys.HIDDEN) else prefs[Keys.HIDDEN] = HomeOrderLogic.encode(layout.hidden.sorted())
             val hash = layout.hiddenPinHash
             if (hash == null) prefs.remove(Keys.HIDDEN_PIN_HASH) else prefs[Keys.HIDDEN_PIN_HASH] = hash
+            if (layout.folders.isEmpty()) prefs.remove(Keys.FOLDERS) else prefs[Keys.FOLDERS] = HomeOrderLogic.encodeFolders(layout.folders)
             val stack = layout.widgetStack.ifEmpty { HomeLayout.DEFAULT_WIDGET_STACK }
             prefs[Keys.WIDGET_STACK] = HomeOrderLogic.encode(stack)
             if (layout.widgetBgOverrides.isEmpty()) {
@@ -168,6 +198,7 @@ class HomeLayoutRepository(private val context: Context) {
         val DOCK = stringPreferencesKey("dock")
         val HIDDEN = stringPreferencesKey("hidden")
         val HIDDEN_PIN_HASH = stringPreferencesKey("hidden_pin_hash")
+        val FOLDERS = stringPreferencesKey("folders")
         val WIDGET_STACK = stringPreferencesKey("widget_stack")
         val WIDGET_BG_OVERRIDES = stringPreferencesKey("widget_bg_overrides")
         val HOST_WIDGET_IDS = stringPreferencesKey("host_widget_ids")

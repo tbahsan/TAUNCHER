@@ -5,13 +5,13 @@ By **Tasneem Bin Ahsan** · [github.com/tbahsan/TAUNCHER](https://github.com/tba
 
 A beautiful, lightweight, fully open-source launcher for **Android 14+**, with its own icon pack.
 
-> **Status:** `v0.2.0` — full core launcher, Monochrome Geometry theming engine,
-> built-in widget stack + Android `AppWidgetHost` + lock-screen-ready widgets,
-> drawer power suite (A–Z rail, quick actions, hidden apps + PIN), control center,
-> 2 Quick Settings tiles, SAF JSON backup/restore, SAF user fonts, Bangla
-> translation (`values-bn`), R8 release builds, F-Droid `fastlane` metadata, and
-> 16-motif girih icon pack (68 app mappings). See [PROJECT.md](PROJECT.md) for the
-> full plan and decision log.
+> **Status:** `v0.3.0` — production-ready core launcher, Monochrome Geometry theming engine,
+> Home folders, long-press context menus with live Android App Shortcuts, opt-in
+> notification badges & double-tap lock service, 12/24h & locale-aware clock/calendar/prayer
+> widgets, drawer auto-focus search, Android `AppWidgetHost`, SAF backup/restore & custom
+> fonts, 5 locales (`en`, `bn`, `ar`, `in`, `es`), R8 release CI, F-Droid `fastlane`
+> metadata, and 16-motif girih icon pack (68 app mappings). See [PROJECT.md](PROJECT.md)
+> for the full plan and decision log.
 
 ## Modules
 

@@ -10,6 +10,8 @@ import androidx.datastore.preferences.preferencesDataStore
 import io.github.tbahsan.tauncher.theming.AnalogClockStyle
 import io.github.tbahsan.tauncher.theming.CalendarSystem
 import io.github.tbahsan.tauncher.theming.ClockStyle
+import io.github.tbahsan.tauncher.theming.ClockTimeFormat
+import io.github.tbahsan.tauncher.theming.DoubleTapAction
 import io.github.tbahsan.tauncher.theming.DrawerSort
 import io.github.tbahsan.tauncher.theming.FontChoice
 import io.github.tbahsan.tauncher.theming.GirihPattern
@@ -90,6 +92,14 @@ class SettingsRepository(private val context: Context) {
                 ?.let { s -> DrawerSort.entries.firstOrNull { it.name == s } }
                 ?: DrawerSort.ALPHABETICAL,
             showDrawerIndexRail = prefs[Keys.SHOW_DRAWER_INDEX_RAIL] ?: true,
+            drawerAutoFocusSearch = prefs[Keys.DRAWER_AUTO_FOCUS_SEARCH] ?: false,
+            notificationBadgesEnabled = prefs[Keys.NOTIFICATION_BADGES_ENABLED] ?: false,
+            doubleTapAction = prefs[Keys.DOUBLE_TAP_ACTION]
+                ?.let { s -> DoubleTapAction.entries.firstOrNull { it.name == s } }
+                ?: DoubleTapAction.NONE,
+            clockTimeFormat = prefs[Keys.CLOCK_TIME_FORMAT]
+                ?.let { s -> ClockTimeFormat.entries.firstOrNull { it.name == s } }
+                ?: ClockTimeFormat.SYSTEM,
             motionScale = (prefs[Keys.MOTION_SCALE] ?: 1.0f)
                 .let { if (it <= 0f) 0f else it.coerceIn(0.5f, 2.0f) },
         )
@@ -129,6 +139,10 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.WALLPAPER_SOURCE] = settings.wallpaperSource.name
             prefs[Keys.DRAWER_SORT] = settings.drawerSort.name
             prefs[Keys.SHOW_DRAWER_INDEX_RAIL] = settings.showDrawerIndexRail
+            prefs[Keys.DRAWER_AUTO_FOCUS_SEARCH] = settings.drawerAutoFocusSearch
+            prefs[Keys.NOTIFICATION_BADGES_ENABLED] = settings.notificationBadgesEnabled
+            prefs[Keys.DOUBLE_TAP_ACTION] = settings.doubleTapAction.name
+            prefs[Keys.CLOCK_TIME_FORMAT] = settings.clockTimeFormat.name
             prefs[Keys.MOTION_SCALE] = settings.motionScale.let { if (it <= 0f) 0f else it.coerceIn(0.5f, 2.0f) }
             val uri = settings.wallpaperUri
             if (uri == null) {
@@ -203,6 +217,10 @@ class SettingsRepository(private val context: Context) {
         val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
         val DRAWER_SORT = stringPreferencesKey("drawer_sort")
         val SHOW_DRAWER_INDEX_RAIL = booleanPreferencesKey("show_drawer_index_rail")
+        val DRAWER_AUTO_FOCUS_SEARCH = booleanPreferencesKey("drawer_auto_focus_search")
+        val NOTIFICATION_BADGES_ENABLED = booleanPreferencesKey("notification_badges_enabled")
+        val DOUBLE_TAP_ACTION = stringPreferencesKey("double_tap_action")
+        val CLOCK_TIME_FORMAT = stringPreferencesKey("clock_time_format")
         val MOTION_SCALE = floatPreferencesKey("motion_scale")
     }
 }

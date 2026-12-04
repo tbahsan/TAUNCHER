@@ -25,6 +25,7 @@ import io.github.tbahsan.tauncher.data.NetworkKind
 import io.github.tbahsan.tauncher.data.SettingsRepository
 import io.github.tbahsan.tauncher.data.SystemStatusRepository
 import io.github.tbahsan.tauncher.data.TauncherBackup
+import io.github.tbahsan.tauncher.service.NotificationBadgeStore
 import io.github.tbahsan.tauncher.theming.LauncherSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -94,6 +95,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     val battery: StateFlow<BatteryState> = statusRepository.battery
     val network: StateFlow<NetworkKind> = statusRepository.network
+    val notificationCounts: StateFlow<Map<String, Int>> = NotificationBadgeStore.counts
 
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -158,6 +160,22 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun removeHostWidgetId(widgetId: Int) {
         viewModelScope.launch { homeLayoutRepository.removeHostWidgetId(widgetId) }
+    }
+
+    fun createFolder(name: String, firstPkg: String) {
+        viewModelScope.launch { homeLayoutRepository.createFolder(name, firstPkg) }
+    }
+
+    fun addToFolder(folderId: String, pkg: String) {
+        viewModelScope.launch { homeLayoutRepository.addToFolder(folderId, pkg) }
+    }
+
+    fun removeFromFolder(folderId: String, pkg: String) {
+        viewModelScope.launch { homeLayoutRepository.removeFromFolder(folderId, pkg) }
+    }
+
+    fun renameFolder(folderId: String, newName: String) {
+        viewModelScope.launch { homeLayoutRepository.renameFolder(folderId, newName) }
     }
 
     fun commitHomeOrder(order: List<String>) {

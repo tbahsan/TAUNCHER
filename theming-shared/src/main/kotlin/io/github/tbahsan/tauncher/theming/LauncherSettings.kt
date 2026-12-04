@@ -84,6 +84,14 @@ data class LauncherSettings(
     val drawerSort: DrawerSort = DrawerSort.ALPHABETICAL,
     /** Show the A–Z scrubber rail in the alphabetical app drawer (§2 row 16). */
     val showDrawerIndexRail: Boolean = true,
+    /** Auto-focus the search bar when opening the app drawer. */
+    val drawerAutoFocusSearch: Boolean = false,
+    /** Show notification count dots on icons (opt-in NotificationListenerService, §2 row 25). */
+    val notificationBadgesEnabled: Boolean = false,
+    /** Double-tap empty home space action (opt-in; Lock screen uses AccessibilityService). */
+    val doubleTapAction: DoubleTapAction = DoubleTapAction.NONE,
+    /** Clock format: follow Android 12h/24h setting, or force 24h / 12h. */
+    val clockTimeFormat: ClockTimeFormat = ClockTimeFormat.SYSTEM,
     /** Global motion speed multiplier (0.5f..2.0f, or 0f for off; §2 row 20). */
     val motionScale: Float = 1.0f,
 )
@@ -209,4 +217,20 @@ enum class PrayerMethod(val label: String, val fajrAngle: Double, val ishaAngle:
 enum class DrawerSort(val label: String) {
     ALPHABETICAL("A–Z"),
     RECENT_INSTALL("Recent"),
+}
+
+/** Double-tap empty home space actions (opt-in, default NONE). */
+enum class DoubleTapAction(val label: String) {
+    NONE("Off"),
+    LOCK_SCREEN("Lock screen"),
+    OPEN_DRAWER("Open drawer"),
+    CONTROL_CENTER("Control center"),
+    SETTINGS("Settings"),
+}
+
+/** 12h/24h digital clock format preference. */
+enum class ClockTimeFormat(val label: String) {
+    SYSTEM("System"),
+    H24("24-hour"),
+    H12("12-hour"),
 }

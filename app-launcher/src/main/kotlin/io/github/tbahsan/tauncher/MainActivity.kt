@@ -13,6 +13,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.Icon
 import android.os.Bundle
 import android.os.StrictMode
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -31,7 +32,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import io.github.tbahsan.tauncher.data.BackupCodec
+import io.github.tbahsan.tauncher.data.ShortcutHelper
 import io.github.tbahsan.tauncher.data.TauncherBackup
+import io.github.tbahsan.tauncher.service.TauncherLockService
 import io.github.tbahsan.tauncher.theming.LauncherTheme
 import io.github.tbahsan.tauncher.tile.BatteryTileService
 import io.github.tbahsan.tauncher.tile.ControlCenterTileService
@@ -218,6 +221,8 @@ class MainActivity : ComponentActivity() {
                 HomeScreen(
                     homeApps = viewModel.homeApps,
                     dockApps = viewModel.dockApps,
+                    allApps = viewModel.apps,
+                    notificationCounts = viewModel.notificationCounts,
                     battery = viewModel.battery,
                     network = viewModel.network,
                     settings = settings,
@@ -230,7 +235,21 @@ class MainActivity : ComponentActivity() {
                     onOpenControlCenter = { controlCenterOpen = true },
                     onReorderHome = { order -> viewModel.commitHomeOrder(order) },
                     onRemoveFromHome = { pkg -> viewModel.removeFromHome(pkg) },
+                    onPinToDock = { pkg -> viewModel.pinToDock(pkg) },
                     onUnpinDock = { pkg -> viewModel.unpinFromDock(pkg) },
+                    onOpenAppInfo = { pkg -> viewModel.openAppInfo(this, pkg) },
+                    onUninstallApp = { pkg -> viewModel.requestUninstall(this, pkg) },
+                    onLaunchShortcut = { item -> ShortcutHelper.launchShortcut(this, item) },
+                    onCreateFolder = { name, pkg -> viewModel.createFolder(name, pkg) },
+                    onAddToFolder = { folderId, pkg -> viewModel.addToFolder(folderId, pkg) },
+                    onRemoveFromFolder = { folderId, pkg -> viewModel.removeFromFolder(folderId, pkg) },
+                    onRenameFolder = { folderId, newName -> viewModel.renameFolder(folderId, newName) },
+                    onDoubleTapLock = {
+                        if (!TauncherLockService.lockScreenNow()) {
+                            Toast.makeText(this, getString(R.string.lock_service_prompt), Toast.LENGTH_SHORT).show()
+                            runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                        }
+                    },
                     onCycleWidgetBg = { kind -> viewModel.cycleWidgetBgOverride(kind) },
                     onRemoveHostWidget = { widgetId ->
                         runCatching { appWidgetHost?.deleteAppWidgetId(widgetId) }
@@ -242,6 +261,8 @@ class MainActivity : ComponentActivity() {
                     AppDrawerSheet(
                         apps = visibleDrawerApps,
                         hiddenApps = hiddenDrawerApps,
+                        folders = layout.folders,
+                        notificationCounts = viewModel.notificationCounts,
                         hasHiddenPin = layout.hiddenPinHash != null,
                         homeKeys = homeKeys,
                         dockKeys = dockKeys,
@@ -259,6 +280,12 @@ class MainActivity : ComponentActivity() {
                         onHideApp = { app -> viewModel.hideApp(app.packageName) },
                         onUnhideApp = { app -> viewModel.unhideApp(app.packageName) },
                         onVerifyPin = { pin -> viewModel.verifyHiddenPin(pin) },
+                        onLaunchShortcut = { item ->
+                            drawerOpen = false
+                            ShortcutHelper.launchShortcut(this, item)
+                        },
+                        onCreateFolder = { name, pkg -> viewModel.createFolder(name, pkg) },
+                        onAddToFolder = { folderId, pkg -> viewModel.addToFolder(folderId, pkg) },
                         onAppInfo = { app -> viewModel.openAppInfo(this, app.packageName) },
                         onUninstall = { app -> viewModel.requestUninstall(this, app.packageName) },
                         onOpenSettings = { settingsOpen = true },
@@ -314,6 +341,12 @@ class MainActivity : ComponentActivity() {
                                 R.string.qs_cc_tile_label,
                                 R.drawable.ic_qs_control_center,
                             )
+                        },
+                        onOpenNotificationAccess = {
+                            runCatching { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
+                        },
+                        onOpenAccessibilitySettings = {
+                            runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                         },
                         onSetHiddenPin = { pin -> viewModel.setHiddenPin(pin) },
                         onCopyCrash = {

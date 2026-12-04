@@ -49,6 +49,8 @@ class PrayerSolarGoldenTest {
         val times = PrayerSolarEngine.compute(vectorDate, dhaka)
         val (name, _) = PrayerSolarEngine.nextPrayer(times, LocalTime.of(23, 30))
         assertEquals("Fajr", name)
+        val (id, _) = PrayerSolarEngine.nextPrayerId(times, LocalTime.of(13, 0))
+        assertEquals(PrayerSolarEngine.PrayerId.ASR, id)
     }
 
     @Test

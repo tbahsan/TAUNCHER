@@ -108,6 +108,31 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_battery_info" />
         </receiver>
+
+        <!-- Opt-in notification badges (Tier 2 — OFF until user grants Notification Access). -->
+        <service
+            android:name=".service.TauncherNotificationListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Opt-in double-tap lock screen (no window content retrieval). -->
+        <service
+            android:name=".service.TauncherLockService"
+            android:exported="true"
+            android:label="@string/lock_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/lock_accessibility_config" />
+        </service>
     </application>
 
 </manifest>

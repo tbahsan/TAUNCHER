@@ -40,6 +40,20 @@ jobs:
           echo "Release launcher APK size: $SIZE bytes"
           test "$SIZE" -le 12582912
 
+      - name: Run Android Lint (non-blocking report)
+        continue-on-error: true
+        run: ./gradlew --no-daemon :app-launcher:lintDebug :theming-shared:lintDebug
+
+      - name: Upload Lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-reports
+          if-no-files-found: ignore
+          path: |
+            */build/reports/lint-results-*.html
+            */build/reports/lint-results-*.xml
+
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:

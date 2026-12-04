@@ -190,4 +190,57 @@
     <string name="backup_restore_title">ব্যাকআপ পুনরুদ্ধার করবেন?</string>
     <string name="backup_restore_summary">সেটিংস প্রয়োগ করুন (%1$d-কলাম হোম, %2$d হোম অ্যাপ, %3$d ডক অ্যাপ, %4$d লুকানো)? বর্তমান লেআউট বদলে যাবে।</string>
     <string name="backup_restored">ব্যাকআপ পুনরুদ্ধার হয়েছে</string>
+
+    <!-- v0.3.0: ফোল্ডার, শর্টকাট, ব্যাজ, ডাবল-ট্যাপ ও ঘড়ির বিন্যাস -->
+    <string name="close">বন্ধ</string>
+    <string name="shortcuts_header">অ্যাপ শর্টকাট</string>
+    <string name="notification_badge_cd">%1$dটি বিজ্ঞপ্তি</string>
+    <string name="folder_add_app">ফোল্ডারে যোগ করুন</string>
+    <string name="folder_new">নতুন ফোল্ডার…</string>
+    <string name="folder_name_label">ফোল্ডারের নাম</string>
+    <string name="folder_rename">নাম বদলান</string>
+    <string name="folder_empty">এই ফোল্ডারে কোনো অ্যাপ নেই</string>
+    <string name="folder_open_cd">%1$s ফোল্ডার খুলুন, %2$dটি অ্যাপ</string>
+
+    <string name="settings_clock_format">সময়ের বিন্যাস</string>
+    <string name="clock_fmt_system">সিস্টেম</string>
+    <string name="clock_fmt_24">২৪-ঘণ্টা</string>
+    <string name="clock_fmt_12">১২-ঘণ্টা</string>
+
+    <string name="settings_drawer_autofocus">ড্রয়ার সার্চে স্বয়ংক্রিয় ফোকাস</string>
+    <string name="settings_double_tap">হোমে ডাবল-ট্যাপ</string>
+    <string name="double_tap_none">বন্ধ</string>
+    <string name="double_tap_lock">স্ক্রিন লক</string>
+    <string name="double_tap_drawer">অ্যাপ ড্রয়ার</string>
+    <string name="double_tap_cc">কন্ট্রোল সেন্টার</string>
+    <string name="double_tap_settings">সেটিংস</string>
+    <string name="settings_lock_service_note">শুধুমাত্র ডাবল-ট্যাপে স্ক্রিন লক করার জন্য ঐচ্ছিক অ্যাক্সেসিবিলিটি সেবা — কোনো স্ক্রিন তথ্য পড়ে না।</string>
+    <string name="settings_enable_lock_service">স্ক্রিন-লক সেবা চালু করুন</string>
+    <string name="lock_service_label">টঞ্চার স্ক্রিন লক</string>
+    <string name="lock_service_description">ডাবল-ট্যাপে স্ক্রিন লক করার ঐচ্ছিক সেবা। উইন্ডো কন্টেন্ট পড়া সম্পূর্ণ নিষ্ক্রিয়।</string>
+    <string name="lock_service_prompt">অ্যাক্সেসিবিলিটি সেটিংসে টঞ্চার স্ক্রিন লক চালু করুন</string>
+
+    <string name="settings_notification_badges">বিজ্ঞপ্তি সংখ্যা ব্যাজ</string>
+    <string name="settings_notification_access_note">হোম ও ড্রয়ার ব্যাজের জন্য স্থানীয় বিজ্ঞপ্তি গণনা — ডিভাইস থেকে বাইরে যায় না।</string>
+    <string name="settings_grant_notification_access">বিজ্ঞপ্তি অনুমতি দিন</string>
+
+    <string name="settings_about_title">টঞ্চার সম্পর্কে</string>
+    <string name="settings_about_version">সংস্করণ %1$s</string>
+    <string name="settings_about_summary">GPL-3.0 ওপেন সোর্স · ইন্টারনেট নেই · টেলিমেট্রি নেই</string>
+
+    <string name="widget_analog_cd">অ্যানালগ ঘড়ি, %1$s</string>
+    <string name="moon_phase_0">অমাবস্যা</string>
+    <string name="moon_phase_1">শুক্ল পক্ষের কাস্তে চাঁদ</string>
+    <string name="moon_phase_2">প্রথম চতুর্থাংশ</string>
+    <string name="moon_phase_3">শুক্লা দ্বাদশী চাঁদ</string>
+    <string name="moon_phase_4">পূর্ণিমা</string>
+    <string name="moon_phase_5">কৃষ্ণা তৃতীয়া চাঁদ</string>
+    <string name="moon_phase_6">শেষ চতুর্থাংশ</string>
+    <string name="moon_phase_7">কৃষ্ণ পক্ষের কাস্তে চাঁদ</string>
+
+    <string name="prayer_fajr">ফজর</string>
+    <string name="prayer_dhuhr">যোহর</string>
+    <string name="prayer_asr">আসর</string>
+    <string name="prayer_maghrib">মাগরিব</string>
+    <string name="prayer_isha">এশা</string>
 </resources>

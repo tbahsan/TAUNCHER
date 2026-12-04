@@ -1,0 +1,8 @@
+v0.3.0:
+• Home screen folders (create, rename, add/remove apps, included in taunch/1 backups)
+• Hold-for-menu on Home & Dock icons with live Android App Shortcuts
+• Opt-in local notification count badges across Home, Dock, Folders & Drawer
+• Configurable double-tap home gesture (including opt-in screen-lock accessibility service)
+• 12/24-hour clock format toggle & opt-in drawer search auto-focus
+• Full translations for English, Bangla, Arabic, Indonesian, and Spanish
+• TalkBack headings & content descriptions + About Tauncher settings section

@@ -164,16 +164,30 @@ object PrayerSolarEngine {
         )
     }
 
+    enum class PrayerId(val defaultName: String) {
+        FAJR("Fajr"),
+        DHUHR("Dhuhr"),
+        ASR("Asr"),
+        MAGHRIB("Maghrib"),
+        ISHA("Isha"),
+    }
+
     /** Name + time of the next upcoming prayer from [now]. */
     fun nextPrayer(times: SolarAndPrayerTimes, now: LocalTime): Pair<String, LocalTime> {
+        val (id, time) = nextPrayerId(times, now)
+        return id.defaultName to time
+    }
+
+    /** Typed ID + time of the next upcoming prayer for UI localization. */
+    fun nextPrayerId(times: SolarAndPrayerTimes, now: LocalTime): Pair<PrayerId, LocalTime> {
         val schedule = listOf(
-            "Fajr" to times.fajr,
-            "Dhuhr" to times.dhuhr,
-            "Asr" to times.asr,
-            "Maghrib" to times.maghrib,
-            "Isha" to times.isha,
+            PrayerId.FAJR to times.fajr,
+            PrayerId.DHUHR to times.dhuhr,
+            PrayerId.ASR to times.asr,
+            PrayerId.MAGHRIB to times.maghrib,
+            PrayerId.ISHA to times.isha,
         )
-        return schedule.firstOrNull { (_, t) -> t.isAfter(now) } ?: ("Fajr" to times.fajr)
+        return schedule.firstOrNull { (_, t) -> t.isAfter(now) } ?: (PrayerId.FAJR to times.fajr)
     }
 
     private fun hoursToLocalTime(hours: Double): LocalTime {

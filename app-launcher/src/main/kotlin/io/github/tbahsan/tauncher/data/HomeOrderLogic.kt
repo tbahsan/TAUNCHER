@@ -5,10 +5,17 @@ import io.github.tbahsan.tauncher.theming.DrawerSort
 import io.github.tbahsan.tauncher.theming.WidgetBgOverride
 import java.security.MessageDigest
 
+/** A user-created folder of apps shown in the home folders bar. */
+data class HomeFolder(
+    val id: String,
+    val name: String,
+    val packages: List<String>,
+)
+
 /**
  * Persisted home-layout state: home grid order, pinned dock apps, hidden apps,
- * optional privacy-screen PIN hash, built-in widget stack, per-widget
- * background overrides, and hosted system AppWidget IDs.
+ * home folders, optional privacy-screen PIN hash, built-in widget stack,
+ * per-widget background overrides, and hosted system AppWidget IDs.
  * Pure data — golden-testable (PROJECT.md §12 G6 discipline).
  */
 data class HomeLayout(
@@ -18,6 +25,8 @@ data class HomeLayout(
     val hidden: Set<String> = emptySet(),
     /** SHA-256 hash of optional 4–6 digit privacy PIN for hidden apps (null = no PIN). */
     val hiddenPinHash: String? = null,
+    /** User-created home folders. */
+    val folders: List<HomeFolder> = emptyList(),
     /** Ordered built-in widget stack (up to 4 cards, §2 row 26). */
     val widgetStack: List<String> = DEFAULT_WIDGET_STACK,
     /** Per-widget background override keyed by BuiltInWidgetKind.name (§2 row 26). */
@@ -180,4 +189,49 @@ object HomeOrderLogic {
 
     fun decodeIntList(raw: String?): List<Int> =
         raw?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.distinct() ?: emptyList()
+
+    fun createFolder(folders: List<HomeFolder>, name: String, pkg: String): List<HomeFolder> {
+        val cleanName = name.trim().replace('\t', ' ').replace('\n', ' ').ifEmpty { "Folder" }
+        val id = "f_${folders.size + 1}_${cleanName.hashCode().toUInt()}"
+        return folders + HomeFolder(id = id, name = cleanName, packages = listOf(pkg))
+    }
+
+    fun addToFolder(folders: List<HomeFolder>, folderId: String, pkg: String): List<HomeFolder> =
+        folders.map { f ->
+            if (f.id == folderId && pkg !in f.packages) f.copy(packages = f.packages + pkg) else f
+        }
+
+    fun removeFromFolder(folders: List<HomeFolder>, folderId: String, pkg: String): List<HomeFolder> =
+        folders.mapNotNull { f ->
+            if (f.id != folderId) {
+                f
+            } else {
+                val next = f.packages.filterNot { it == pkg }
+                if (next.isEmpty()) null else f.copy(packages = next)
+            }
+        }
+
+    fun renameFolder(folders: List<HomeFolder>, folderId: String, newName: String): List<HomeFolder> {
+        val clean = newName.trim().replace('\t', ' ').replace('\n', ' ')
+        if (clean.isEmpty()) return folders
+        return folders.map { f -> if (f.id == folderId) f.copy(name = clean) else f }
+    }
+
+    fun encodeFolders(folders: List<HomeFolder>): String =
+        folders.joinToString("\n") { f ->
+            val safeName = f.name.replace('\t', ' ').replace('\n', ' ')
+            "${f.id}\t$safeName\t${f.packages.joinToString(",")}"
+        }
+
+    fun decodeFolders(raw: String?): List<HomeFolder> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return raw.split('\n').mapNotNull { line ->
+            val parts = line.split('\t')
+            if (parts.size < 3) return@mapNotNull null
+            val id = parts[0].trim()
+            val name = parts[1].trim()
+            val pkgs = parts[2].split(',').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            if (id.isEmpty() || name.isEmpty() || pkgs.isEmpty()) null else HomeFolder(id, name, pkgs)
+        }
+    }
 }

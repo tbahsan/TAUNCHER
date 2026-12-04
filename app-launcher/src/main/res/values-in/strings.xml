@@ -1,0 +1,246 @@
+<resources>
+    <!-- Indonesian translation -->
+    <string name="app_name">Tauncher</string>
+
+    <!-- Core home & drawer -->
+    <string name="all_apps">Semua aplikasi</string>
+    <string name="search_apps">Cari aplikasi</string>
+    <string name="cant_open_app">Tidak dapat membuka aplikasi ini</string>
+    <string name="cancel">Batal</string>
+    <string name="save">Simpan</string>
+    <string name="restore">Pulihkan</string>
+    <string name="unlock">Buka</string>
+
+    <!-- Settings sheet -->
+    <string name="settings_title">Pengaturan</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_clock_style">Gaya jam</string>
+    <string name="settings_font">Tipografi</string>
+    <string name="settings_calendar">Kalender</string>
+    <string name="settings_triple_calendar">Bilah tiga kalender</string>
+    <string name="settings_prayer_show">Kalender &amp; waktu salat (opsional) ▾</string>
+    <string name="settings_prayer_hide">Kalender &amp; waktu salat (opsional) ▴</string>
+    <string name="settings_prayer_enable">Tampilkan salat berikutnya &amp; Kiblat di beranda</string>
+    <string name="settings_prayer_city">Kota (offline)</string>
+    <string name="settings_prayer_method">Metode perhitungan</string>
+    <string name="settings_hanafi_asr">Asar Hanafi (bayangan 2×)</string>
+    <string name="settings_home_grid">Kisi beranda</string>
+    <string name="settings_drawer_grid">Kisi laci</string>
+    <string name="settings_drawer_index_rail">Indeks A–Z laci</string>
+    <string name="settings_dock_size">Slot dok</string>
+    <string name="settings_labels">Label aplikasi</string>
+    <string name="settings_girih">Lapisan girih</string>
+    <string name="settings_girih_pattern">Pola girih</string>
+    <string name="settings_girih_weight">Ketebalan pola</string>
+    <string name="settings_wallpaper">Wallpaper</string>
+    <string name="settings_status_strip">Bilah status</string>
+    <string name="settings_icon_pack">Paket ikon</string>
+    <string name="settings_icon_shape">Bentuk ikon</string>
+    <string name="settings_icon_size">Ukuran ikon</string>
+    <string name="settings_motion">Kecepatan animasi</string>
+    <string name="settings_backup_title">Cadangkan &amp; pulihkan (JSON)</string>
+    <string name="settings_backup_note">Menyimpan satu berkas taunch/1 lewat pemilih sistem Android — tanpa izin, tanpa SDK cloud.</string>
+    <string name="settings_tools_title">Alat &amp; privasi</string>
+    <string name="settings_add_qs_tile">Tambah ubin baterai cepat</string>
+    <string name="settings_set_pin">Atur PIN aplikasi tersembunyi</string>
+    <string name="settings_change_pin">Ubah PIN aplikasi tersembunyi</string>
+    <string name="settings_pin_dialog_title">PIN aplikasi tersembunyi</string>
+    <string name="clear_pin">Hapus PIN</string>
+
+    <!-- Theme / Clock / Font / Calendar / Wallpaper chips -->
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="clock_hero">Hero</string>
+    <string name="clock_mono">Mono</string>
+    <string name="clock_halo">Halo</string>
+    <string name="clock_plate">Pelat</string>
+    <string name="font_sans">Sans</string>
+    <string name="font_serif">Serif</string>
+    <string name="font_mono">Mono</string>
+    <string name="font_custom">Font Anda</string>
+    <string name="font_saved">Font kustom diterapkan</string>
+    <string name="font_invalid">Tidak dapat memuat berkas font</string>
+    <string name="calendar_gregorian">Masehi</string>
+    <string name="calendar_hijri">Hijriah</string>
+    <string name="calendar_bangla">Bangla</string>
+    <string name="wallpaper_bundled">Girih bawaan</string>
+    <string name="wallpaper_photo">Foto Anda</string>
+    <string name="icon_pack_original">Asli</string>
+    <string name="qibla_short">Kiblat %1$s</string>
+
+    <!-- Girih patterns & weights -->
+    <string name="girih_lattice">Kisi</string>
+    <string name="girih_zellij">Zellij</string>
+    <string name="girih_khatam">Khatam</string>
+    <string name="girih_mihrab">Mihrab</string>
+    <string name="girih_weight_off">Mati</string>
+    <string name="girih_weight_subtle">Halus</string>
+    <string name="girih_weight_bold">Tegas</string>
+
+    <!-- Icon shapes & sizes -->
+    <string name="shape_adaptive">Asli</string>
+    <string name="shape_circle">Lingkaran</string>
+    <string name="shape_squircle">Squircle</string>
+    <string name="shape_rounded">Membulat</string>
+    <string name="shape_teardrop">Tetes air</string>
+    <string name="size_small">Kecil</string>
+    <string name="size_medium">Sedang</string>
+    <string name="size_large">Besar</string>
+
+    <!-- Motion speed -->
+    <string name="motion_off">Mati</string>
+    <string name="motion_slow">0.5×</string>
+    <string name="motion_normal">1×</string>
+    <string name="motion_fast">1.5×</string>
+    <string name="motion_snappy">2×</string>
+
+    <!-- Status strip -->
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_mobile">Seluler</string>
+    <string name="network_ethernet">Ethernet</string>
+    <string name="network_vpn">VPN</string>
+    <string name="network_offline">Offline</string>
+    <string name="battery_percent">%1$d%%</string>
+
+    <!-- Home, Dock & Drawer power actions -->
+    <string name="add_to_home">Tambah ke beranda</string>
+    <string name="remove_from_home">Hapus dari beranda</string>
+    <string name="release_to_remove">Lepas untuk menghapus</string>
+    <string name="reset_home_layout">Atur ulang tata letak</string>
+    <string name="pin_to_dock">Sematkan ke dok</string>
+    <string name="unpin_from_dock">Lepas dari dok</string>
+    <string name="hide_app">Sembunyikan dari laci</string>
+    <string name="unhide_app">Tampilkan kembali</string>
+    <string name="app_info">Info aplikasi</string>
+    <string name="uninstall_app">Copot pemasangan</string>
+    <string name="drawer_sort_az">A–Z</string>
+    <string name="drawer_sort_recent">Terbaru</string>
+    <string name="drawer_hidden_count">Tersembunyi (%1$d)</string>
+    <string name="hidden_pin_prompt_title">Masukkan PIN</string>
+    <string name="hidden_pin_honesty_note">Perlindungan privasi visual saja — aplikasi tetap terlihat di pengaturan Android.</string>
+    <string name="hidden_pin_label">PIN (4–6 digit)</string>
+    <string name="hidden_pin_wrong">PIN salah</string>
+
+    <!-- Control center -->
+    <string name="control_center_title">Pusat kontrol</string>
+    <string name="cc_volume">Volume media · %1$d%%</string>
+    <string name="cc_brightness">Kecerahan beranda · %1$d%%</string>
+    <string name="cc_brightness_auto">Otomatis</string>
+    <string name="cc_torch">Senter</string>
+    <string name="cc_system_panels">Panel sistem</string>
+    <string name="cc_panel_internet">Internet</string>
+    <string name="cc_panel_bluetooth">Bluetooth</string>
+    <string name="cc_panel_display">Tampilan</string>
+    <string name="cc_panel_sound">Suara</string>
+
+    <!-- Quick Settings tile -->
+    <string name="qs_battery_tile_label">Baterai Tauncher</string>
+    <string name="qs_cc_tile_label">Kontrol Tauncher</string>
+    <string name="qs_battery_charging">Mengisi</string>
+    <string name="qs_battery_discharging">Baterai</string>
+    <string name="qs_tile_added">Ubin ditambahkan ke Pengaturan Cepat</string>
+    <string name="qs_tile_not_added">Ubin tidak ditambahkan</string>
+    <string name="settings_add_cc_tile">Tambah ubin kontrol cepat</string>
+
+    <!-- Widgets & Stack -->
+    <string name="settings_widgets_title">Widget &amp; tumpukan</string>
+    <string name="settings_show_widgets">Tampilkan tumpukan widget di beranda</string>
+    <string name="settings_analog_style">Dial analog</string>
+    <string name="analog_index">Indeks</string>
+    <string name="analog_numerals">Angka</string>
+    <string name="analog_girih">Girih</string>
+    <string name="analog_arc">Busur</string>
+    <string name="settings_widget_skin">Gaya widget</string>
+    <string name="widget_skin_crisp">Tegas</string>
+    <string name="widget_skin_sketch">Sketsa</string>
+    <string name="settings_widget_bg">Latar widget</string>
+    <string name="widget_bg_transparent">Transparan</string>
+    <string name="widget_bg_soft">Latar lembut</string>
+    <string name="widget_bg_solid">Kartu solid</string>
+    <string name="settings_widget_stack">Kartu tumpukan (1–4 · tekan lama untuk ubah latar)</string>
+    <string name="widget_kind_analog">Jam analog</string>
+    <string name="widget_kind_triple">Tiga kalender</string>
+    <string name="widget_kind_moon_sun">Bulan &amp; matahari</string>
+    <string name="widget_kind_battery">Baterai</string>
+    <string name="widget_kind_prayer">Salat &amp; Kiblat</string>
+    <string name="widget_analog_subtitle">Analog · %1$s</string>
+    <string name="widget_add_system">Tambah widget Android</string>
+    <string name="widget_remove_title">Hapus widget?</string>
+    <string name="widget_provider_clock">Jam Tauncher</string>
+    <string name="widget_provider_calendar">Tiga Kalender Tauncher</string>
+    <string name="widget_provider_battery">Baterai Tauncher</string>
+
+    <!-- Drawer quick actions & crash triage -->
+    <string name="drawer_actions_heading">Aksi cepat</string>
+    <string name="action_open_settings">Pengaturan peluncur</string>
+    <string name="action_open_cc">Pusat kontrol</string>
+    <string name="action_open_wifi">Panel internet</string>
+    <string name="action_open_bluetooth">Pengaturan Bluetooth</string>
+    <string name="action_open_display">Pengaturan tampilan</string>
+    <string name="settings_copy_crash">Salin log crash terakhir</string>
+    <string name="crash_copied">Log crash disalin ke papan klip</string>
+
+    <!-- Backup & restore -->
+    <string name="backup_export">Ekspor JSON</string>
+    <string name="backup_import">Pulihkan JSON</string>
+    <string name="backup_exported">Cadangan tersimpan</string>
+    <string name="backup_failed">Gagal menyimpan cadangan</string>
+    <string name="backup_invalid">Bukan berkas cadangan taunch/1 yang valid</string>
+    <string name="backup_restore_title">Pulihkan cadangan?</string>
+    <string name="backup_restore_summary">Terapkan pengaturan (%1$d kolom beranda, %2$d aplikasi beranda, %3$d dok, %4$d tersembunyi)? Tata letak saat ini akan diganti.</string>
+    <string name="backup_restored">Cadangan dipulihkan</string>
+
+    <!-- v0.3.0 -->
+    <string name="close">Tutup</string>
+    <string name="shortcuts_header">Pintasan aplikasi</string>
+    <string name="notification_badge_cd">%1$d notifikasi</string>
+    <string name="folder_add_app">Tambah ke folder</string>
+    <string name="folder_new">Folder baru…</string>
+    <string name="folder_name_label">Nama folder</string>
+    <string name="folder_rename">Ganti nama</string>
+    <string name="folder_empty">Belum ada aplikasi di folder ini</string>
+    <string name="folder_open_cd">Buka folder %1$s, %2$d aplikasi</string>
+
+    <string name="settings_clock_format">Format jam</string>
+    <string name="clock_fmt_system">Sistem</string>
+    <string name="clock_fmt_24">24 jam</string>
+    <string name="clock_fmt_12">12 jam</string>
+
+    <string name="settings_drawer_autofocus">Fokus otomatis pencarian laci</string>
+    <string name="settings_double_tap">Ketuk ganda di beranda</string>
+    <string name="double_tap_none">Mati</string>
+    <string name="double_tap_lock">Kunci layar</string>
+    <string name="double_tap_drawer">Laci aplikasi</string>
+    <string name="double_tap_cc">Pusat kontrol</string>
+    <string name="double_tap_settings">Pengaturan</string>
+    <string name="settings_lock_service_note">Layanan aksesibilitas opsional khusus untuk mengunci layar saat ketuk ganda — tidak membaca isi layar.</string>
+    <string name="settings_enable_lock_service">Aktifkan layanan kunci layar</string>
+    <string name="lock_service_label">Kunci Layar Tauncher</string>
+    <string name="lock_service_description">Tindakan aksesibilitas opsional hanya untuk mengunci layar saat ketuk ganda. Pembacaan konten jendela dinonaktifkan.</string>
+    <string name="lock_service_prompt">Aktifkan Kunci Layar Tauncher di pengaturan Aksesibilitas</string>
+
+    <string name="settings_notification_badges">Lencana jumlah notifikasi</string>
+    <string name="settings_notification_access_note">Penghitung notifikasi lokal opsional untuk lencana beranda &amp; laci — tidak pernah keluar perangkat.</string>
+    <string name="settings_grant_notification_access">Berikan akses notifikasi</string>
+
+    <string name="settings_about_title">Tentang Tauncher</string>
+    <string name="settings_about_version">Versi %1$s</string>
+    <string name="settings_about_summary">Sumber terbuka GPL-3.0 · Tanpa internet · Tanpa telemetri</string>
+
+    <string name="widget_analog_cd">Jam analog, %1$s</string>
+    <string name="moon_phase_0">Bulan Baru</string>
+    <string name="moon_phase_1">Sabit Awal</string>
+    <string name="moon_phase_2">Perempat Awal</string>
+    <string name="moon_phase_3">Cembung Awal</string>
+    <string name="moon_phase_4">Purnama</string>
+    <string name="moon_phase_5">Cembung Akhir</string>
+    <string name="moon_phase_6">Perempat Akhir</string>
+    <string name="moon_phase_7">Sabit Akhir</string>
+
+    <string name="prayer_fajr">Subuh</string>
+    <string name="prayer_dhuhr">Zuhur</string>
+    <string name="prayer_asr">Asar</string>
+    <string name="prayer_maghrib">Magrib</string>
+    <string name="prayer_isha">Isya</string>
+</resources>

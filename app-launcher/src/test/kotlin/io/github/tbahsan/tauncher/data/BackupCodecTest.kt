@@ -4,6 +4,8 @@ import io.github.tbahsan.tauncher.theming.AnalogClockStyle
 import io.github.tbahsan.tauncher.theming.BuiltInWidgetKind
 import io.github.tbahsan.tauncher.theming.CalendarSystem
 import io.github.tbahsan.tauncher.theming.ClockStyle
+import io.github.tbahsan.tauncher.theming.ClockTimeFormat
+import io.github.tbahsan.tauncher.theming.DoubleTapAction
 import io.github.tbahsan.tauncher.theming.DrawerSort
 import io.github.tbahsan.tauncher.theming.FontChoice
 import io.github.tbahsan.tauncher.theming.GirihPattern
@@ -56,6 +58,10 @@ class BackupCodecTest {
                 hanafiAsr = true,
                 drawerSort = DrawerSort.RECENT_INSTALL,
                 showDrawerIndexRail = false,
+                drawerAutoFocusSearch = true,
+                notificationBadgesEnabled = true,
+                doubleTapAction = DoubleTapAction.LOCK_SCREEN,
+                clockTimeFormat = ClockTimeFormat.H12,
                 motionScale = 1.5f,
             ),
             layout = HomeLayout(
@@ -66,6 +72,9 @@ class BackupCodecTest {
                 hiddenPinHash = HomeOrderLogic.hashPin("2468"),
                 widgetStack = listOf(BuiltInWidgetKind.ANALOG_CLOCK.name, BuiltInWidgetKind.BATTERY.name),
                 widgetBgOverrides = mapOf(BuiltInWidgetKind.BATTERY.name to WidgetBgOverride.SOLID_CARD),
+                folders = listOf(
+                    HomeFolder(id = "f-1", name = "Social", packages = listOf("com.whatsapp", "org.telegram")),
+                ),
             ),
         )
 

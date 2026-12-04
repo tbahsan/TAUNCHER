@@ -67,6 +67,7 @@ class CalendarGoldenTest {
     fun moonVector_december2026() {
         val moon = CalendarEngine.moonPhase(vector)
         assertEquals("Waning Crescent", moon.name)
+        assertEquals(7, moon.phaseIndex)
         assertTrue("illumination ${moon.illumination} outside plausible crescent range", moon.illumination in 0.15..0.30)
         assertEquals(LocalDate.of(2026, 12, 8), moon.nextNewMoon)
     }
@@ -81,5 +82,13 @@ class CalendarGoldenTest {
         // 2028 is a Gregorian leap year — Pohela Boishakh 1435 must not drift by 1 day.
         val formatted = CalendarEngine.format(CalendarSystem.BANGLA, LocalDate.of(2028, 4, 16))
         assertTrue("expected Pohela Boishakh 1435, got: $formatted", formatted.contains("১ বৈশাখ ১৪৩৫"))
+    }
+
+    @Test
+    fun gregorianFormatHonorsRequestedLocale() {
+        val english = CalendarEngine.format(CalendarSystem.GREGORIAN, vector, java.util.Locale.ENGLISH)
+        val german = CalendarEngine.format(CalendarSystem.GREGORIAN, vector, java.util.Locale.GERMANY)
+        assertTrue(english.contains("Dec"))
+        assertTrue("expected localized German date, got: $german", german.contains("Dez"))
     }
 }

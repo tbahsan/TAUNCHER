@@ -154,4 +154,31 @@ class HomeOrderLogicTest {
         val encoded = HomeOrderLogic.encodeOverrides(mapOf("BATTERY" to WidgetBgOverride.SOLID_CARD))
         assertEquals(mapOf("BATTERY" to WidgetBgOverride.SOLID_CARD), HomeOrderLogic.decodeOverrides(encoded))
     }
+
+    @Test
+    fun foldersCrudAndEncodingRoundTrip() {
+        val (f1, id1) = HomeOrderLogic.createFolder(emptyList(), "Social", "com.whatsapp")
+        assertEquals(1, f1.size)
+        assertEquals(listOf("com.whatsapp"), f1.first().packages)
+
+        val f2 = HomeOrderLogic.addToFolder(f1, id1, "org.telegram")
+        assertEquals(listOf("com.whatsapp", "org.telegram"), f2.first().packages)
+
+        // Adding same package again is idempotent.
+        val f2Dup = HomeOrderLogic.addToFolder(f2, id1, "org.telegram")
+        assertEquals(f2, f2Dup)
+
+        val f3 = HomeOrderLogic.renameFolder(f2, id1, "Messaging")
+        assertEquals("Messaging", f3.first().name)
+
+        val encoded = HomeOrderLogic.encodeFolders(f3)
+        assertEquals(f3, HomeOrderLogic.decodeFolders(encoded))
+
+        val f4 = HomeOrderLogic.removeFromFolder(f3, id1, "com.whatsapp")
+        assertEquals(listOf("org.telegram"), f4.first().packages)
+
+        // Removing the last package drops the empty folder.
+        val f5 = HomeOrderLogic.removeFromFolder(f4, id1, "org.telegram")
+        assertTrue(f5.isEmpty())
+    }
 }

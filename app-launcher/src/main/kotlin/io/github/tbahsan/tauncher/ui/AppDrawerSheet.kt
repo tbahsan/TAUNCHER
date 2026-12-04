@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -45,10 +48,14 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tbahsan.tauncher.R
 import io.github.tbahsan.tauncher.data.AppInfo
+import io.github.tbahsan.tauncher.data.AppShortcutItem
+import io.github.tbahsan.tauncher.data.HomeFolder
 import io.github.tbahsan.tauncher.theming.DrawerSort
 import io.github.tbahsan.tauncher.theming.LauncherSettings
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -61,6 +68,8 @@ import kotlinx.coroutines.launch
 fun AppDrawerSheet(
     apps: List<AppInfo>,
     hiddenApps: List<AppInfo>,
+    folders: List<HomeFolder>,
+    notificationCounts: StateFlow<Map<String, Int>>,
     hasHiddenPin: Boolean,
     homeKeys: Set<String>,
     dockKeys: Set<String>,
@@ -75,6 +84,9 @@ fun AppDrawerSheet(
     onHideApp: (AppInfo) -> Unit,
     onUnhideApp: (AppInfo) -> Unit,
     onVerifyPin: (String) -> Boolean,
+    onLaunchShortcut: (AppShortcutItem) -> Unit,
+    onCreateFolder: (String, String) -> Unit,
+    onAddToFolder: (String, String) -> Unit,
     onAppInfo: (AppInfo) -> Unit,
     onUninstall: (AppInfo) -> Unit,
     onOpenSettings: () -> Unit,
@@ -84,12 +96,20 @@ fun AppDrawerSheet(
     val sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
+    val liveCounts by notificationCounts.collectAsStateWithLifecycle()
+    val searchFocusRequester = remember { FocusRequester() }
     var dialogApp by remember { mutableStateOf<AppInfo?>(null) }
     var query by remember { mutableStateOf("") }
     var showingHidden by remember { mutableStateOf(false) }
     var showPinPrompt by remember { mutableStateOf(false) }
     var pinInput by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf(false) }
+
+    LaunchedEffect(settings.drawerAutoFocusSearch) {
+        if (settings.drawerAutoFocusSearch) {
+            runCatching { searchFocusRequester.requestFocus() }
+        }
+    }
 
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val effectiveColumns = if (screenWidthDp >= 600) maxOf(settings.drawerGridColumns, 6) else settings.drawerGridColumns
@@ -159,6 +179,7 @@ fun AppDrawerSheet(
                 onValueChange = { query = it },
                 modifier = Modifier
                     .fillMaxWidth()
+                    .focusRequester(searchFocusRequester)
                     .padding(bottom = 10.dp),
                 label = { Text(stringResource(R.string.search_apps)) },
                 singleLine = true,
@@ -258,7 +279,17 @@ fun AppDrawerSheet(
                                 .padding(vertical = 4.dp, horizontal = 2.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            AppIcon(app = app, size = iconDp, shape = settings.iconShape)
+                            val badge = if (settings.notificationBadgesEnabled) {
+                                liveCounts[app.packageName] ?: 0
+                            } else {
+                                0
+                            }
+                            AppIconWithBadge(
+                                app = app,
+                                size = iconDp,
+                                shape = settings.iconShape,
+                                badgeCount = badge,
+                            )
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = app.label,
@@ -302,64 +333,45 @@ fun AppDrawerSheet(
                 val onHome = app.packageName in homeKeys
                 val onDock = app.packageName in dockKeys
                 val isHidden = showingHidden
-                AlertDialog(
-                    onDismissRequest = { dialogApp = null },
-                    title = { Text(app.label) },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            if (!isHidden) {
-                                TextButton(
-                                    onClick = {
-                                        if (onHome) onRemoveFromHome(app) else onAddToHome(app)
-                                        dialogApp = null
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(stringResource(if (onHome) R.string.remove_from_home else R.string.add_to_home))
-                                }
-                                TextButton(
-                                    onClick = {
-                                        if (onDock) onUnpinDock(app) else onPinDock(app)
-                                        dialogApp = null
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Text(stringResource(if (onDock) R.string.unpin_from_dock else R.string.pin_to_dock))
-                                }
-                            }
-                            TextButton(
-                                onClick = {
-                                    if (isHidden) onUnhideApp(app) else onHideApp(app)
-                                    dialogApp = null
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(stringResource(if (isHidden) R.string.unhide_app else R.string.hide_app))
-                            }
-                            TextButton(
-                                onClick = {
-                                    dialogApp = null
-                                    onAppInfo(app)
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(stringResource(R.string.app_info))
-                            }
-                            TextButton(
-                                onClick = {
-                                    dialogApp = null
-                                    onUninstall(app)
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Text(stringResource(R.string.uninstall_app))
-                            }
-                        }
+                AppActionDialog(
+                    app = app,
+                    onHome = onHome,
+                    onDock = onDock,
+                    isHidden = isHidden,
+                    showHideAction = true,
+                    folders = folders,
+                    onDismiss = { dialogApp = null },
+                    onLaunchShortcut = { item ->
+                        dialogApp = null
+                        onLaunchShortcut(item)
                     },
-                    confirmButton = {
-                        TextButton(onClick = { dialogApp = null }) {
-                            Text(stringResource(R.string.cancel))
-                        }
+                    onToggleHome = {
+                        if (onHome) onRemoveFromHome(app) else onAddToHome(app)
+                        dialogApp = null
+                    },
+                    onToggleDock = {
+                        if (onDock) onUnpinDock(app) else onPinDock(app)
+                        dialogApp = null
+                    },
+                    onToggleHidden = {
+                        if (isHidden) onUnhideApp(app) else onHideApp(app)
+                        dialogApp = null
+                    },
+                    onCreateFolder = { name ->
+                        onCreateFolder(name, app.packageName)
+                        dialogApp = null
+                    },
+                    onAddToFolder = { folderId ->
+                        onAddToFolder(folderId, app.packageName)
+                        dialogApp = null
+                    },
+                    onAppInfo = {
+                        dialogApp = null
+                        onAppInfo(app)
+                    },
+                    onUninstall = {
+                        dialogApp = null
+                        onUninstall(app)
                     },
                 )
             }
