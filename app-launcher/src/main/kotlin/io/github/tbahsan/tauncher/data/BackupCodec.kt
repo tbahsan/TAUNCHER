@@ -1,5 +1,6 @@
 package io.github.tbahsan.tauncher.data
 
+import io.github.tbahsan.tauncher.theming.AnalogClockStyle
 import io.github.tbahsan.tauncher.theming.CalendarSystem
 import io.github.tbahsan.tauncher.theming.ClockStyle
 import io.github.tbahsan.tauncher.theming.DrawerSort
@@ -9,8 +10,12 @@ import io.github.tbahsan.tauncher.theming.GirihWeight
 import io.github.tbahsan.tauncher.theming.IconShape
 import io.github.tbahsan.tauncher.theming.IconSize
 import io.github.tbahsan.tauncher.theming.LauncherSettings
+import io.github.tbahsan.tauncher.theming.PrayerMethod
 import io.github.tbahsan.tauncher.theming.ThemeMode
 import io.github.tbahsan.tauncher.theming.WallpaperSource
+import io.github.tbahsan.tauncher.theming.WidgetBackground
+import io.github.tbahsan.tauncher.theming.WidgetBgOverride
+import io.github.tbahsan.tauncher.theming.WidgetSkin
 
 /**
  * Complete snapshot exported to / restored from one `taunch/1` JSON file
@@ -49,15 +54,22 @@ object BackupCodec {
             append("    \"iconShape\": ").append(jsonStr(s.iconShape.name)).append(",\n")
             append("    \"iconSize\": ").append(jsonStr(s.iconSize.name)).append(",\n")
             append("    \"clockStyle\": ").append(jsonStr(s.clockStyle.name)).append(",\n")
+            append("    \"analogClockStyle\": ").append(jsonStr(s.analogClockStyle.name)).append(",\n")
             append("    \"fontChoice\": ").append(jsonStr(s.fontChoice.name)).append(",\n")
             append("    \"showStatusStrip\": ").append(s.showStatusStrip).append(",\n")
+            append("    \"showWidgets\": ").append(s.showWidgets).append(",\n")
+            append("    \"widgetSkin\": ").append(jsonStr(s.widgetSkin.name)).append(",\n")
+            append("    \"widgetBackground\": ").append(jsonStr(s.widgetBackground.name)).append(",\n")
             append("    \"iconPackPackage\": ").append(jsonNullableStr(s.iconPackPackage)).append(",\n")
             append("    \"calendarSystem\": ").append(jsonStr(s.calendarSystem.name)).append(",\n")
             append("    \"tripleCalendarStrip\": ").append(s.tripleCalendarStrip).append(",\n")
             append("    \"prayerTimesEnabled\": ").append(s.prayerTimesEnabled).append(",\n")
             append("    \"prayerCityId\": ").append(jsonStr(s.prayerCityId)).append(",\n")
+            append("    \"prayerMethod\": ").append(jsonStr(s.prayerMethod.name)).append(",\n")
+            append("    \"hanafiAsr\": ").append(s.hanafiAsr).append(",\n")
             append("    \"wallpaperSource\": ").append(jsonStr(s.wallpaperSource.name)).append(",\n")
             append("    \"drawerSort\": ").append(jsonStr(s.drawerSort.name)).append(",\n")
+            append("    \"showDrawerIndexRail\": ").append(s.showDrawerIndexRail).append(",\n")
             append("    \"motionScale\": ").append(s.motionScale).append("\n")
             append("  },\n")
             append("  \"layout\": {\n")
@@ -65,7 +77,9 @@ object BackupCodec {
             append("    \"order\": ").append(jsonStringArray(l.order)).append(",\n")
             append("    \"dock\": ").append(jsonStringArray(l.dock)).append(",\n")
             append("    \"hidden\": ").append(jsonStringArray(l.hidden.sorted())).append(",\n")
-            append("    \"hiddenPinHash\": ").append(jsonNullableStr(l.hiddenPinHash)).append("\n")
+            append("    \"hiddenPinHash\": ").append(jsonNullableStr(l.hiddenPinHash)).append(",\n")
+            append("    \"widgetStack\": ").append(jsonStringArray(l.widgetStack)).append(",\n")
+            append("    \"widgetBgOverrides\": ").append(jsonOverrideMap(l.widgetBgOverrides)).append("\n")
             append("  }\n")
             append("}\n")
         }
@@ -86,6 +100,7 @@ object BackupCodec {
         val lMap = root["layout"] as? Map<String, Any?> ?: emptyMap()
 
         val defaults = LauncherSettings()
+        val parsedFont = enumOrDefault(sMap["fontChoice"], FontChoice.entries, defaults.fontChoice)
         val settings = LauncherSettings(
             themeMode = enumOrDefault(sMap["themeMode"], ThemeMode.entries, defaults.themeMode),
             geometryEnabled = (sMap["geometryEnabled"] as? Boolean) ?: defaults.geometryEnabled,
@@ -98,21 +113,41 @@ object BackupCodec {
             iconShape = enumOrDefault(sMap["iconShape"], IconShape.entries, defaults.iconShape),
             iconSize = enumOrDefault(sMap["iconSize"], IconSize.entries, defaults.iconSize),
             clockStyle = enumOrDefault(sMap["clockStyle"], ClockStyle.entries, defaults.clockStyle),
-            fontChoice = enumOrDefault(sMap["fontChoice"], FontChoice.entries, defaults.fontChoice),
+            analogClockStyle = enumOrDefault(sMap["analogClockStyle"], AnalogClockStyle.entries, defaults.analogClockStyle),
+            // User-installed SAF fonts are app-private files; safely fall back to Sans on restore.
+            fontChoice = if (parsedFont == FontChoice.CUSTOM) FontChoice.SANS else parsedFont,
+            customFontPath = null,
             showStatusStrip = (sMap["showStatusStrip"] as? Boolean) ?: defaults.showStatusStrip,
+            showWidgets = (sMap["showWidgets"] as? Boolean) ?: defaults.showWidgets,
+            widgetSkin = enumOrDefault(sMap["widgetSkin"], WidgetSkin.entries, defaults.widgetSkin),
+            widgetBackground = enumOrDefault(sMap["widgetBackground"], WidgetBackground.entries, defaults.widgetBackground),
             iconPackPackage = sMap["iconPackPackage"] as? String,
             calendarSystem = enumOrDefault(sMap["calendarSystem"], CalendarSystem.entries, defaults.calendarSystem),
             tripleCalendarStrip = (sMap["tripleCalendarStrip"] as? Boolean) ?: defaults.tripleCalendarStrip,
             prayerTimesEnabled = (sMap["prayerTimesEnabled"] as? Boolean) ?: defaults.prayerTimesEnabled,
             prayerCityId = (sMap["prayerCityId"] as? String)?.ifBlank { null } ?: defaults.prayerCityId,
+            prayerMethod = enumOrDefault(sMap["prayerMethod"], PrayerMethod.entries, defaults.prayerMethod),
+            hanafiAsr = (sMap["hanafiAsr"] as? Boolean) ?: defaults.hanafiAsr,
             // Note: photo wallpaper content URIs are device-scoped grants and do
             // not transfer across devices; always restore to BUNDLED_GIRIH safely.
             wallpaperSource = WallpaperSource.BUNDLED_GIRIH,
             wallpaperUri = null,
             drawerSort = enumOrDefault(sMap["drawerSort"], DrawerSort.entries, defaults.drawerSort),
+            showDrawerIndexRail = (sMap["showDrawerIndexRail"] as? Boolean) ?: defaults.showDrawerIndexRail,
             motionScale = ((sMap["motionScale"] as? Number)?.toFloat() ?: defaults.motionScale)
                 .let { if (it <= 0f) 0f else it.coerceIn(0.5f, 2.0f) },
         )
+
+        @Suppress("UNCHECKED_CAST")
+        val rawOverrides = lMap["widgetBgOverrides"] as? Map<String, Any?>
+        val overrides = LinkedHashMap<String, WidgetBgOverride>()
+        if (rawOverrides != null) {
+            for ((k, v) in rawOverrides) {
+                val parsed = enumOrDefault(v, WidgetBgOverride.entries, WidgetBgOverride.INHERIT)
+                if (parsed != WidgetBgOverride.INHERIT) overrides[k] = parsed
+            }
+        }
+        val stack = stringList(lMap["widgetStack"]).ifEmpty { HomeLayout.DEFAULT_WIDGET_STACK }
 
         val layout = HomeLayout(
             custom = (lMap["custom"] as? Boolean) ?: false,
@@ -120,6 +155,9 @@ object BackupCodec {
             dock = stringList(lMap["dock"]),
             hidden = stringList(lMap["hidden"]).toSet(),
             hiddenPinHash = lMap["hiddenPinHash"] as? String,
+            widgetStack = stack,
+            widgetBgOverrides = overrides,
+            hostWidgetIds = emptyList(),
         )
 
         TauncherBackup(schema = schema, settings = settings, layout = layout)
@@ -137,6 +175,12 @@ object BackupCodec {
 
     private fun jsonStringArray(items: List<String>): String =
         items.joinToString(prefix = "[", postfix = "]") { jsonStr(it) }
+
+    private fun jsonOverrideMap(map: Map<String, WidgetBgOverride>): String {
+        if (map.isEmpty()) return "{}"
+        return map.entries.sortedBy { it.key }
+            .joinToString(prefix = "{", postfix = "}") { "${jsonStr(it.key)}:${jsonStr(it.value.name)}" }
+    }
 
     private fun jsonStr(value: String): String = buildString(value.length + 2) {
         append('"')

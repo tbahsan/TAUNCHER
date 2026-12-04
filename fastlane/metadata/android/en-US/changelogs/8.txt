@@ -1,0 +1,7 @@
+v0.2.0:
+- Built-in widget stack (Analog clock, Triple calendar, Moon & sun, Battery, opt-in Prayer & Qibla) + per-widget background overrides
+- Android AppWidgetHost + lock-screen-eligible Tauncher Clock, Calendar, and Battery widgets
+- Drawer A-Z index rail, quick actions search, SAF custom font picker, and Control Center QS tile
+- Multi-year leap-aware Bangla calendar stepping and configurable offline prayer calculation methods
+- Expanded Tauncher Icons preview UI and 68 appfilter mappings
+- R8 release build verification (<= 12 MB budget) and F-Droid fastlane metadata

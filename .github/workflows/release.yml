@@ -1,10 +1,13 @@
 name: Release
 
 # Triggered by pushing a tag, e.g.:
-#   git tag v0.1.0 && git push origin v0.1.0
-# Produces a signed-by-debug (reproducible) debug APK as a release asset —
-# the pre-play-store channel (PROJECT.md: F-Droid + GitHub Releases only).
-# A signed release build (upload keystore) is a later step.
+#   git tag v0.2.0 && git push origin v0.2.0
+# Runs all JVM golden tests, builds debug + R8 release APKs, and attaches both.
+# Optional production signing via GitHub Secrets:
+#   TAUNCHER_KEYSTORE_BASE64, TAUNCHER_KEYSTORE_PASSWORD,
+#   TAUNCHER_KEY_ALIAS, TAUNCHER_KEY_PASSWORD
+# When those secrets are absent, CI falls back to debug-signing the R8 release
+# APKs so tag builds remain immediately installable for testing.
 
 on:
   push:
@@ -14,7 +17,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     permissions:
-      contents: write # create the GitHub Release
+      contents: write
 
     steps:
       - name: Check out the tag
@@ -29,18 +32,35 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # assembleDebug — not assembleRelease — because the signing keystore
-      # (the upload key) is not in the repo and must never be. This APK is
-      # reproducible from source, which is the F-Droid requirement.
-      - name: Build debug APK
-        run: ./gradlew --no-daemon assembleDebug
+      - name: Run golden tests
+        run: ./gradlew --no-daemon :theming-shared:testDebugUnitTest :app-launcher:testDebugUnitTest
+
+      - name: Configure release signing
+        env:
+          KEYSTORE_B64: ${{ secrets.TAUNCHER_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.TAUNCHER_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.TAUNCHER_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.TAUNCHER_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > /tmp/tauncher-release.jks
+            echo "TAUNCHER_KEYSTORE_PATH=/tmp/tauncher-release.jks" >> "$GITHUB_ENV"
+            echo "TAUNCHER_KEYSTORE_PASSWORD=$KS_PASS" >> "$GITHUB_ENV"
+            echo "TAUNCHER_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "TAUNCHER_KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
+          else
+            echo "CI_SIGN_WITH_DEBUG=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build debug & R8 release APKs
+        run: ./gradlew --no-daemon assembleDebug assembleRelease
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          # Both artifacts: the launcher AND the icon pack ("themes" users
-          # download from the promo page — both link here).
           files: |
+            app-launcher/build/outputs/apk/release/app-launcher-release.apk
+            iconpack/build/outputs/apk/release/iconpack-release.apk
             app-launcher/build/outputs/apk/debug/app-launcher-debug.apk
             iconpack/build/outputs/apk/debug/iconpack-debug.apk
           generate_release_notes: true

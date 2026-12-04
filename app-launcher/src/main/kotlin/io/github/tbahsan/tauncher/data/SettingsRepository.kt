@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.tbahsan.tauncher.theming.AnalogClockStyle
 import io.github.tbahsan.tauncher.theming.CalendarSystem
 import io.github.tbahsan.tauncher.theming.ClockStyle
 import io.github.tbahsan.tauncher.theming.DrawerSort
@@ -16,8 +17,11 @@ import io.github.tbahsan.tauncher.theming.GirihWeight
 import io.github.tbahsan.tauncher.theming.IconShape
 import io.github.tbahsan.tauncher.theming.IconSize
 import io.github.tbahsan.tauncher.theming.LauncherSettings
+import io.github.tbahsan.tauncher.theming.PrayerMethod
 import io.github.tbahsan.tauncher.theming.ThemeMode
 import io.github.tbahsan.tauncher.theming.WallpaperSource
+import io.github.tbahsan.tauncher.theming.WidgetBackground
+import io.github.tbahsan.tauncher.theming.WidgetSkin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -52,16 +56,31 @@ class SettingsRepository(private val context: Context) {
             clockStyle = prefs[Keys.CLOCK_STYLE]
                 ?.let { s -> ClockStyle.entries.firstOrNull { it.name == s } }
                 ?: ClockStyle.HERO,
+            analogClockStyle = prefs[Keys.ANALOG_CLOCK_STYLE]
+                ?.let { s -> AnalogClockStyle.entries.firstOrNull { it.name == s } }
+                ?: AnalogClockStyle.INDEX,
             fontChoice = prefs[Keys.FONT_CHOICE]
                 ?.let { s -> FontChoice.entries.firstOrNull { it.name == s } }
                 ?: FontChoice.SANS,
+            customFontPath = prefs[Keys.CUSTOM_FONT_PATH],
             showStatusStrip = prefs[Keys.SHOW_STATUS_STRIP] ?: true,
+            showWidgets = prefs[Keys.SHOW_WIDGETS] ?: true,
+            widgetSkin = prefs[Keys.WIDGET_SKIN]
+                ?.let { s -> WidgetSkin.entries.firstOrNull { it.name == s } }
+                ?: WidgetSkin.CRISP,
+            widgetBackground = prefs[Keys.WIDGET_BACKGROUND]
+                ?.let { s -> WidgetBackground.entries.firstOrNull { it.name == s } }
+                ?: WidgetBackground.TRANSPARENT,
             calendarSystem = prefs[Keys.CALENDAR_SYSTEM]
                 ?.let { s -> CalendarSystem.entries.firstOrNull { it.name == s } }
                 ?: CalendarSystem.GREGORIAN,
             tripleCalendarStrip = prefs[Keys.TRIPLE_CALENDAR_STRIP] ?: false,
             prayerTimesEnabled = prefs[Keys.PRAYER_TIMES_ENABLED] ?: false,
             prayerCityId = prefs[Keys.PRAYER_CITY_ID] ?: "dhaka",
+            prayerMethod = prefs[Keys.PRAYER_METHOD]
+                ?.let { s -> PrayerMethod.entries.firstOrNull { it.name == s } }
+                ?: PrayerMethod.KARACHI,
+            hanafiAsr = prefs[Keys.HANAFI_ASR] ?: false,
             wallpaperSource = prefs[Keys.WALLPAPER_SOURCE]
                 ?.let { s -> WallpaperSource.entries.firstOrNull { it.name == s } }
                 ?: WallpaperSource.BUNDLED_GIRIH,
@@ -70,6 +89,7 @@ class SettingsRepository(private val context: Context) {
             drawerSort = prefs[Keys.DRAWER_SORT]
                 ?.let { s -> DrawerSort.entries.firstOrNull { it.name == s } }
                 ?: DrawerSort.ALPHABETICAL,
+            showDrawerIndexRail = prefs[Keys.SHOW_DRAWER_INDEX_RAIL] ?: true,
             motionScale = (prefs[Keys.MOTION_SCALE] ?: 1.0f)
                 .let { if (it <= 0f) 0f else it.coerceIn(0.5f, 2.0f) },
         )
@@ -92,14 +112,23 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.ICON_SHAPE] = settings.iconShape.name
             prefs[Keys.ICON_SIZE] = settings.iconSize.name
             prefs[Keys.CLOCK_STYLE] = settings.clockStyle.name
+            prefs[Keys.ANALOG_CLOCK_STYLE] = settings.analogClockStyle.name
             prefs[Keys.FONT_CHOICE] = settings.fontChoice.name
+            val fontPath = settings.customFontPath
+            if (fontPath == null) prefs.remove(Keys.CUSTOM_FONT_PATH) else prefs[Keys.CUSTOM_FONT_PATH] = fontPath
             prefs[Keys.SHOW_STATUS_STRIP] = settings.showStatusStrip
+            prefs[Keys.SHOW_WIDGETS] = settings.showWidgets
+            prefs[Keys.WIDGET_SKIN] = settings.widgetSkin.name
+            prefs[Keys.WIDGET_BACKGROUND] = settings.widgetBackground.name
             prefs[Keys.CALENDAR_SYSTEM] = settings.calendarSystem.name
             prefs[Keys.TRIPLE_CALENDAR_STRIP] = settings.tripleCalendarStrip
             prefs[Keys.PRAYER_TIMES_ENABLED] = settings.prayerTimesEnabled
             prefs[Keys.PRAYER_CITY_ID] = settings.prayerCityId
+            prefs[Keys.PRAYER_METHOD] = settings.prayerMethod.name
+            prefs[Keys.HANAFI_ASR] = settings.hanafiAsr
             prefs[Keys.WALLPAPER_SOURCE] = settings.wallpaperSource.name
             prefs[Keys.DRAWER_SORT] = settings.drawerSort.name
+            prefs[Keys.SHOW_DRAWER_INDEX_RAIL] = settings.showDrawerIndexRail
             prefs[Keys.MOTION_SCALE] = settings.motionScale.let { if (it <= 0f) 0f else it.coerceIn(0.5f, 2.0f) }
             val uri = settings.wallpaperUri
             if (uri == null) {
@@ -112,6 +141,21 @@ class SettingsRepository(private val context: Context) {
                 prefs.remove(Keys.ICON_PACK_PACKAGE)
             } else {
                 prefs[Keys.ICON_PACK_PACKAGE] = pack
+            }
+        }
+    }
+
+    /** Persist the app-private path of the user-installed SAF font and select CUSTOM. */
+    suspend fun setCustomFontPath(path: String?) {
+        context.settingsDataStore.edit { prefs ->
+            if (path == null) {
+                prefs.remove(Keys.CUSTOM_FONT_PATH)
+                if (prefs[Keys.FONT_CHOICE] == FontChoice.CUSTOM.name) {
+                    prefs[Keys.FONT_CHOICE] = FontChoice.SANS.name
+                }
+            } else {
+                prefs[Keys.CUSTOM_FONT_PATH] = path
+                prefs[Keys.FONT_CHOICE] = FontChoice.CUSTOM.name
             }
         }
     }
@@ -141,16 +185,24 @@ class SettingsRepository(private val context: Context) {
         val ICON_SHAPE = stringPreferencesKey("icon_shape")
         val ICON_SIZE = stringPreferencesKey("icon_size")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
+        val ANALOG_CLOCK_STYLE = stringPreferencesKey("analog_clock_style")
         val FONT_CHOICE = stringPreferencesKey("font_choice")
+        val CUSTOM_FONT_PATH = stringPreferencesKey("custom_font_path")
         val SHOW_STATUS_STRIP = booleanPreferencesKey("show_status_strip")
+        val SHOW_WIDGETS = booleanPreferencesKey("show_widgets")
+        val WIDGET_SKIN = stringPreferencesKey("widget_skin")
+        val WIDGET_BACKGROUND = stringPreferencesKey("widget_background")
         val CALENDAR_SYSTEM = stringPreferencesKey("calendar_system")
         val TRIPLE_CALENDAR_STRIP = booleanPreferencesKey("triple_calendar_strip")
         val PRAYER_TIMES_ENABLED = booleanPreferencesKey("prayer_times_enabled")
         val PRAYER_CITY_ID = stringPreferencesKey("prayer_city_id")
+        val PRAYER_METHOD = stringPreferencesKey("prayer_method")
+        val HANAFI_ASR = booleanPreferencesKey("hanafi_asr")
         val WALLPAPER_SOURCE = stringPreferencesKey("wallpaper_source")
         val WALLPAPER_URI = stringPreferencesKey("wallpaper_uri")
         val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
         val DRAWER_SORT = stringPreferencesKey("drawer_sort")
+        val SHOW_DRAWER_INDEX_RAIL = booleanPreferencesKey("show_drawer_index_rail")
         val MOTION_SCALE = floatPreferencesKey("motion_scale")
     }
 }

@@ -33,14 +33,24 @@ data class LauncherSettings(
     val iconSize: IconSize = IconSize.MEDIUM,
     /** Clock Studio style variant (2 normal + 2 statement, §11). */
     val clockStyle: ClockStyle = ClockStyle.HERO,
-    /** Bundled typeface choice for launcher chrome (§11). */
+    /** Analog dial style for the Analog Clock widget (§11). */
+    val analogClockStyle: AnalogClockStyle = AnalogClockStyle.INDEX,
+    /** Bundled typeface choice for launcher chrome (§11), or SAF user font. */
     val fontChoice: FontChoice = FontChoice.SANS,
+    /** App-private path to a user-selected .ttf/.otf font (SAF delegation, §2 row 28). */
+    val customFontPath: String? = null,
     /**
      * Slim strip at the top of the home screen: network type + battery
      * percent (the LineageOS-gap differentiators, PROJECT.md §9 — Tier 0/1
      * permissions only). Default ON; toggleable like the girih overlay.
      */
     val showStatusStrip: Boolean = true,
+    /** Show the Tauncher widget stack / shelf on page 0 (§2 rows 21–26). */
+    val showWidgets: Boolean = true,
+    /** Drawn-widget ink skin: Crisp (default) or Sketch match (§2 row 21). */
+    val widgetSkin: WidgetSkin = WidgetSkin.CRISP,
+    /** Global widget background: Transparent (default), Soft scrim, or Solid card (§2 row 23). */
+    val widgetBackground: WidgetBackground = WidgetBackground.TRANSPARENT,
     /**
      * Icon pack applied across the launcher (increment #2, 2026-12-04).
      * Null = Original — the permanent fallback: every app the selected pack
@@ -62,12 +72,18 @@ data class LauncherSettings(
     val prayerTimesEnabled: Boolean = false,
     /** Bundled offline city ID for Salah times & Qibla (zero permissions). */
     val prayerCityId: String = "dhaka",
+    /** Offline calculation convention for Fajr/Isha twilight angles. */
+    val prayerMethod: PrayerMethod = PrayerMethod.KARACHI,
+    /** Use Hanafi 2× shadow rule for Asr (default false = 1× shadow). */
+    val hanafiAsr: Boolean = false,
     /** Wallpaper Layer 0/1 source (decision 2026-12-04). */
     val wallpaperSource: WallpaperSource = WallpaperSource.BUNDLED_GIRIH,
     /** Content URI of the user's photo, grant persisted. Null when unused. */
     val wallpaperUri: String? = null,
     /** Drawer sort mode (A–Z or recently installed). */
     val drawerSort: DrawerSort = DrawerSort.ALPHABETICAL,
+    /** Show the A–Z scrubber rail in the alphabetical app drawer (§2 row 16). */
+    val showDrawerIndexRail: Boolean = true,
     /** Global motion speed multiplier (0.5f..2.0f, or 0f for off; §2 row 20). */
     val motionScale: Float = 1.0f,
 )
@@ -135,11 +151,58 @@ enum class ClockStyle(val label: String) {
     PLATE("Plate"),
 }
 
-/** Bundled open typefaces (system font families, zero network). */
+/** Bundled open typefaces plus optional user-installed SAF font (§2 row 28). */
 enum class FontChoice(val label: String) {
     SANS("Sans"),
     SERIF("Serif"),
     MONO("Mono"),
+    CUSTOM("Your font"),
+}
+
+/** Analog clock dial variants (2 normal + 2 statement, §11). */
+enum class AnalogClockStyle(val label: String) {
+    INDEX("Index"),
+    NUMERALS("Numerals"),
+    GIRIH("Girih"),
+    ARC("Arc"),
+}
+
+/** Drawn-widget ink skin (§2 row 21). */
+enum class WidgetSkin(val label: String) {
+    CRISP("Crisp"),
+    SKETCH_MATCH("Sketch"),
+}
+
+/** Widget background mode (§2 row 23). Transparent is the default. */
+enum class WidgetBackground(val label: String) {
+    TRANSPARENT("Transparent"),
+    SOFT_SCRIM("Soft scrim"),
+    SOLID_CARD("Solid card"),
+}
+
+/** Per-widget background override (§2 row 26). */
+enum class WidgetBgOverride(val label: String) {
+    INHERIT("Inherit"),
+    TRANSPARENT("None"),
+    SOFT_SCRIM("Soft"),
+    SOLID_CARD("Solid"),
+}
+
+/** Built-in Tauncher widget cards available in the widget stack/shelf. */
+enum class BuiltInWidgetKind(val label: String) {
+    ANALOG_CLOCK("Analog clock"),
+    TRIPLE_CALENDAR("Triple calendar"),
+    MOON_SUN("Moon & sun"),
+    BATTERY("Battery"),
+    PRAYER_QIBLA("Prayer & Qibla"),
+}
+
+/** Offline Salah calculation methods (§11). */
+enum class PrayerMethod(val label: String, val fajrAngle: Double, val ishaAngle: Double, val ishaAfterMaghribMinutes: Int? = null) {
+    KARACHI("Karachi / BD", 18.0, 18.0),
+    MWL("MWL", 18.0, 17.0),
+    ISNA("ISNA", 15.0, 15.0),
+    UMM_AL_QURA("Umm al-Qura", 18.5, 0.0, ishaAfterMaghribMinutes = 90),
 }
 
 /** Drawer sorting options (§2 row 16). */

@@ -1,4 +1,6 @@
 <resources>
     <!-- Shown in the icon-pack picker of theme-aware launchers. -->
     <string name="iconpack_name">Tauncher Icons</string>
+    <string name="iconpack_subtitle">16 vector girih motifs · CC-BY-4.0 · ADW &amp; Nova compatible</string>
+    <string name="iconpack_hint">Open Tauncher Settings → Icon pack to apply, or select Tauncher Icons in Nova / Lawnchair.</string>
 </resources>

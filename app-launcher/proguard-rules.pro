@@ -1,3 +1,4 @@
-# Compose and AndroidX ship their own R8 consumer rules — nothing to add yet.
-# Add project-specific keep rules here as the codebase grows (Phase 2+),
-# e.g. keep rules for any model class you serialize reflectively.
+# Keep manifest-declared launcher components explicitly for R8 full mode.
+-keep class io.github.tbahsan.tauncher.MainActivity { *; }
+-keep class io.github.tbahsan.tauncher.tile.* extends android.service.quicksettings.TileService { *; }
+-keep class io.github.tbahsan.tauncher.widget.* extends android.appwidget.AppWidgetProvider { *; }

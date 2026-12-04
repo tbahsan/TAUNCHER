@@ -21,8 +21,11 @@
     <string name="settings_prayer_hide">Calendar &amp; prayer (opt-in) ▴</string>
     <string name="settings_prayer_enable">Show next prayer &amp; Qibla on home</string>
     <string name="settings_prayer_city">City (offline)</string>
+    <string name="settings_prayer_method">Calculation method</string>
+    <string name="settings_hanafi_asr">Hanafi Asr (2× shadow)</string>
     <string name="settings_home_grid">Home grid</string>
     <string name="settings_drawer_grid">Drawer grid</string>
+    <string name="settings_drawer_index_rail">Drawer A–Z index rail</string>
     <string name="settings_dock_size">Dock slots</string>
     <string name="settings_labels">App labels</string>
     <string name="settings_girih">Girih overlay</string>
@@ -54,6 +57,9 @@
     <string name="font_sans">Sans</string>
     <string name="font_serif">Serif</string>
     <string name="font_mono">Mono</string>
+    <string name="font_custom">Your font</string>
+    <string name="font_saved">Custom font applied</string>
+    <string name="font_invalid">Couldn’t load that font file</string>
     <string name="calendar_gregorian">Gregorian</string>
     <string name="calendar_hijri">Hijri</string>
     <string name="calendar_bangla">Bangla</string>
@@ -129,10 +135,50 @@
 
     <!-- Quick Settings tile -->
     <string name="qs_battery_tile_label">Tauncher Battery</string>
+    <string name="qs_cc_tile_label">Tauncher Control</string>
     <string name="qs_battery_charging">Charging</string>
     <string name="qs_battery_discharging">Battery</string>
-    <string name="qs_tile_added">Battery tile added to Quick Settings</string>
+    <string name="qs_tile_added">Tile added to Quick Settings</string>
     <string name="qs_tile_not_added">Tile was not added</string>
+    <string name="settings_add_cc_tile">Add control QS tile</string>
+
+    <!-- Widgets & Stack -->
+    <string name="settings_widgets_title">Widgets &amp; stack</string>
+    <string name="settings_show_widgets">Show widget stack on home</string>
+    <string name="settings_analog_style">Analog dial</string>
+    <string name="analog_index">Index</string>
+    <string name="analog_numerals">Numerals</string>
+    <string name="analog_girih">Girih</string>
+    <string name="analog_arc">Arc</string>
+    <string name="settings_widget_skin">Widget skin</string>
+    <string name="widget_skin_crisp">Crisp</string>
+    <string name="widget_skin_sketch">Sketch match</string>
+    <string name="settings_widget_bg">Widget background</string>
+    <string name="widget_bg_transparent">Transparent</string>
+    <string name="widget_bg_soft">Soft scrim</string>
+    <string name="widget_bg_solid">Solid card</string>
+    <string name="settings_widget_stack">Stack cards (1–4 · long-press card to override bg)</string>
+    <string name="widget_kind_analog">Analog clock</string>
+    <string name="widget_kind_triple">Triple calendar</string>
+    <string name="widget_kind_moon_sun">Moon &amp; sun</string>
+    <string name="widget_kind_battery">Battery</string>
+    <string name="widget_kind_prayer">Prayer &amp; Qibla</string>
+    <string name="widget_analog_subtitle">Analog · %1$s</string>
+    <string name="widget_add_system">Add Android widget</string>
+    <string name="widget_remove_title">Remove widget?</string>
+    <string name="widget_provider_clock">Tauncher Clock</string>
+    <string name="widget_provider_calendar">Tauncher Triple Calendar</string>
+    <string name="widget_provider_battery">Tauncher Battery</string>
+
+    <!-- Drawer quick actions & crash triage -->
+    <string name="drawer_actions_heading">Actions</string>
+    <string name="action_open_settings">Launcher settings</string>
+    <string name="action_open_cc">Control center</string>
+    <string name="action_open_wifi">Internet panel</string>
+    <string name="action_open_bluetooth">Bluetooth settings</string>
+    <string name="action_open_display">Display settings</string>
+    <string name="settings_copy_crash">Copy last crash</string>
+    <string name="crash_copied">Crash log copied to clipboard</string>
 
     <!-- Backup & restore -->
     <string name="backup_export">Export JSON</string>

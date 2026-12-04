@@ -13,8 +13,20 @@ android {
         applicationId = "io.github.tbahsan.tauncher.iconpack"
         minSdk = 34
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.1.6"
+        versionCode = 8
+        versionName = "0.2.0"
+    }
+
+    signingConfigs {
+        create("release") {
+            val ksPath = System.getenv("TAUNCHER_KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank()) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("TAUNCHER_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("TAUNCHER_KEY_ALIAS")
+                keyPassword = System.getenv("TAUNCHER_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -25,6 +37,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            if (!System.getenv("TAUNCHER_KEYSTORE_PATH").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            } else if (System.getenv("CI_SIGN_WITH_DEBUG") == "true") {
+                signingConfig = signingConfigs.getByName("debug")
+            }
         }
     }
 

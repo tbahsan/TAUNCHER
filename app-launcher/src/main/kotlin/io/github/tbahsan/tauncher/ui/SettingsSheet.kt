@@ -42,7 +42,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.tbahsan.tauncher.R
+import io.github.tbahsan.tauncher.data.HomeLayout
 import io.github.tbahsan.tauncher.data.InstalledIconPack
+import io.github.tbahsan.tauncher.theming.AnalogClockStyle
+import io.github.tbahsan.tauncher.theming.BuiltInWidgetKind
 import io.github.tbahsan.tauncher.theming.CalendarSystem
 import io.github.tbahsan.tauncher.theming.ClockStyle
 import io.github.tbahsan.tauncher.theming.FontChoice
@@ -51,8 +54,11 @@ import io.github.tbahsan.tauncher.theming.GirihWeight
 import io.github.tbahsan.tauncher.theming.IconShape
 import io.github.tbahsan.tauncher.theming.IconSize
 import io.github.tbahsan.tauncher.theming.LauncherSettings
+import io.github.tbahsan.tauncher.theming.PrayerMethod
 import io.github.tbahsan.tauncher.theming.ThemeMode
 import io.github.tbahsan.tauncher.theming.WallpaperSource
+import io.github.tbahsan.tauncher.theming.WidgetBackground
+import io.github.tbahsan.tauncher.theming.WidgetSkin
 import io.github.tbahsan.tauncher.theming.calendar.PrayerSolarEngine
 
 /**
@@ -63,16 +69,23 @@ import io.github.tbahsan.tauncher.theming.calendar.PrayerSolarEngine
 @Composable
 fun SettingsSheet(
     settings: LauncherSettings,
+    layout: HomeLayout,
     iconPacks: List<InstalledIconPack>,
     homeCustom: Boolean,
     hasHiddenPin: Boolean,
+    hasCrashLog: Boolean,
     onDismiss: () -> Unit,
     onSave: (LauncherSettings) -> Unit,
     onPickWallpaper: () -> Unit,
+    onPickCustomFont: () -> Unit,
+    onToggleStackWidget: (String) -> Unit,
+    onAddSystemWidget: () -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
     onAddQsTile: () -> Unit,
+    onAddCcTile: () -> Unit,
     onSetHiddenPin: (String?) -> Unit,
+    onCopyCrash: () -> Unit,
     onResetHome: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -125,11 +138,82 @@ fun SettingsSheet(
                     for (font in FontChoice.entries) {
                         FilterChip(
                             selected = settings.fontChoice == font,
-                            onClick = { onSave(settings.copy(fontChoice = font)) },
+                            onClick = {
+                                if (font == FontChoice.CUSTOM) {
+                                    onPickCustomFont()
+                                } else {
+                                    onSave(settings.copy(fontChoice = font))
+                                }
+                            },
                             label = { Text(stringResource(font.labelRes())) },
                         )
                     }
                 }
+            }
+
+            // --- Widgets & Stack ---
+            HorizontalDivider()
+
+            Section(stringResource(R.string.settings_widgets_title)) {
+                SwitchRow(
+                    title = stringResource(R.string.settings_show_widgets),
+                    checked = settings.showWidgets,
+                    onChange = { onSave(settings.copy(showWidgets = it)) },
+                )
+            }
+
+            if (settings.showWidgets) {
+                Section(stringResource(R.string.settings_analog_style)) {
+                    ChipWrap {
+                        for (style in AnalogClockStyle.entries) {
+                            FilterChip(
+                                selected = settings.analogClockStyle == style,
+                                onClick = { onSave(settings.copy(analogClockStyle = style)) },
+                                label = { Text(stringResource(style.labelRes())) },
+                            )
+                        }
+                    }
+                }
+
+                Section(stringResource(R.string.settings_widget_skin)) {
+                    ChipWrap {
+                        for (skin in WidgetSkin.entries) {
+                            FilterChip(
+                                selected = settings.widgetSkin == skin,
+                                onClick = { onSave(settings.copy(widgetSkin = skin)) },
+                                label = { Text(stringResource(skin.labelRes())) },
+                            )
+                        }
+                    }
+                }
+
+                Section(stringResource(R.string.settings_widget_bg)) {
+                    ChipWrap {
+                        for (bg in WidgetBackground.entries) {
+                            FilterChip(
+                                selected = settings.widgetBackground == bg,
+                                onClick = { onSave(settings.copy(widgetBackground = bg)) },
+                                label = { Text(stringResource(bg.labelRes())) },
+                            )
+                        }
+                    }
+                }
+
+                Section(stringResource(R.string.settings_widget_stack)) {
+                    ChipWrap {
+                        for (kind in BuiltInWidgetKind.entries) {
+                            FilterChip(
+                                selected = kind.name in layout.widgetStack,
+                                onClick = { onToggleStackWidget(kind.name) },
+                                label = { Text(stringResource(kind.labelRes())) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            OutlinedButton(onClick = onAddSystemWidget) {
+                Text(stringResource(R.string.widget_add_system))
             }
 
             // --- Wallpaper & Girih ---
@@ -265,6 +349,12 @@ fun SettingsSheet(
                 onChange = { onSave(settings.copy(showStatusStrip = it)) },
             )
 
+            SwitchRow(
+                title = stringResource(R.string.settings_drawer_index_rail),
+                checked = settings.showDrawerIndexRail,
+                onChange = { onSave(settings.copy(showDrawerIndexRail = it)) },
+            )
+
             // --- Calendar & Opt-In Prayer (collapsed by default per §2 row 13) ---
             HorizontalDivider()
 
@@ -311,6 +401,22 @@ fun SettingsSheet(
                             }
                         }
                     }
+                    Section(stringResource(R.string.settings_prayer_method)) {
+                        ChipWrap {
+                            for (method in PrayerMethod.entries) {
+                                FilterChip(
+                                    selected = settings.prayerMethod == method,
+                                    onClick = { onSave(settings.copy(prayerMethod = method)) },
+                                    label = { Text(method.label) },
+                                )
+                            }
+                        }
+                    }
+                    SwitchRow(
+                        title = stringResource(R.string.settings_hanafi_asr),
+                        checked = settings.hanafiAsr,
+                        onChange = { onSave(settings.copy(hanafiAsr = it)) },
+                    )
                 }
             }
 
@@ -357,6 +463,9 @@ fun SettingsSheet(
                     OutlinedButton(onClick = onAddQsTile) {
                         Text(stringResource(R.string.settings_add_qs_tile))
                     }
+                    OutlinedButton(onClick = onAddCcTile) {
+                        Text(stringResource(R.string.settings_add_cc_tile))
+                    }
                     OutlinedButton(onClick = {
                         newPin = ""
                         showPinDialog = true
@@ -366,6 +475,11 @@ fun SettingsSheet(
                                 if (hasHiddenPin) R.string.settings_change_pin else R.string.settings_set_pin,
                             ),
                         )
+                    }
+                    if (hasCrashLog) {
+                        OutlinedButton(onClick = onCopyCrash) {
+                            Text(stringResource(R.string.settings_copy_crash))
+                        }
                     }
                 }
             }
@@ -563,4 +677,35 @@ private fun FontChoice.labelRes(): Int = when (this) {
     FontChoice.SANS -> R.string.font_sans
     FontChoice.SERIF -> R.string.font_serif
     FontChoice.MONO -> R.string.font_mono
+    FontChoice.CUSTOM -> R.string.font_custom
+}
+
+@StringRes
+private fun AnalogClockStyle.labelRes(): Int = when (this) {
+    AnalogClockStyle.INDEX -> R.string.analog_index
+    AnalogClockStyle.NUMERALS -> R.string.analog_numerals
+    AnalogClockStyle.GIRIH -> R.string.analog_girih
+    AnalogClockStyle.ARC -> R.string.analog_arc
+}
+
+@StringRes
+private fun WidgetSkin.labelRes(): Int = when (this) {
+    WidgetSkin.CRISP -> R.string.widget_skin_crisp
+    WidgetSkin.SKETCH_MATCH -> R.string.widget_skin_sketch
+}
+
+@StringRes
+private fun WidgetBackground.labelRes(): Int = when (this) {
+    WidgetBackground.TRANSPARENT -> R.string.widget_bg_transparent
+    WidgetBackground.SOFT_SCRIM -> R.string.widget_bg_soft
+    WidgetBackground.SOLID_CARD -> R.string.widget_bg_solid
+}
+
+@StringRes
+private fun BuiltInWidgetKind.labelRes(): Int = when (this) {
+    BuiltInWidgetKind.ANALOG_CLOCK -> R.string.widget_kind_analog
+    BuiltInWidgetKind.TRIPLE_CALENDAR -> R.string.widget_kind_triple
+    BuiltInWidgetKind.MOON_SUN -> R.string.widget_kind_moon_sun
+    BuiltInWidgetKind.BATTERY -> R.string.widget_kind_battery
+    BuiltInWidgetKind.PRAYER_QIBLA -> R.string.widget_kind_prayer
 }

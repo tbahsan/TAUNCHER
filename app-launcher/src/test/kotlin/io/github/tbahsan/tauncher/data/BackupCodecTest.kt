@@ -1,5 +1,7 @@
 package io.github.tbahsan.tauncher.data
 
+import io.github.tbahsan.tauncher.theming.AnalogClockStyle
+import io.github.tbahsan.tauncher.theming.BuiltInWidgetKind
 import io.github.tbahsan.tauncher.theming.CalendarSystem
 import io.github.tbahsan.tauncher.theming.ClockStyle
 import io.github.tbahsan.tauncher.theming.DrawerSort
@@ -9,7 +11,11 @@ import io.github.tbahsan.tauncher.theming.GirihWeight
 import io.github.tbahsan.tauncher.theming.IconShape
 import io.github.tbahsan.tauncher.theming.IconSize
 import io.github.tbahsan.tauncher.theming.LauncherSettings
+import io.github.tbahsan.tauncher.theming.PrayerMethod
 import io.github.tbahsan.tauncher.theming.ThemeMode
+import io.github.tbahsan.tauncher.theming.WidgetBackground
+import io.github.tbahsan.tauncher.theming.WidgetBgOverride
+import io.github.tbahsan.tauncher.theming.WidgetSkin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -35,14 +41,21 @@ class BackupCodecTest {
                 iconShape = IconShape.Squircle,
                 iconSize = IconSize.LARGE,
                 clockStyle = ClockStyle.PLATE,
+                analogClockStyle = AnalogClockStyle.GIRIH,
                 fontChoice = FontChoice.SERIF,
                 showStatusStrip = false,
+                showWidgets = true,
+                widgetSkin = WidgetSkin.SKETCH_MATCH,
+                widgetBackground = WidgetBackground.SOFT_SCRIM,
                 iconPackPackage = "io.github.tbahsan.tauncher.iconpack",
                 calendarSystem = CalendarSystem.BANGLA,
                 tripleCalendarStrip = true,
                 prayerTimesEnabled = true,
                 prayerCityId = "istanbul",
+                prayerMethod = PrayerMethod.MWL,
+                hanafiAsr = true,
                 drawerSort = DrawerSort.RECENT_INSTALL,
+                showDrawerIndexRail = false,
                 motionScale = 1.5f,
             ),
             layout = HomeLayout(
@@ -51,6 +64,8 @@ class BackupCodecTest {
                 dock = listOf("com.android.dialer", "org.mozilla.firefox"),
                 hidden = setOf("com.example.hidden"),
                 hiddenPinHash = HomeOrderLogic.hashPin("2468"),
+                widgetStack = listOf(BuiltInWidgetKind.ANALOG_CLOCK.name, BuiltInWidgetKind.BATTERY.name),
+                widgetBgOverrides = mapOf(BuiltInWidgetKind.BATTERY.name to WidgetBgOverride.SOLID_CARD),
             ),
         )
 

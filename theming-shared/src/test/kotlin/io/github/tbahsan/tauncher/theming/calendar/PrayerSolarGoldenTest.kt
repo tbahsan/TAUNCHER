@@ -1,6 +1,7 @@
 package io.github.tbahsan.tauncher.theming.calendar
 
 import io.github.tbahsan.tauncher.theming.MotionTokens
+import io.github.tbahsan.tauncher.theming.PrayerMethod
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -58,5 +59,14 @@ class PrayerSolarGoldenTest {
         // Accessibility floor: reduce-motion always forces 0 ms.
         assertEquals(0, MotionTokens.durationMs(MotionTokens.DRAWER_MS, 1.0f, reduceMotion = true))
         assertEquals(0, MotionTokens.durationMs(MotionTokens.DRAWER_MS, 0f, reduceMotion = false))
+    }
+
+    @Test
+    fun ummAlQuraIshaIsNinetyMinutesAfterMaghribAndHanafiAsrIsLater() {
+        val makkah = PrayerSolarEngine.cityById("makkah")
+        val shafi = PrayerSolarEngine.compute(vectorDate, makkah, PrayerMethod.UMM_AL_QURA, hanafiAsr = false)
+        val hanafi = PrayerSolarEngine.compute(vectorDate, makkah, PrayerMethod.UMM_AL_QURA, hanafiAsr = true)
+        assertEquals(90L, ChronoUnit.MINUTES.between(shafi.maghrib, shafi.isha))
+        assertTrue("Hanafi Asr should be later than standard Asr", hanafi.asr.isAfter(shafi.asr))
     }
 }

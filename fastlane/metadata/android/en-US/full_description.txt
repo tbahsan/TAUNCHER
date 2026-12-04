@@ -1,0 +1,11 @@
+Tauncher is a lightweight, open-source launcher for Android 14+ built around Monochrome Geometry: achromatic launcher chrome paired with original-color app icons.
+
+Features:
+- Multi-page drag-and-drop home screen with floating pinned dock
+- Swipe-up multi-column app drawer (4-7 columns), A-Z index rail, sort, quick actions, hidden apps with privacy PIN
+- Swipe-down in-launcher control center (volume, brightness, torch, system panel shortcuts) and Quick Settings tiles
+- Procedural girih vector geometry (Lattice, Zellij, Khatam, Mihrab) plus zero-permission Photo Picker wallpaper
+- Offline Gregorian, Hijri, and Bangla calendars + moon phase + opt-in offline Salah times and Qibla bearing
+- Built-in transparent-by-default widget stack (Analog clock, Triple calendar, Moon & sun, Battery, Prayer) plus Android AppWidget hosting and lock-screen-ready widgets
+- ADW/Nova icon-pack compatibility with permanent Original fallback and bundled Tauncher Icons pack
+- SAF single-file JSON backup/restore and user-installed custom fonts, plus English and Bangla translations

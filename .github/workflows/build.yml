@@ -19,22 +19,33 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # Caches Gradle distributions + dependencies; uses the committed wrapper.
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      # Golden tests (PROJECT.md §12 G6): run every module's JVM golden tests
-      # before anything is assembled. JVM-only, no device.
+      # Golden tests (PROJECT.md §12 G6): verify pure calendar, solar/Qibla,
+      # layout, status, icon-pack matching, and backup codec logic on the JVM.
       - name: Run golden tests
         run: ./gradlew --no-daemon :theming-shared:testDebugUnitTest :app-launcher:testDebugUnitTest
 
-      - name: Build debug APKs
-        run: ./gradlew --no-daemon assembleDebug
+      - name: Build debug & R8 release APKs
+        env:
+          CI_SIGN_WITH_DEBUG: "true"
+        run: ./gradlew --no-daemon assembleDebug assembleRelease
+
+      # Enforce G1 release APK size budget (<= 12 MB).
+      - name: Check release APK size budget
+        run: |
+          APK="app-launcher/build/outputs/apk/release/app-launcher-release.apk"
+          SIZE=$(wc -c < "$APK")
+          echo "Release launcher APK size: $SIZE bytes"
+          test "$SIZE" -le 12582912
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: debug-apks
+          name: tauncher-apks
           path: |
             app-launcher/build/outputs/apk/debug/*.apk
+            app-launcher/build/outputs/apk/release/*.apk
             iconpack/build/outputs/apk/debug/*.apk
+            iconpack/build/outputs/apk/release/*.apk

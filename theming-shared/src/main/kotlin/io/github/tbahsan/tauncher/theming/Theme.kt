@@ -1,5 +1,6 @@
 package io.github.tbahsan.tauncher.theming
 
+import android.graphics.Typeface
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -7,7 +8,9 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.text.font.FontFamily
+import java.io.File
 
 private val DarkMonochromeScheme = darkColorScheme(
     primary = DesignTokens.DarkInk,
@@ -64,12 +67,26 @@ fun launcherColorScheme(settings: LauncherSettings): ColorScheme {
     return if (dark) DarkMonochromeScheme else LightMonochromeScheme
 }
 
-/** Maps FontChoice to a Compose FontFamily across all typography styles. */
-fun launcherTypography(fontChoice: FontChoice): Typography {
+/** Maps FontChoice (+ optional app-private SAF font path) to a Compose FontFamily. */
+fun launcherTypography(fontChoice: FontChoice, customFontPath: String? = null): Typography {
     val family = when (fontChoice) {
         FontChoice.SANS -> FontFamily.SansSerif
         FontChoice.SERIF -> FontFamily.Serif
         FontChoice.MONO -> FontFamily.Monospace
+        FontChoice.CUSTOM -> {
+            if (customFontPath.isNullOrBlank()) {
+                FontFamily.SansSerif
+            } else {
+                runCatching {
+                    val file = File(customFontPath)
+                    if (file.exists() && file.canRead()) {
+                        FontFamily(Typeface.createFromFile(file))
+                    } else {
+                        FontFamily.SansSerif
+                    }
+                }.getOrDefault(FontFamily.SansSerif)
+            }
+        }
     }
     val base = Typography()
     return Typography(
@@ -94,9 +111,12 @@ fun launcherTypography(fontChoice: FontChoice): Typography {
 /** Wraps MaterialTheme with Tauncher's active monochrome color scheme and typography. */
 @Composable
 fun LauncherTheme(settings: LauncherSettings, content: @Composable () -> Unit) {
+    val typography = remember(settings.fontChoice, settings.customFontPath) {
+        launcherTypography(settings.fontChoice, settings.customFontPath)
+    }
     MaterialTheme(
         colorScheme = launcherColorScheme(settings),
-        typography = launcherTypography(settings.fontChoice),
+        typography = typography,
         content = content,
     )
 }

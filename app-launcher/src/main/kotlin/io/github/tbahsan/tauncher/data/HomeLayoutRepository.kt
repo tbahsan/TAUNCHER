@@ -5,21 +5,27 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.tbahsan.tauncher.theming.WidgetBgOverride
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 private val Context.homeDataStore by preferencesDataStore(name = "home_layout")
 
-/** Persists the home grid layout, pinned dock, hidden apps, and privacy PIN hash. */
+/** Persists the home grid layout, pinned dock, hidden apps, widget stack, and privacy PIN hash. */
 class HomeLayoutRepository(private val context: Context) {
 
     val layout: Flow<HomeLayout> = context.homeDataStore.data.map { prefs ->
+        val stack = HomeOrderLogic.decode(prefs[Keys.WIDGET_STACK])
+            .ifEmpty { HomeLayout.DEFAULT_WIDGET_STACK }
         HomeLayout(
             custom = prefs[Keys.CUSTOM] ?: false,
             order = HomeOrderLogic.decode(prefs[Keys.ORDER]),
             dock = HomeOrderLogic.decode(prefs[Keys.DOCK]),
             hidden = HomeOrderLogic.decode(prefs[Keys.HIDDEN]).toSet(),
             hiddenPinHash = prefs[Keys.HIDDEN_PIN_HASH],
+            widgetStack = stack,
+            widgetBgOverrides = HomeOrderLogic.decodeOverrides(prefs[Keys.WIDGET_BG_OVERRIDES]),
+            hostWidgetIds = HomeOrderLogic.decodeIntList(prefs[Keys.HOST_WIDGET_IDS]),
         )
     }
 
@@ -86,6 +92,49 @@ class HomeLayoutRepository(private val context: Context) {
         }
     }
 
+    suspend fun toggleStackWidget(kindName: String) {
+        context.homeDataStore.edit { prefs ->
+            val current = HomeOrderLogic.decode(prefs[Keys.WIDGET_STACK])
+                .ifEmpty { HomeLayout.DEFAULT_WIDGET_STACK }
+            prefs[Keys.WIDGET_STACK] = HomeOrderLogic.encode(
+                HomeOrderLogic.toggleStackWidget(current, kindName),
+            )
+        }
+    }
+
+    suspend fun cycleWidgetBgOverride(kindName: String) {
+        context.homeDataStore.edit { prefs ->
+            val map = HomeOrderLogic.decodeOverrides(prefs[Keys.WIDGET_BG_OVERRIDES]).toMutableMap()
+            val next = HomeOrderLogic.cycleBgOverride(map[kindName])
+            if (next == WidgetBgOverride.INHERIT) map.remove(kindName) else map[kindName] = next
+            if (map.isEmpty()) {
+                prefs.remove(Keys.WIDGET_BG_OVERRIDES)
+            } else {
+                prefs[Keys.WIDGET_BG_OVERRIDES] = HomeOrderLogic.encodeOverrides(map)
+            }
+        }
+    }
+
+    suspend fun addHostWidgetId(widgetId: Int) {
+        context.homeDataStore.edit { prefs ->
+            val current = HomeOrderLogic.decodeIntList(prefs[Keys.HOST_WIDGET_IDS])
+            if (widgetId !in current) {
+                prefs[Keys.HOST_WIDGET_IDS] = HomeOrderLogic.encodeIntList(current + widgetId)
+            }
+        }
+    }
+
+    suspend fun removeHostWidgetId(widgetId: Int) {
+        context.homeDataStore.edit { prefs ->
+            val next = HomeOrderLogic.decodeIntList(prefs[Keys.HOST_WIDGET_IDS]).filterNot { it == widgetId }
+            if (next.isEmpty()) {
+                prefs.remove(Keys.HOST_WIDGET_IDS)
+            } else {
+                prefs[Keys.HOST_WIDGET_IDS] = HomeOrderLogic.encodeIntList(next)
+            }
+        }
+    }
+
     /** Restore a full HomeLayout atomically (used by SAF backup restore). */
     suspend fun restore(layout: HomeLayout) {
         context.homeDataStore.edit { prefs ->
@@ -95,6 +144,13 @@ class HomeLayoutRepository(private val context: Context) {
             if (layout.hidden.isEmpty()) prefs.remove(Keys.HIDDEN) else prefs[Keys.HIDDEN] = HomeOrderLogic.encode(layout.hidden.sorted())
             val hash = layout.hiddenPinHash
             if (hash == null) prefs.remove(Keys.HIDDEN_PIN_HASH) else prefs[Keys.HIDDEN_PIN_HASH] = hash
+            val stack = layout.widgetStack.ifEmpty { HomeLayout.DEFAULT_WIDGET_STACK }
+            prefs[Keys.WIDGET_STACK] = HomeOrderLogic.encode(stack)
+            if (layout.widgetBgOverrides.isEmpty()) {
+                prefs.remove(Keys.WIDGET_BG_OVERRIDES)
+            } else {
+                prefs[Keys.WIDGET_BG_OVERRIDES] = HomeOrderLogic.encodeOverrides(layout.widgetBgOverrides)
+            }
         }
     }
 
@@ -112,5 +168,8 @@ class HomeLayoutRepository(private val context: Context) {
         val DOCK = stringPreferencesKey("dock")
         val HIDDEN = stringPreferencesKey("hidden")
         val HIDDEN_PIN_HASH = stringPreferencesKey("hidden_pin_hash")
+        val WIDGET_STACK = stringPreferencesKey("widget_stack")
+        val WIDGET_BG_OVERRIDES = stringPreferencesKey("widget_bg_overrides")
+        val HOST_WIDGET_IDS = stringPreferencesKey("host_widget_ids")
     }
 }

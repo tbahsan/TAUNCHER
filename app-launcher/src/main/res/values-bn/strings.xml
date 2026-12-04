@@ -22,8 +22,11 @@
     <string name="settings_prayer_hide">ক্যালেন্ডার ও নামাজ (ঐচ্ছিক) ▴</string>
     <string name="settings_prayer_enable">হোম স্ক্রিনে পরবর্তী নামাজ ও কিবলা দেখান</string>
     <string name="settings_prayer_city">শহর (অফলাইন)</string>
+    <string name="settings_prayer_method">হিসাবের পদ্ধতি</string>
+    <string name="settings_hanafi_asr">হানাফি আসর (২× ছায়া)</string>
     <string name="settings_home_grid">হোম গ্রিড</string>
     <string name="settings_drawer_grid">ড্রয়ার গ্রিড</string>
+    <string name="settings_drawer_index_rail">ড্রয়ার ক–হ / A–Z সূচি</string>
     <string name="settings_dock_size">ডক স্লট</string>
     <string name="settings_labels">অ্যাপের নাম</string>
     <string name="settings_girih">গিরিহ ওভারলে</string>
@@ -55,6 +58,9 @@
     <string name="font_sans">স্যান্স</string>
     <string name="font_serif">সেরিফ</string>
     <string name="font_mono">মনো</string>
+    <string name="font_custom">আপনার ফন্ট</string>
+    <string name="font_saved">কাস্টম ফন্ট প্রয়োগ হয়েছে</string>
+    <string name="font_invalid">ফন্ট ফাইলটি লোড করা যায়নি</string>
     <string name="calendar_gregorian">গ্রেগরিয়ান</string>
     <string name="calendar_hijri">হিজরি</string>
     <string name="calendar_bangla">বাংলা</string>
@@ -130,10 +136,50 @@
 
     <!-- Quick Settings tile -->
     <string name="qs_battery_tile_label">টঞ্চার ব্যাটারি</string>
+    <string name="qs_cc_tile_label">টঞ্চার কন্ট্রোল</string>
     <string name="qs_battery_charging">চার্জ হচ্ছে</string>
     <string name="qs_battery_discharging">ব্যাটারি</string>
-    <string name="qs_tile_added">কুইক সেটিংসে ব্যাটারি টাইল যোগ হয়েছে</string>
+    <string name="qs_tile_added">কুইক সেটিংসে টাইল যোগ হয়েছে</string>
     <string name="qs_tile_not_added">টাইল যোগ হয়নি</string>
+    <string name="settings_add_cc_tile">কন্ট্রোল কুইক টাইল যোগ করুন</string>
+
+    <!-- Widgets & Stack -->
+    <string name="settings_widgets_title">উইজেট ও স্ট্যাক</string>
+    <string name="settings_show_widgets">হোমে উইজেট স্ট্যাক দেখান</string>
+    <string name="settings_analog_style">অ্যানালগ ঘড়ি</string>
+    <string name="analog_index">ইনডেক্স</string>
+    <string name="analog_numerals">সংখ্যা</string>
+    <string name="analog_girih">গিরিহ</string>
+    <string name="analog_arc">আর্ক</string>
+    <string name="settings_widget_skin">উইজেট ধরন</string>
+    <string name="widget_skin_crisp">ক্রিস্প</string>
+    <string name="widget_skin_sketch">স্কেচ ম্যাচ</string>
+    <string name="settings_widget_bg">উইজেট ব্যাকগ্রাউন্ড</string>
+    <string name="widget_bg_transparent">স্বচ্ছ</string>
+    <string name="widget_bg_soft">হালকা আস্তরণ</string>
+    <string name="widget_bg_solid">সলিড কার্ড</string>
+    <string name="settings_widget_stack">স্ট্যাক কার্ড (১–৪ · ব্যাকগ্রাউন্ড বদলাতে চেপে ধরুন)</string>
+    <string name="widget_kind_analog">অ্যানালগ ঘড়ি</string>
+    <string name="widget_kind_triple">তিন ক্যালেন্ডার</string>
+    <string name="widget_kind_moon_sun">চাঁদ ও সূর্য</string>
+    <string name="widget_kind_battery">ব্যাটারি</string>
+    <string name="widget_kind_prayer">নামাজ ও কিবলা</string>
+    <string name="widget_analog_subtitle">অ্যানালগ · %1$s</string>
+    <string name="widget_add_system">অ্যান্ড্রয়েড উইজেট যোগ করুন</string>
+    <string name="widget_remove_title">উইজেট সরাবেন?</string>
+    <string name="widget_provider_clock">টঞ্চার ঘড়ি</string>
+    <string name="widget_provider_calendar">টঞ্চার তিন-ক্যালেন্ডার</string>
+    <string name="widget_provider_battery">টঞ্চার ব্যাটারি</string>
+
+    <!-- Drawer quick actions & crash triage -->
+    <string name="drawer_actions_heading">দ্রুত অ্যাকশন</string>
+    <string name="action_open_settings">লঞ্চার সেটিংস</string>
+    <string name="action_open_cc">কন্ট্রোল সেন্টার</string>
+    <string name="action_open_wifi">ইন্টারনেট প্যানেল</string>
+    <string name="action_open_bluetooth">ব্লুটুথ সেটিংস</string>
+    <string name="action_open_display">ডিসপ্লে সেটিংস</string>
+    <string name="settings_copy_crash">শেষ ক্র্যাশ কপি করুন</string>
+    <string name="crash_copied">ক্র্যাশ লগ ক্লিপবোর্ডে কপি হয়েছে</string>
 
     <!-- Backup & restore -->
     <string name="backup_export">JSON সংরক্ষণ</string>

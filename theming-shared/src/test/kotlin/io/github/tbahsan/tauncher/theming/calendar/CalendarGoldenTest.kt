@@ -75,4 +75,11 @@ class CalendarGoldenTest {
     fun jdnHelperMatchesHandComputedValue() {
         assertEquals(2461379L, CalendarEngine.toJdn(vector))
     }
+
+    @Test
+    fun banglaAnchorStaysAlignedAcrossLeapYears() {
+        // 2028 is a Gregorian leap year — Pohela Boishakh 1435 must not drift by 1 day.
+        val formatted = CalendarEngine.format(CalendarSystem.BANGLA, LocalDate.of(2028, 4, 16))
+        assertTrue("expected Pohela Boishakh 1435, got: $formatted", formatted.contains("১ বৈশাখ ১৪৩৫"))
+    }
 }

@@ -1,6 +1,7 @@
 package io.github.tbahsan.tauncher.data
 
 import io.github.tbahsan.tauncher.theming.DrawerSort
+import io.github.tbahsan.tauncher.theming.WidgetBgOverride
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -138,5 +139,19 @@ class HomeOrderLogicTest {
     fun seedFlipsToCustomWithTransformedOrder() {
         val seeded = HomeOrderLogic.seed(listOf("a", "b")) { HomeOrderLogic.removeFrom(it, "a") }
         assertEquals(HomeLayout(custom = true, order = listOf("b")), seeded)
+    }
+
+    @Test
+    fun widgetStackToggleAndBgOverrideCycle() {
+        val single = HomeOrderLogic.toggleStackWidget(listOf("BATTERY"), "BATTERY")
+        assertEquals(listOf("BATTERY"), single)
+        val added = HomeOrderLogic.toggleStackWidget(listOf("BATTERY"), "MOON_SUN")
+        assertEquals(listOf("BATTERY", "MOON_SUN"), added)
+        assertEquals(WidgetBgOverride.TRANSPARENT, HomeOrderLogic.cycleBgOverride(null))
+        assertEquals(WidgetBgOverride.SOFT_SCRIM, HomeOrderLogic.cycleBgOverride(WidgetBgOverride.TRANSPARENT))
+        assertEquals(WidgetBgOverride.SOLID_CARD, HomeOrderLogic.cycleBgOverride(WidgetBgOverride.SOFT_SCRIM))
+        assertEquals(WidgetBgOverride.INHERIT, HomeOrderLogic.cycleBgOverride(WidgetBgOverride.SOLID_CARD))
+        val encoded = HomeOrderLogic.encodeOverrides(mapOf("BATTERY" to WidgetBgOverride.SOLID_CARD))
+        assertEquals(mapOf("BATTERY" to WidgetBgOverride.SOLID_CARD), HomeOrderLogic.decodeOverrides(encoded))
     }
 }

@@ -1,22 +1,38 @@
 package io.github.tbahsan.tauncher.data
 
+import io.github.tbahsan.tauncher.theming.BuiltInWidgetKind
 import io.github.tbahsan.tauncher.theming.DrawerSort
+import io.github.tbahsan.tauncher.theming.WidgetBgOverride
 import java.security.MessageDigest
 
 /**
  * Persisted home-layout state: home grid order, pinned dock apps, hidden apps,
- * and optional privacy-screen PIN hash. Pure data — golden-testable
- * (PROJECT.md §12 G6 discipline).
+ * optional privacy-screen PIN hash, built-in widget stack, per-widget
+ * background overrides, and hosted system AppWidget IDs.
+ * Pure data — golden-testable (PROJECT.md §12 G6 discipline).
  */
 data class HomeLayout(
     val custom: Boolean,
     val order: List<String>,
     val dock: List<String> = emptyList(),
     val hidden: Set<String> = emptySet(),
-    /** SHA-256 hash of optional 4-digit privacy PIN for hidden apps (null = no PIN). */
+    /** SHA-256 hash of optional 4–6 digit privacy PIN for hidden apps (null = no PIN). */
     val hiddenPinHash: String? = null,
+    /** Ordered built-in widget stack (up to 4 cards, §2 row 26). */
+    val widgetStack: List<String> = DEFAULT_WIDGET_STACK,
+    /** Per-widget background override keyed by BuiltInWidgetKind.name (§2 row 26). */
+    val widgetBgOverrides: Map<String, WidgetBgOverride> = emptyMap(),
+    /** System AppWidgetHost IDs pinned to the home widget area. */
+    val hostWidgetIds: List<Int> = emptyList(),
 ) {
     companion object {
+        val DEFAULT_WIDGET_STACK: List<String> = listOf(
+            BuiltInWidgetKind.TRIPLE_CALENDAR.name,
+            BuiltInWidgetKind.ANALOG_CLOCK.name,
+            BuiltInWidgetKind.MOON_SUN.name,
+            BuiltInWidgetKind.BATTERY.name,
+        )
+
         /** Factory state: alphabetical home, auto-seeded dock, nothing hidden. */
         val AUTO = HomeLayout(custom = false, order = emptyList())
     }
@@ -126,4 +142,42 @@ object HomeOrderLogic {
 
     fun verifyPin(pin: String, storedHash: String?): Boolean =
         storedHash != null && hashPin(pin) == storedHash
+
+    /** Toggle a built-in widget in or out of the stack (1..4 cards). */
+    fun toggleStackWidget(stack: List<String>, kindName: String): List<String> {
+        return if (kindName in stack) {
+            if (stack.size <= 1) stack else stack.filterNot { it == kindName }
+        } else {
+            (stack + kindName).takeLast(4)
+        }
+    }
+
+    /** Cycle per-widget background override: Inherit -> None -> Soft -> Solid. */
+    fun cycleBgOverride(current: WidgetBgOverride?): WidgetBgOverride = when (current ?: WidgetBgOverride.INHERIT) {
+        WidgetBgOverride.INHERIT -> WidgetBgOverride.TRANSPARENT
+        WidgetBgOverride.TRANSPARENT -> WidgetBgOverride.SOFT_SCRIM
+        WidgetBgOverride.SOFT_SCRIM -> WidgetBgOverride.SOLID_CARD
+        WidgetBgOverride.SOLID_CARD -> WidgetBgOverride.INHERIT
+    }
+
+    fun encodeOverrides(map: Map<String, WidgetBgOverride>): String =
+        map.entries.sortedBy { it.key }.joinToString("\n") { "${it.key}=${it.value.name}" }
+
+    fun decodeOverrides(raw: String?): Map<String, WidgetBgOverride> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        val out = LinkedHashMap<String, WidgetBgOverride>()
+        for (line in raw.split('\n')) {
+            val eq = line.indexOf('=')
+            if (eq <= 0) continue
+            val k = line.substring(0, eq)
+            val v = WidgetBgOverride.entries.firstOrNull { it.name == line.substring(eq + 1) } ?: continue
+            if (v != WidgetBgOverride.INHERIT) out[k] = v
+        }
+        return out
+    }
+
+    fun encodeIntList(ids: List<Int>): String = ids.joinToString(",")
+
+    fun decodeIntList(raw: String?): List<Int> =
+        raw?.split(',')?.mapNotNull { it.trim().toIntOrNull() }?.distinct() ?: emptyList()
 }

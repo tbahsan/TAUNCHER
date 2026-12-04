@@ -1,5 +1,6 @@
 package io.github.tbahsan.tauncher.theming.calendar
 
+import io.github.tbahsan.tauncher.theming.PrayerMethod
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlin.math.PI
@@ -87,14 +88,29 @@ object PrayerSolarEngine {
 
     /**
      * Compute sunrise, sunset, and the five daily Salah times using standard
-     * USNO/NOAA solar position equations (Karachi/Bangladesh 18° Fajr & Isha,
-     * standard Shafi Asr shadow factor = 1).
+     * USNO/NOAA solar position equations with configurable [PrayerMethod] and
+     * Asr shadow factor.
      */
+    fun compute(
+        date: LocalDate,
+        city: City,
+        method: PrayerMethod = PrayerMethod.KARACHI,
+        hanafiAsr: Boolean = false,
+    ): SolarAndPrayerTimes = compute(
+        date = date,
+        city = city,
+        fajrAngleDeg = method.fajrAngle,
+        ishaAngleDeg = method.ishaAngle,
+        ishaAfterMaghribMinutes = method.ishaAfterMaghribMinutes,
+        hanafiAsr = hanafiAsr,
+    )
+
     fun compute(
         date: LocalDate,
         city: City,
         fajrAngleDeg: Double = 18.0,
         ishaAngleDeg: Double = 18.0,
+        ishaAfterMaghribMinutes: Int? = null,
         hanafiAsr: Boolean = false,
     ): SolarAndPrayerTimes {
         // Julian date at local noon (0h UTC + 12h - lon/15).
@@ -123,7 +139,7 @@ object PrayerSolarEngine {
 
         val sunriseDiff = hourAngle(-0.833)
         val fajrDiff = hourAngle(-fajrAngleDeg)
-        val ishaDiff = hourAngle(-ishaAngleDeg)
+        val ishaDiff = if (ishaAfterMaghribMinutes == null) hourAngle(-ishaAngleDeg) else 0.0
 
         val shadowFactor = if (hanafiAsr) 2.0 else 1.0
         val asrAltDeg = Math.toDegrees(
@@ -131,13 +147,20 @@ object PrayerSolarEngine {
         )
         val asrDiff = hourAngle(asrAltDeg)
 
+        val maghrib = hoursToLocalTime(noon + sunriseDiff)
+        val isha = if (ishaAfterMaghribMinutes != null) {
+            maghrib.plusMinutes(ishaAfterMaghribMinutes.toLong())
+        } else {
+            hoursToLocalTime(noon + ishaDiff)
+        }
+
         return SolarAndPrayerTimes(
             fajr = hoursToLocalTime(noon - fajrDiff),
             sunrise = hoursToLocalTime(noon - sunriseDiff),
             dhuhr = hoursToLocalTime(noon + 1.0 / 60.0), // +1 min safety past meridian
             asr = hoursToLocalTime(noon + asrDiff),
-            maghrib = hoursToLocalTime(noon + sunriseDiff),
-            isha = hoursToLocalTime(noon + ishaDiff),
+            maghrib = maghrib,
+            isha = isha,
         )
     }
 

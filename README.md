@@ -5,12 +5,13 @@ By **Tasneem Bin Ahsan** · [github.com/tbahsan/TAUNCHER](https://github.com/tba
 
 A beautiful, lightweight, fully open-source launcher for **Android 14+**, with its own icon pack.
 
-> **Status:** `v0.1.6` — core launcher, Monochrome Geometry theming engine,
-> drawer power suite, control center, Quick Settings battery tile, SAF JSON
-> backup/restore, Bangla translation (`values-bn`), and 16-motif girih icon
-> pack are implemented with **45 JVM golden tests**. Next up:
-> AppWidgetHost + Glance starter widgets (Phase 4) and F-Droid release
-> hardening (Phase 5). See [PROJECT.md](PROJECT.md) for the full plan.
+> **Status:** `v0.2.0` — full core launcher, Monochrome Geometry theming engine,
+> built-in widget stack + Android `AppWidgetHost` + lock-screen-ready widgets,
+> drawer power suite (A–Z rail, quick actions, hidden apps + PIN), control center,
+> 2 Quick Settings tiles, SAF JSON backup/restore, SAF user fonts, Bangla
+> translation (`values-bn`), R8 release builds, F-Droid `fastlane` metadata, and
+> 16-motif girih icon pack (68 app mappings). See [PROJECT.md](PROJECT.md) for the
+> full plan and decision log.
 
 ## Modules
 
@@ -41,10 +42,10 @@ DataStore · minSdk 34 (Android 14) · compileSdk 37 · Gradle 9.9.3
 
 1. Install [Android Studio](https://developer.android.com/studio) (latest stable).
 2. Open this folder (**File → Open**) and let it sync — the Gradle wrapper is committed.
-3. Run `./gradlew assembleDebug`, or press ▶ in Android Studio.
+3. Run `./gradlew assembleDebug` or `./gradlew assembleRelease` (R8-minified), or press ▶ in Android Studio.
 
-Debug APKs land in `app-launcher/build/outputs/apk/debug/` and
-`iconpack/build/outputs/apk/debug/`.
+APKs land in `app-launcher/build/outputs/apk/{debug,release}/` and
+`iconpack/build/outputs/apk/{debug,release}/`.
 
 Run all JVM golden tests (no device needed):
 

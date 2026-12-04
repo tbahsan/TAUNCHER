@@ -146,28 +146,32 @@ object CalendarEngine {
         value.toString().map { ch -> if (ch.isDigit()) BANGLA_DIGITS[ch - '0'] else ch.toString() }.joinToString("")
 
     private fun bangla(date: LocalDate): String {
-        // Nearest known year start; walk by 365-day years until we straddle `date`.
+        // Nearest known year start; step by civil calendar year so Gregorian
+        // leap years (366 days between April anchors) never accumulate drift.
         var year = BANGLA_ANCHORS.keys.min()
         var start = BANGLA_ANCHORS.getValue(year)
         while (date.isBefore(start)) {
             year--
-            start = start.minusDays(365)
+            start = start.minusYears(1)
         }
-        while (true) {
-            var monthStart = start
-            for (m in 0 until 12) {
-                val monthEnd = monthStart.plusDays(BANGLA_MONTH_LENGTHS[m].toLong())
-                if (!date.isBefore(monthStart) && date.isBefore(monthEnd)) {
-                    // toInt(): DAYS.between returns Long; the digit converter takes Int.
-                    val dayInMonth = (ChronoUnit.DAYS.between(monthStart, date) + 1).toInt()
-                    val dayName = BANGLA_DAY_NAMES.getValue(date.dayOfWeek)
-                    return "$dayName, ${toBanglaDigits(dayInMonth)} ${BANGLA_MONTHS[m]} ${toBanglaDigits(year)}"
-                }
-                monthStart = monthEnd
-            }
+        while (!date.isBefore(start.plusYears(1))) {
             year++
-            start = start.plusDays(365)
+            start = start.plusYears(1)
         }
+        val nextStart = start.plusYears(1)
+        val isLeapSpan = ChronoUnit.DAYS.between(start, nextStart) == 366L
+        var monthStart = start
+        for (m in 0 until 12) {
+            val len = BANGLA_MONTH_LENGTHS[m] + if (m == 10 && isLeapSpan) 1 else 0
+            val monthEnd = monthStart.plusDays(len.toLong())
+            if (!date.isBefore(monthStart) && date.isBefore(monthEnd)) {
+                val dayInMonth = (ChronoUnit.DAYS.between(monthStart, date) + 1).toInt()
+                val dayName = BANGLA_DAY_NAMES.getValue(date.dayOfWeek)
+                return "$dayName, ${toBanglaDigits(dayInMonth)} ${BANGLA_MONTHS[m]} ${toBanglaDigits(year)}"
+            }
+            monthStart = monthEnd
+        }
+        return "$date"
     }
 
     // ------------------------------------------------------------------

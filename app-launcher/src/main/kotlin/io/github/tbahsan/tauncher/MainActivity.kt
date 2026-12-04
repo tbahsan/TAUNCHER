@@ -1,10 +1,18 @@
 package io.github.tbahsan.tauncher
 
+import android.app.Activity
 import android.app.StatusBarManager
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.graphics.Typeface
 import android.graphics.drawable.Icon
 import android.os.Bundle
+import android.os.StrictMode
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -26,6 +34,7 @@ import io.github.tbahsan.tauncher.data.BackupCodec
 import io.github.tbahsan.tauncher.data.TauncherBackup
 import io.github.tbahsan.tauncher.theming.LauncherTheme
 import io.github.tbahsan.tauncher.tile.BatteryTileService
+import io.github.tbahsan.tauncher.tile.ControlCenterTileService
 import io.github.tbahsan.tauncher.ui.AppDrawerSheet
 import io.github.tbahsan.tauncher.ui.ControlCenterSheet
 import io.github.tbahsan.tauncher.ui.HomeScreen
@@ -34,21 +43,48 @@ import io.github.tbahsan.tauncher.ui.SettingsSheet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * The one and only home screen activity.
  */
 class MainActivity : ComponentActivity() {
 
+    companion object {
+        const val EXTRA_OPEN_CONTROL_CENTER = "io.github.tbahsan.tauncher.OPEN_CONTROL_CENTER"
+        private const val APPWIDGET_HOST_ID = 0x544155
+        private const val CRASH_FILE_NAME = "last_crash.txt"
+    }
+
     private val viewModel: LauncherViewModel by viewModels()
+    private var appWidgetHost: AppWidgetHost? = null
+    private var appWidgetManager: AppWidgetManager? = null
+    private val openControlCenterTrigger = mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         enableEdgeToEdge()
 
-        // Confirm-first SAF restore state (PROJECT.md §2 row 19).
+        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            StrictMode.setThreadPolicy(
+                StrictMode.ThreadPolicy.Builder()
+                    .detectAll()
+                    .penaltyLog()
+                    .build(),
+            )
+        }
+        installCrashRecorder()
+
+        appWidgetManager = runCatching { AppWidgetManager.getInstance(applicationContext) }.getOrNull()
+        appWidgetHost = runCatching { AppWidgetHost(applicationContext, APPWIDGET_HOST_ID) }.getOrNull()
+
+        if (intent?.getBooleanExtra(EXTRA_OPEN_CONTROL_CENTER, false) == true) {
+            openControlCenterTrigger.value = true
+        }
+
         val pendingRestore = mutableStateOf<TauncherBackup?>(null)
+        val crashFile = File(filesDir, CRASH_FILE_NAME)
 
         val pickWallpaper = registerForActivityResult(
             ActivityResultContracts.PickVisualMedia(),
@@ -61,8 +97,65 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // SAF backup export — works with local storage, Google Drive, Proton Drive,
-        // Nextcloud, OneDrive via the system picker; zero permissions, no INTERNET.
+        // User-installed custom font via SAF (PROJECT.md §2 row 28 — zero permissions).
+        val pickCustomFont = registerForActivityResult(
+            ActivityResultContracts.OpenDocument(),
+        ) { uri ->
+            if (uri == null) return@registerForActivityResult
+            lifecycleScope.launch {
+                val savedPath = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val dest = File(filesDir, "user_font.ttf")
+                        val input = contentResolver.openInputStream(uri) ?: error("Null font stream")
+                        input.use { src -> dest.outputStream().use { dst -> src.copyTo(dst) } }
+                        Typeface.createFromFile(dest)
+                        dest.absolutePath
+                    }.getOrNull()
+                }
+                if (savedPath != null) {
+                    viewModel.setCustomFontPath(savedPath)
+                    Toast.makeText(this@MainActivity, getString(R.string.font_saved), Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this@MainActivity, getString(R.string.font_invalid), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        val configureSystemWidget = registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult(),
+        ) { result ->
+            val widgetId = result.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+                ?: AppWidgetManager.INVALID_APPWIDGET_ID
+            if (result.resultCode == Activity.RESULT_OK && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                viewModel.addHostWidgetId(widgetId)
+            } else if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                runCatching { appWidgetHost?.deleteAppWidgetId(widgetId) }
+            }
+        }
+
+        val pickSystemWidget = registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult(),
+        ) { result ->
+            val widgetId = result.data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+                ?: AppWidgetManager.INVALID_APPWIDGET_ID
+            if (result.resultCode == Activity.RESULT_OK && widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                val info = runCatching { appWidgetManager?.getAppWidgetInfo(widgetId) }.getOrNull()
+                if (info?.configure != null) {
+                    val cfgIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE).apply {
+                        component = info.configure
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+                    }
+                    runCatching { configureSystemWidget.launch(cfgIntent) }.onFailure {
+                        viewModel.addHostWidgetId(widgetId)
+                    }
+                } else {
+                    viewModel.addHostWidgetId(widgetId)
+                }
+            } else if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+                runCatching { appWidgetHost?.deleteAppWidgetId(widgetId) }
+            }
+        }
+
         val exportBackup = registerForActivityResult(
             ActivityResultContracts.CreateDocument("application/json"),
         ) { uri ->
@@ -84,7 +177,6 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        // SAF backup import — parses on IO & shows a confirm-first preview dialog.
         val importBackup = registerForActivityResult(
             ActivityResultContracts.OpenDocument(),
         ) { uri ->
@@ -120,7 +212,7 @@ class MainActivity : ComponentActivity() {
 
             var drawerOpen by remember { mutableStateOf(false) }
             var settingsOpen by remember { mutableStateOf(false) }
-            var controlCenterOpen by remember { mutableStateOf(false) }
+            var controlCenterOpen by openControlCenterTrigger
 
             LauncherTheme(settings = settings) {
                 HomeScreen(
@@ -129,6 +221,9 @@ class MainActivity : ComponentActivity() {
                     battery = viewModel.battery,
                     network = viewModel.network,
                     settings = settings,
+                    layout = layout,
+                    appWidgetHost = appWidgetHost,
+                    appWidgetManager = appWidgetManager,
                     onAppClick = { packageName -> viewModel.launch(this, packageName) },
                     onOpenDrawer = { drawerOpen = true },
                     onOpenSettings = { settingsOpen = true },
@@ -136,6 +231,11 @@ class MainActivity : ComponentActivity() {
                     onReorderHome = { order -> viewModel.commitHomeOrder(order) },
                     onRemoveFromHome = { pkg -> viewModel.removeFromHome(pkg) },
                     onUnpinDock = { pkg -> viewModel.unpinFromDock(pkg) },
+                    onCycleWidgetBg = { kind -> viewModel.cycleWidgetBgOverride(kind) },
+                    onRemoveHostWidget = { widgetId ->
+                        runCatching { appWidgetHost?.deleteAppWidgetId(widgetId) }
+                        viewModel.removeHostWidgetId(widgetId)
+                    },
                 )
 
                 if (drawerOpen) {
@@ -161,6 +261,8 @@ class MainActivity : ComponentActivity() {
                         onVerifyPin = { pin -> viewModel.verifyHiddenPin(pin) },
                         onAppInfo = { app -> viewModel.openAppInfo(this, app.packageName) },
                         onUninstall = { app -> viewModel.requestUninstall(this, app.packageName) },
+                        onOpenSettings = { settingsOpen = true },
+                        onOpenControlCenter = { controlCenterOpen = true },
                     )
                 }
 
@@ -171,9 +273,11 @@ class MainActivity : ComponentActivity() {
                 if (settingsOpen) {
                     SettingsSheet(
                         settings = settings,
+                        layout = layout,
                         iconPacks = iconPacks,
                         homeCustom = homeCustom,
                         hasHiddenPin = layout.hiddenPinHash != null,
+                        hasCrashLog = crashFile.exists(),
                         onDismiss = { settingsOpen = false },
                         onSave = { updated -> viewModel.saveSettings(updated) },
                         onPickWallpaper = {
@@ -181,15 +285,54 @@ class MainActivity : ComponentActivity() {
                                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),
                             )
                         },
+                        onPickCustomFont = {
+                            pickCustomFont.launch(arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/octet-stream"))
+                        },
+                        onToggleStackWidget = { kindName -> viewModel.toggleStackWidget(kindName) },
+                        onAddSystemWidget = {
+                            val host = appWidgetHost ?: return@SettingsSheet
+                            val id = host.allocateAppWidgetId()
+                            val pickIntent = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
+                                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                            }
+                            runCatching { pickSystemWidget.launch(pickIntent) }.onFailure {
+                                host.deleteAppWidgetId(id)
+                            }
+                        },
                         onExportBackup = { exportBackup.launch("tauncher-backup.json") },
                         onImportBackup = { importBackup.launch(arrayOf("application/json", "text/plain")) },
-                        onAddQsTile = { requestAddBatteryTile() },
+                        onAddQsTile = {
+                            requestAddTile(
+                                BatteryTileService::class.java,
+                                R.string.qs_battery_tile_label,
+                                R.drawable.ic_qs_battery,
+                            )
+                        },
+                        onAddCcTile = {
+                            requestAddTile(
+                                ControlCenterTileService::class.java,
+                                R.string.qs_cc_tile_label,
+                                R.drawable.ic_qs_control_center,
+                            )
+                        },
                         onSetHiddenPin = { pin -> viewModel.setHiddenPin(pin) },
+                        onCopyCrash = {
+                            lifecycleScope.launch {
+                                val text = withContext(Dispatchers.IO) {
+                                    runCatching { crashFile.readText() }.getOrNull()
+                                }
+                                if (!text.isNullOrBlank()) {
+                                    getSystemService(ClipboardManager::class.java)?.setPrimaryClip(
+                                        ClipData.newPlainText("Tauncher Crash", text),
+                                    )
+                                    Toast.makeText(this@MainActivity, getString(R.string.crash_copied), Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
                         onResetHome = { viewModel.resetHomeLayout() },
                     )
                 }
 
-                // Confirm-first SAF restore dialog.
                 pendingRestore.value?.let { backup ->
                     AlertDialog(
                         onDismissRequest = { pendingRestore.value = null },
@@ -229,14 +372,30 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** One-tap Android 13+ prompt to add Tauncher's Battery Quick Settings tile. */
-    private fun requestAddBatteryTile() {
+    override fun onStart() {
+        super.onStart()
+        runCatching { appWidgetHost?.startListening() }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        runCatching { appWidgetHost?.stopListening() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_CONTROL_CENTER, false)) {
+            openControlCenterTrigger.value = true
+        }
+    }
+
+    private fun requestAddTile(serviceClass: Class<*>, labelRes: Int, iconRes: Int) {
         val sbm = getSystemService(StatusBarManager::class.java) ?: return
         runCatching {
             sbm.requestAddTileService(
-                ComponentName(this, BatteryTileService::class.java),
-                getString(R.string.qs_battery_tile_label),
-                Icon.createWithResource(this, R.drawable.ic_qs_battery),
+                ComponentName(this, serviceClass),
+                getString(labelRes),
+                Icon.createWithResource(this, iconRes),
                 mainExecutor,
             ) { resultCode ->
                 val msg = if (resultCode == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ||
@@ -249,5 +408,17 @@ class MainActivity : ComponentActivity() {
                 Toast.makeText(this, getString(msg), Toast.LENGTH_SHORT).show()
             }
         }.getOrNull()
+    }
+
+    /** Zero-network local crash recorder for user clipboard triage (PROJECT.md §12 G6). */
+    private fun installCrashRecorder() {
+        val prev = Thread.getDefaultUncaughtExceptionHandler()
+        val file = File(filesDir, CRASH_FILE_NAME)
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            runCatching {
+                file.writeText("${thread.name}: ${throwable.stackTraceToString()}")
+            }
+            prev?.uncaughtException(thread, throwable)
+        }
     }
 }

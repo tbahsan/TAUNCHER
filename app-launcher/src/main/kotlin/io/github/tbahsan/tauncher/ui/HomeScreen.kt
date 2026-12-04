@@ -1,5 +1,7 @@
 package io.github.tbahsan.tauncher.ui
 
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.SystemClock
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -63,6 +66,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -79,6 +83,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tbahsan.tauncher.R
 import io.github.tbahsan.tauncher.data.AppInfo
 import io.github.tbahsan.tauncher.data.BatteryState
+import io.github.tbahsan.tauncher.data.HomeLayout
 import io.github.tbahsan.tauncher.data.HomeOrderLogic
 import io.github.tbahsan.tauncher.data.NetworkKind
 import io.github.tbahsan.tauncher.theming.CalendarSystem
@@ -118,6 +123,9 @@ fun HomeScreen(
     battery: StateFlow<BatteryState>,
     network: StateFlow<NetworkKind>,
     settings: LauncherSettings,
+    layout: HomeLayout,
+    appWidgetHost: AppWidgetHost?,
+    appWidgetManager: AppWidgetManager?,
     onAppClick: (String) -> Unit,
     onOpenDrawer: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -125,10 +133,14 @@ fun HomeScreen(
     onReorderHome: (List<String>) -> Unit,
     onRemoveFromHome: (String) -> Unit,
     onUnpinDock: (String) -> Unit,
+    onCycleWidgetBg: (String) -> Unit,
+    onRemoveHostWidget: (Int) -> Unit,
 ) {
     val colorScheme = MaterialTheme.colorScheme
     val liveHome: List<AppInfo> by homeApps.collectAsStateWithLifecycle()
     val liveDock: List<AppInfo> by dockApps.collectAsStateWithLifecycle()
+    val liveBattery: BatteryState by battery.collectAsStateWithLifecycle()
+    val liveNetwork: NetworkKind by network.collectAsStateWithLifecycle()
 
     // Live clock. HH:mm does not need per-second updates; 15 s is plenty.
     var now by remember { mutableStateOf(LocalTime.now()) }
@@ -157,12 +169,18 @@ fun HomeScreen(
     }
 
     // Opt-in offline Prayer & Qibla line (hidden by default per PROJECT.md §2 row 13).
-    val prayerCityTimes = remember(settings.prayerTimesEnabled, settings.prayerCityId, today) {
+    val prayerCityTimes = remember(
+        settings.prayerTimesEnabled,
+        settings.prayerCityId,
+        settings.prayerMethod,
+        settings.hanafiAsr,
+        today,
+    ) {
         if (!settings.prayerTimesEnabled) {
             null
         } else {
             val city = PrayerSolarEngine.cityById(settings.prayerCityId)
-            val times = PrayerSolarEngine.compute(today, city)
+            val times = PrayerSolarEngine.compute(today, city, settings.prayerMethod, settings.hanafiAsr)
             val qibla = PrayerSolarEngine.qibla(city.latitude, city.longitude)
             Triple(city.name, times, qibla)
         }
@@ -179,6 +197,13 @@ fun HomeScreen(
     )
 
     val context = LocalContext.current
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val effectiveColumns = when {
+        screenWidthDp >= 840 -> maxOf(settings.gridColumns, 6)
+        screenWidthDp >= 600 -> maxOf(settings.gridColumns, 5)
+        else -> settings.gridColumns
+    }
+    val widgetsActive = settings.showWidgets || layout.hostWidgetIds.isNotEmpty()
     val reduceMotion = remember(context) {
         runCatching {
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
@@ -187,7 +212,7 @@ fun HomeScreen(
     val pageSnapMs = MotionTokens.durationMs(MotionTokens.PAGE_SNAP_MS, settings.motionScale, reduceMotion)
     val liftMs = MotionTokens.durationMs(MotionTokens.ICON_TAP_MS, settings.motionScale, reduceMotion)
 
-    val perPage = settings.gridColumns * 4
+    val perPage = effectiveColumns * if (widgetsActive) 3 else 4
     val iconDp = settings.iconSize.homeDp.dp
 
     // --- Drag & drop state ---
@@ -395,13 +420,14 @@ fun HomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .widthIn(max = 680.dp)
                     .systemBarsPadding()
                     .padding(horizontal = 20.dp)
                     .padding(bottom = if (liveDock.isNotEmpty()) 140.dp else 84.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (page == 0) {
-                    Spacer(Modifier.height(36.dp))
+                    Spacer(Modifier.height(28.dp))
                     ClockHero(
                         timeText = now.format(TIME_FORMAT),
                         dateLabel = todayLabel,
@@ -418,13 +444,29 @@ fun HomeScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    Spacer(Modifier.height(24.dp))
+                    if (widgetsActive) {
+                        Spacer(Modifier.height(14.dp))
+                        WidgetStackShelf(
+                            layout = layout,
+                            settings = settings,
+                            now = now,
+                            today = today,
+                            battery = liveBattery,
+                            network = liveNetwork,
+                            reduceMotion = reduceMotion,
+                            appWidgetHost = appWidgetHost,
+                            appWidgetManager = appWidgetManager,
+                            onCycleBgOverride = onCycleWidgetBg,
+                            onRemoveHostWidget = onRemoveHostWidget,
+                        )
+                    }
+                    Spacer(Modifier.height(18.dp))
                 } else {
-                    Spacer(Modifier.height(172.dp))
+                    Spacer(Modifier.height(120.dp))
                 }
 
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(settings.gridColumns),
+                    columns = GridCells.Fixed(effectiveColumns),
                     state = pageGridState,
                     modifier = Modifier
                         .fillMaxWidth()

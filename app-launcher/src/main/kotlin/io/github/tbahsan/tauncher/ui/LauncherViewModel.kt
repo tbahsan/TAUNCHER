@@ -140,6 +140,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepository.setWallpaperUri(uri) }
     }
 
+    fun setCustomFontPath(path: String?) {
+        viewModelScope.launch { settingsRepository.setCustomFontPath(path) }
+    }
+
+    fun toggleStackWidget(kindName: String) {
+        viewModelScope.launch { homeLayoutRepository.toggleStackWidget(kindName) }
+    }
+
+    fun cycleWidgetBgOverride(kindName: String) {
+        viewModelScope.launch { homeLayoutRepository.cycleWidgetBgOverride(kindName) }
+    }
+
+    fun addHostWidgetId(widgetId: Int) {
+        viewModelScope.launch { homeLayoutRepository.addHostWidgetId(widgetId) }
+    }
+
+    fun removeHostWidgetId(widgetId: Int) {
+        viewModelScope.launch { homeLayoutRepository.removeHostWidgetId(widgetId) }
+    }
+
     fun commitHomeOrder(order: List<String>) {
         viewModelScope.launch { homeLayoutRepository.commitOrder(order) }
     }

@@ -1,7 +1,11 @@
 package io.github.tbahsan.tauncher.ui
 
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,9 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -28,9 +34,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -40,6 +49,7 @@ import io.github.tbahsan.tauncher.R
 import io.github.tbahsan.tauncher.data.AppInfo
 import io.github.tbahsan.tauncher.theming.DrawerSort
 import io.github.tbahsan.tauncher.theming.LauncherSettings
+import kotlinx.coroutines.launch
 
 /**
  * Multi-column app drawer honoring `settings.drawerGridColumns` (4..7),
@@ -67,8 +77,13 @@ fun AppDrawerSheet(
     onVerifyPin: (String) -> Boolean,
     onAppInfo: (AppInfo) -> Unit,
     onUninstall: (AppInfo) -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenControlCenter: () -> Unit,
 ) {
+    val context = LocalContext.current
     val sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val gridState = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
     var dialogApp by remember { mutableStateOf<AppInfo?>(null) }
     var query by remember { mutableStateOf("") }
     var showingHidden by remember { mutableStateOf(false) }
@@ -76,11 +91,58 @@ fun AppDrawerSheet(
     var pinInput by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf(false) }
 
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val effectiveColumns = if (screenWidthDp >= 600) maxOf(settings.drawerGridColumns, 6) else settings.drawerGridColumns
+
     val sourceList = if (showingHidden) hiddenApps else apps
     val filtered = remember(sourceList, query) {
         if (query.isBlank()) sourceList else sourceList.filter { it.label.contains(query, ignoreCase = true) }
     }
     val iconDp = settings.iconSize.drawerDp.dp
+
+    // Apps + launcher/system actions only (PROJECT.md §2 row 25 — no web/contacts).
+    val settingsLabel = stringResource(R.string.action_open_settings)
+    val ccLabel = stringResource(R.string.action_open_cc)
+    val wifiLabel = stringResource(R.string.action_open_wifi)
+    val btLabel = stringResource(R.string.action_open_bluetooth)
+    val dispLabel = stringResource(R.string.action_open_display)
+    val matchedActions = remember(query, settingsLabel, ccLabel, wifiLabel, btLabel, dispLabel) {
+        if (query.isBlank()) {
+            emptyList()
+        } else {
+            val allActions = listOf(
+                settingsLabel to { onDismiss(); onOpenSettings() },
+                ccLabel to { onDismiss(); onOpenControlCenter() },
+                wifiLabel to {
+                    onDismiss()
+                    runCatching { context.startActivity(Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                },
+                btLabel to {
+                    onDismiss()
+                    runCatching { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                },
+                dispLabel to {
+                    onDismiss()
+                    runCatching { context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                },
+            )
+            allActions.filter { (label, _) -> label.contains(query, ignoreCase = true) }
+        }
+    }
+
+    val indexBuckets = remember(filtered, settings.showDrawerIndexRail, showingHidden, settings.drawerSort, query) {
+        if (!settings.showDrawerIndexRail || showingHidden || settings.drawerSort != DrawerSort.ALPHABETICAL || query.isNotBlank()) {
+            emptyList()
+        } else {
+            val seen = LinkedHashMap<Char, Int>()
+            filtered.forEachIndexed { idx, app ->
+                val ch = app.label.firstOrNull()?.uppercaseChar() ?: '#'
+                val key = if (ch in 'A'..'Z') ch else '#'
+                seen.putIfAbsent(key, idx)
+            }
+            seen.entries.toList()
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -150,37 +212,87 @@ fun AppDrawerSheet(
                 }
             }
 
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(settings.drawerGridColumns),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding(),
-                contentPadding = PaddingValues(bottom = 28.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                items(filtered, key = { it.packageName }) { app ->
+            if (matchedActions.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.drawer_actions_heading),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for ((label, action) in matchedActions.take(3)) {
+                        FilterChip(
+                            selected = false,
+                            onClick = { action() },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            }
+
+            Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(effectiveColumns),
+                    state = gridState,
+                    modifier = Modifier
+                        .weight(1f)
+                        .navigationBarsPadding(),
+                    contentPadding = PaddingValues(bottom = 28.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    items(filtered, key = { it.packageName }) { app ->
+                        Column(
+                            modifier = Modifier
+                                .animateItem()
+                                .fillMaxWidth()
+                                .combinedClickable(
+                                    onClick = { onAppClick(app.packageName) },
+                                    onLongClick = { dialogApp = app },
+                                )
+                                .padding(vertical = 4.dp, horizontal = 2.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            AppIcon(app = app, size = iconDp, shape = settings.iconShape)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = app.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+
+                if (indexBuckets.isNotEmpty()) {
                     Column(
                         modifier = Modifier
-                            .animateItem()
-                            .fillMaxWidth()
-                            .combinedClickable(
-                                onClick = { onAppClick(app.packageName) },
-                                onLongClick = { dialogApp = app },
-                            )
-                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                            .width(22.dp)
+                            .navigationBarsPadding()
+                            .padding(vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceEvenly,
                     ) {
-                        AppIcon(app = app, size = iconDp, shape = settings.iconShape)
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = app.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                        )
+                        for (entry in indexBuckets) {
+                            Text(
+                                text = entry.key.toString(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .clickable {
+                                        scope.launch { gridState.animateScrollToItem(entry.value) }
+                                    }
+                                    .padding(vertical = 1.dp),
+                            )
+                        }
                     }
                 }
             }
