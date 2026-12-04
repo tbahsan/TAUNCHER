@@ -60,6 +60,17 @@ Run the calendar golden tests (JVM only, no device needed):
 4. The icon pack installs like any APK; pick it from a Nova/Lawnchair-style
    launcher's icon-picker (or from Tauncher once the pack layer lands).
 
+## Credits
+
+**Tauncher** is designed, built, and maintained by
+**[Tasneem Bin Ahsan](https://github.com/tbahsan)** — solo, full-time, in the open.
+
+- **Code:** GPL-3.0 (see [LICENSE](LICENSE)).
+- **Girih linework & icon-pack artwork:** CC-BY-4.0 — remix it, with attribution.
+- **Calendar engines:** hand-rolled tabular implementations. The honesty notes
+  in [PROJECT.md](PROJECT.md) §11 record exactly where they diverge from
+  Umm al-Qura and precise ephemeris.
+
 ## Roadmap
 
 Full plan, decisions log, and weekly roadmap: **[PROJECT.md](PROJECT.md)**.

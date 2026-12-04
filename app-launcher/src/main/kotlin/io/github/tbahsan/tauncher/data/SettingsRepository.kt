@@ -81,10 +81,12 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.CALENDAR_SYSTEM] = settings.calendarSystem.name
             prefs[Keys.PRAYER_TIMES_ENABLED] = settings.prayerTimesEnabled
             prefs[Keys.WALLPAPER_SOURCE] = settings.wallpaperSource.name
-            if (settings.wallpaperUri == null) {
+            // Local val: a cross-module public property can't be smart-cast.
+            val uri = settings.wallpaperUri
+            if (uri == null) {
                 prefs.remove(Keys.WALLPAPER_URI)
             } else {
-                prefs[Keys.WALLPAPER_URI] = settings.wallpaperUri
+                prefs[Keys.WALLPAPER_URI] = uri
             }
         }
     }

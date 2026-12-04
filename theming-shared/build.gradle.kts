@@ -10,6 +10,8 @@ android {
     namespace = "io.github.tbahsan.tauncher.theming"
 
     compileSdk = 37
+    // Compose 1.13 artifacts require API 37.1+; 37.2 is the installed platform.
+    compileSdkMinor = 2
     defaultConfig {
         // Same floor as the launcher: no version juggling inside the ecosystem.
         minSdk = 34

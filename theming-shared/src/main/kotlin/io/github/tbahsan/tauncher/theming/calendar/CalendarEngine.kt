@@ -156,9 +156,10 @@ object CalendarEngine {
         while (true) {
             var monthStart = start
             for (m in 0 until 12) {
-                val monthEnd = monthStart.plusDays(BANGLA_MONTH_LENGTHS[m])
+                val monthEnd = monthStart.plusDays(BANGLA_MONTH_LENGTHS[m].toLong())
                 if (!date.isBefore(monthStart) && date.isBefore(monthEnd)) {
-                    val dayInMonth = ChronoUnit.DAYS.between(monthStart, date) + 1
+                    // toInt(): DAYS.between returns Long; the digit converter takes Int.
+                    val dayInMonth = (ChronoUnit.DAYS.between(monthStart, date) + 1).toInt()
                     val dayName = BANGLA_DAY_NAMES.getValue(date.dayOfWeek)
                     return "$dayName, ${toBanglaDigits(dayInMonth)} ${BANGLA_MONTHS[m]} ${toBanglaDigits(year)}"
                 }

@@ -34,12 +34,15 @@ fi
 echo "==> Accepting SDK licenses"
 yes | "$SDKMANAGER" --licenses >/dev/null
 
-echo "==> Installing platform + build-tools (compileSdk 37)"
-# If AGP ever asks for a different build-tools version, the first build error
-# will name it — install exactly that version and re-run this script.
-"$SDKMANAGER" "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+echo "==> Installing platform + build-tools"
+# NOTE: API 37 platforms publish as minor revisions (android-37.0/.1/.2) —
+# the bare "platforms;android-37" package does NOT exist. AGP 9 maps
+# compileSdk=37 + compileSdkMinor=2 to android-37.2; build-tools 36.0.0 is
+# what AGP 9.5.3 selects. AGP auto-installs anything else it needs, given
+# accepted licenses and network.
+"$SDKMANAGER" "platform-tools" "platforms;android-37.2" "build-tools;36.0.0"
 
 echo "==> Toolchain ready:"
 java -version
 echo "==> Installed SDK packages (relevant):"
-"$SDKMANAGER" --list 2>/dev/null | grep -E "platforms;android-37|build-tools;37" || true
+"$SDKMANAGER" --list 2>/dev/null | grep -E "platforms;android-37|build-tools;36" || true

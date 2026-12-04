@@ -18,10 +18,10 @@ jobs:
 
     steps:
       - name: Check out the tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -38,5 +38,9 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: app-launcher/build/outputs/apk/debug/app-launcher-debug.apk
+          # Both artifacts: the launcher AND the icon pack ("themes" users
+          # download from the promo page — both link here).
+          files: |
+            app-launcher/build/outputs/apk/debug/app-launcher-debug.apk
+            iconpack/build/outputs/apk/debug/iconpack-debug.apk
           generate_release_notes: true

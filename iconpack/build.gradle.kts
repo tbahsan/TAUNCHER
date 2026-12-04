@@ -6,6 +6,8 @@ plugins {
 android {
     namespace = "io.github.tbahsan.tauncher.iconpack"
     compileSdk = 37
+    // Compose 1.13 artifacts require API 37.1+; 37.2 is the installed platform.
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "io.github.tbahsan.tauncher.iconpack"
