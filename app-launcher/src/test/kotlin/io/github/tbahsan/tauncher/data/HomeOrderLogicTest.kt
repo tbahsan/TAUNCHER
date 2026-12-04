@@ -157,7 +157,8 @@ class HomeOrderLogicTest {
 
     @Test
     fun foldersCrudAndEncodingRoundTrip() {
-        val (f1, id1) = HomeOrderLogic.createFolder(emptyList(), "Social", "com.whatsapp")
+        val f1 = HomeOrderLogic.createFolder(emptyList(), "Social", "com.whatsapp")
+        val id1 = f1.first().id
         assertEquals(1, f1.size)
         assertEquals(listOf("com.whatsapp"), f1.first().packages)
 
