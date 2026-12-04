@@ -28,6 +28,13 @@ data class LauncherSettings(
      */
     val showStatusStrip: Boolean = true,
     /**
+     * Icon pack applied across the launcher (increment #2, 2026-12-04).
+     * Null = Original — the permanent fallback: every app the selected pack
+     * has no mapping for keeps its own artwork. Set from the settings
+     * sheet; packs are discovered via the standard theme actions.
+     */
+    val iconPackPackage: String? = null,
+    /**
      * Calendar system for the clock, date strip and date-based widgets.
      * Three options (decision 2026-12-04); all computed offline —
      * no permissions, no internet.

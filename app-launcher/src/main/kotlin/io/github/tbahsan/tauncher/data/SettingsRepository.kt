@@ -37,6 +37,7 @@ class SettingsRepository(private val context: Context) {
                 ?.let { stored -> WallpaperSource.entries.firstOrNull { it.name == stored } }
                 ?: WallpaperSource.BUNDLED_GIRIH,
             wallpaperUri = prefs[Keys.WALLPAPER_URI],
+            iconPackPackage = prefs[Keys.ICON_PACK_PACKAGE],
         )
     }
 
@@ -117,5 +118,6 @@ class SettingsRepository(private val context: Context) {
         val PRAYER_TIMES_ENABLED = booleanPreferencesKey("prayer_times_enabled")
         val WALLPAPER_SOURCE = stringPreferencesKey("wallpaper_source")
         val WALLPAPER_URI = stringPreferencesKey("wallpaper_uri")
+        val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
     }
 }

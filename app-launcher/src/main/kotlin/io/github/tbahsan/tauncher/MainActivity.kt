@@ -66,6 +66,9 @@ class MainActivity : ComponentActivity() {
             // Collected once at the root; both screens read the same list.
             val liveApps by viewModel.apps.collectAsStateWithLifecycle()
 
+            // Installed icon packs for the settings sheet (increment #2).
+            val iconPacks by viewModel.iconPacks.collectAsStateWithLifecycle()
+
             LauncherTheme(settings = settings) {
                 HomeScreen(
                     apps = viewModel.apps,
@@ -91,6 +94,7 @@ class MainActivity : ComponentActivity() {
                 if (settingsOpen) {
                     SettingsSheet(
                         settings = settings,
+                        iconPacks = iconPacks,
                         onDismiss = { settingsOpen = false },
                         onSave = { updated -> scope.launch { settingsRepository.save(updated) } },
                         onPickWallpaper = {

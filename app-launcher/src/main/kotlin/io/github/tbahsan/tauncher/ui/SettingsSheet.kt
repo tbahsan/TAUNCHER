@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -28,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.tbahsan.tauncher.R
+import io.github.tbahsan.tauncher.data.InstalledIconPack
 import io.github.tbahsan.tauncher.theming.CalendarSystem
 import io.github.tbahsan.tauncher.theming.LauncherSettings
 import io.github.tbahsan.tauncher.theming.ThemeMode
@@ -44,10 +47,11 @@ import io.github.tbahsan.tauncher.theming.WallpaperSource
  * Chip labels come from string resources (row-29 string hygiene — the
  * enums' own `label` fields are developer-facing only).
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsSheet(
     settings: LauncherSettings,
+    iconPacks: List<InstalledIconPack>,
     onDismiss: () -> Unit,
     onSave: (LauncherSettings) -> Unit,
     onPickWallpaper: () -> Unit,
@@ -88,6 +92,30 @@ fun SettingsSheet(
                             onClick = { onSave(settings.copy(calendarSystem = system)) },
                             label = { Text(stringResource(system.labelRes())) },
                         )
+                    }
+                }
+            }
+
+            // Icon packs: offered only when at least one pack is installed —
+            // an "Original"-only list would just be noise.
+            if (iconPacks.isNotEmpty()) {
+                Section(stringResource(R.string.settings_icon_pack)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilterChip(
+                            selected = settings.iconPackPackage == null,
+                            onClick = { onSave(settings.copy(iconPackPackage = null)) },
+                            label = { Text(stringResource(R.string.icon_pack_original)) },
+                        )
+                        for (pack in iconPacks) {
+                            FilterChip(
+                                selected = settings.iconPackPackage == pack.packageName,
+                                onClick = { onSave(settings.copy(iconPackPackage = pack.packageName)) },
+                                label = { Text(pack.label) },
+                            )
+                        }
                     }
                 }
             }

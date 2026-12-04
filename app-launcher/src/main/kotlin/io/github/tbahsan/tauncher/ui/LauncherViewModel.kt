@@ -9,12 +9,20 @@ import io.github.tbahsan.tauncher.R
 import io.github.tbahsan.tauncher.data.AppInfo
 import io.github.tbahsan.tauncher.data.AppRepository
 import io.github.tbahsan.tauncher.data.BatteryState
+import io.github.tbahsan.tauncher.data.IconPackRepository
+import io.github.tbahsan.tauncher.data.InstalledIconPack
 import io.github.tbahsan.tauncher.data.NetworkKind
+import io.github.tbahsan.tauncher.data.SettingsRepository
 import io.github.tbahsan.tauncher.data.SystemStatusRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -29,11 +37,30 @@ import kotlinx.coroutines.launch
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = AppRepository(application)
+    private val settingsRepository = SettingsRepository(application)
+    private val iconPackRepository = IconPackRepository(application)
 
-    private val _apps = MutableStateFlow<List<AppInfo>>(emptyList())
+    /** Raw app list carrying ORIGINAL icons; pack resolution layers on top. */
+    private val _rawApps = MutableStateFlow<List<AppInfo>>(emptyList())
 
-    /** Immutable view for the UI — collected with collectAsStateWithLifecycle. */
-    val apps: StateFlow<List<AppInfo>> = _apps.asStateFlow()
+    private val _iconPacks = MutableStateFlow<List<InstalledIconPack>>(emptyList())
+
+    /** Installed icon packs, for the settings sheet's Icon pack row. */
+    val iconPacks: StateFlow<List<InstalledIconPack>> = _iconPacks.asStateFlow()
+
+    /**
+     * The UI's app list: raw apps with the selected pack's icons substituted
+     * wherever mappings exist — Original stays the permanent fallback.
+     * Reactive on both inputs: changing the pack re-resolves instantly.
+     * Resolution runs on IO (flowOn) and drawables are cached, so switching
+     * packs restyles home + drawer smoothly instead of on the main thread.
+     */
+    val apps: StateFlow<List<AppInfo>> = settingsRepository.settings
+        .flatMapLatest { s ->
+            _rawApps.map { raw -> iconPackRepository.applyTo(raw, s.iconPackPackage) }
+        }
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val statusRepository = SystemStatusRepository(application)
 
@@ -49,7 +76,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         // viewModelScope is tied to the ViewModel's lifecycle: the job is
         // cancelled automatically if the ViewModel dies mid-load.
         viewModelScope.launch(Dispatchers.IO) {
-            _apps.value = repository.loadLaunchableApps()
+            _rawApps.value = repository.loadLaunchableApps()
+            _iconPacks.value = iconPackRepository.installedPacks()
         }
     }
 

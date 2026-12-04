@@ -8,6 +8,8 @@ import android.graphics.drawable.Drawable
 data class AppInfo(
     val label: String,
     val packageName: String,
+    /** Fully-qualified launch activity — icon packs key on "pkg/class". */
+    val activityName: String,
     val icon: Drawable,
 )
 
@@ -28,6 +30,10 @@ class AppRepository(private val context: Context) {
                 AppInfo(
                     label = resolveInfo.loadLabel(pm).toString(),
                     packageName = resolveInfo.activityInfo.packageName,
+                    activityName = ComponentNames.fullyQualified(
+                        resolveInfo.activityInfo.packageName,
+                        resolveInfo.activityInfo.name,
+                    ),
                     icon = resolveInfo.loadIcon(pm),
                 )
             }

@@ -40,4 +40,6 @@
     <string name="network_offline">Offline</string>
     <string name="battery_percent">%1$d%%</string>
     <string name="settings_status_strip">Status strip</string>
+    <string name="settings_icon_pack">Icon pack</string>
+    <string name="icon_pack_original">Original</string>
 </resources>
