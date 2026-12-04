@@ -2,12 +2,23 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-        Deliberately NO permissions today: no INTERNET, no background
-        services, nothing to track. Project permission policy (PROJECT.md §9):
-        benign normal permissions only when they power a visible feature;
-        special access only as opt-in; never location/phone-state/contacts.
-        (Everything currently planned requires zero permissions.)
+        No runtime permissions today: no INTERNET, no background services,
+        nothing to track. Project permission policy (PROJECT.md §9): benign
+        normal permissions only when they power a visible feature; special
+        access only as opt-in; never location/phone-state/contacts.
+
+        The <queries> block below is NOT a permission and triggers no prompt —
+        it is the visibility declaration Android 11+ requires before the
+        system will let us see any other apps at all. Without it a launcher's
+        app list is EMPTY (real-device report against v0.1.0, 2026-12-04).
+        We declare exactly one thing: apps offering a launcher entry point.
     -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="true"
