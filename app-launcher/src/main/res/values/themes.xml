@@ -1,0 +1,10 @@
+<resources>
+    <!--
+        Window shell only — this style is applied for the split second before
+        Compose draws its first frame. All real styling lives in LauncherTheme.
+        DeviceDefault adapts to each OEM; DayNight follows the system theme.
+    -->
+    <style name="Theme.Tauncher" parent="android:Theme.DeviceDefault.DayNight.NoActionBar">
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+    </style>
+</resources>

@@ -1,0 +1,32 @@
+<resources>
+    <!-- Shown under the icon in the app list and in system settings. -->
+    <string name="app_name">Tauncher</string>
+
+    <!--
+        String-hygiene rule (PROJECT.md §2 row 29): every user-facing string
+        lives here from day one, so the Bangla translation is a copy of this
+        file — not a refactor. No hardcoded literals in Compose code.
+    -->
+    <string name="all_apps">All apps</string>
+    <string name="search_apps">Search apps</string>
+    <string name="cant_open_app">Can’t open this app</string>
+
+    <!-- Settings sheet. Chip labels map enum → resource in SettingsSheet;
+         the enums' own `label` fields are developer-facing only. -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_calendar">Calendar</string>
+    <string name="settings_home_grid">Home grid</string>
+    <string name="settings_drawer_grid">Drawer grid</string>
+    <string name="settings_labels">App labels</string>
+    <string name="settings_girih">Girih overlay</string>
+    <string name="settings_wallpaper">Wallpaper</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="calendar_gregorian">Gregorian</string>
+    <string name="calendar_hijri">Hijri</string>
+    <string name="calendar_bangla">Bangla</string>
+    <string name="wallpaper_bundled">Bundled girih</string>
+    <string name="wallpaper_photo">Your photo</string>
+</resources>

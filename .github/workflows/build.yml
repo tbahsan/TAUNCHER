@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Caches Gradle distributions + dependencies; uses the committed wrapper.
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      # Golden tests (PROJECT.md §12 G6): the calendar engines must reproduce
+      # the verified vectors before anything is assembled. JVM-only, no device.
+      - name: Run golden tests
+        run: ./gradlew --no-daemon :theming-shared:test
+
+      - name: Build debug APKs
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-apks
+          path: |
+            app-launcher/build/outputs/apk/debug/*.apk
+            iconpack/build/outputs/apk/debug/*.apk

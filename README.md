@@ -1,2 +1,65 @@
-# TAUNCHER
-TAUNCHER
+# Tauncher
+
+By **Tasneem Bin Ahsan** · [github.com/tbahsan/TAUNCHER](https://github.com/tbahsan/TAUNCHER)
+**Promo page:** [tbahsan.github.io/TAUNCHER](https://tbahsan.github.io/TAUNCHER/) — built from `docs/`, served by GitHub Pages
+
+A beautiful, lightweight, fully open-source launcher for **Android 14+**, with its own icon pack.
+
+> **Status:** Phase 2 in progress. Working so far: swipable home pages with a
+> live clock, searchable drawer, a settings sheet (theme, calendar system,
+> grid density, labels, girih overlay, wallpaper), an offline calendar engine
+> (Gregorian / Hijri / Bangla) with golden tests, and a girih-style icon pack
+> sample. Nothing is daily-driver ready yet. See [PROJECT.md](PROJECT.md) for
+> the full plan.
+
+## Modules
+
+| Module | What it is |
+|---|---|
+| `app-launcher` | The launcher: home screen, app drawer, settings, theming engine |
+| `iconpack` | Standalone icon pack (works in our launcher *and* Nova/Lawnchair-style launchers) |
+| `theming-shared` | Design tokens (color, shape, typography) shared by both modules |
+
+## Principles
+
+- **Near-zero permissions.** No internet, no analytics, no ads, no background services.
+  Everything planned happens permission-free; the few optional extras are benign or
+  opt-in (tiered policy in PROJECT.md §9).
+- **Lightweight.** Compose + Material 3, R8 minification, vector-only assets.
+- **Monochrome Geometry by default.** System dark/light mode, subtle Islamic-inspired
+  eight-point-star/girih linework, and original-color app icons. No wallpaper-tinted chrome.
+- **Deeply customizable.** Dark/light override, geometry on/off, icon shapes, grid density,
+  labels, and fonts — user controls, persisted locally. See PROJECT.md §11 for the design spec.
+- **Open source.** GPL-3.0 (see [LICENSE](LICENSE)). Distributed via GitHub + F-Droid.
+
+## Tech
+
+Kotlin (AGP 9 built-in Kotlin support) · Jetpack Compose · Material 3 ·
+DataStore · minSdk 34 (Android 14) · compileSdk 37 · Gradle 9.9.3
+
+## Building
+
+1. Install [Android Studio](https://developer.android.com/studio) (latest stable).
+2. Open this folder (**File → Open**) and let it sync — the Gradle wrapper is committed.
+3. Run `./gradlew assembleDebug`, or press ▶ in Android Studio.
+
+Debug APKs land in `app-launcher/build/outputs/apk/debug/` and
+`iconpack/build/outputs/apk/debug/`.
+
+Run the calendar golden tests (JVM only, no device needed):
+
+```sh
+./gradlew :theming-shared:test
+```
+
+## Using a build
+
+1. Install the launcher APK (`adb install app-launcher-debug.apk`, or sideload).
+2. Press Home → choose **Tauncher** → *Always* (or once, to test).
+3. **Long-press empty home space** to open settings.
+4. The icon pack installs like any APK; pick it from a Nova/Lawnchair-style
+   launcher's icon-picker (or from Tauncher once the pack layer lands).
+
+## Roadmap
+
+Full plan, decisions log, and weekly roadmap: **[PROJECT.md](PROJECT.md)**.

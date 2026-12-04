@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Girih · Line — sample motif 7 of 8: 2×2 diamond lattice. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M38,24 L52,38 L38,52 L24,38 Z"
+        android:strokeColor="#E8E8E4"
+        android:strokeWidth="3"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M70,24 L84,38 L70,52 L56,38 Z"
+        android:strokeColor="#E8E8E4"
+        android:strokeWidth="3"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M38,56 L52,70 L38,84 L24,70 Z"
+        android:strokeColor="#E8E8E4"
+        android:strokeWidth="3"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M70,56 L84,70 L70,84 L56,70 Z"
+        android:strokeColor="#E8E8E4"
+        android:strokeWidth="3"
+        android:fillColor="#00000000" />
+</vector>

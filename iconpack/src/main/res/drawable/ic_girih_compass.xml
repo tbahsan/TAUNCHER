@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Girih · Line — sample motif 4 of 8: compass rose (circle, needle, ticks). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M20,54 a34,34 0 1 0 68,0 a34,34 0 1 0 -68,0"
+        android:strokeColor="#E8E8E4"
+        android:strokeWidth="3"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M54,32 L62,54 L54,76 L46,54 Z"
+        android:strokeColor="#E8E8E4"
+        android:strokeWidth="3"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M54,12 V20 M54,88 V96"
+        android:strokeColor="#E8E8E4"
+        android:strokeWidth="3"
+        android:fillColor="#00000000" />
+</vector>

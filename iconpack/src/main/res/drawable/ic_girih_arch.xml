@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Girih · Line — sample motif 5 of 8: pointed (mihrab-style) arch. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M34,90 V52 Q34,26 54,18 Q74,26 74,52 V90"
+        android:strokeColor="#E8E8E4"
+        android:strokeWidth="3"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M42,90 V54 Q42,34 54,28 Q66,34 66,54 V90"
+        android:strokeColor="#E8E8E4"
+        android:strokeWidth="3"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M26,90 H82"
+        android:strokeColor="#E8E8E4"
+        android:strokeWidth="3"
+        android:fillColor="#00000000" />
+</vector>

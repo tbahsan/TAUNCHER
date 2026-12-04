@@ -1,0 +1,23 @@
+// Codespaces / dev container config (PROJECT.md row 33).
+// Boot: JDK 17 — the same toolchain CI uses — then the setup script installs
+// the Android SDK. After that, ./gradlew works in the codespace terminal.
+//
+// Any JDK 17+ dev container image would do; this one matches .github/workflows.
+{
+    "name": "Tauncher",
+    "image": "mcr.microsoft.com/devcontainers/java:1-17-bookworm",
+    "remoteUser": "vscode",
+    "containerEnv": {
+        "ANDROID_HOME": "/home/vscode/android-sdk",
+        "ANDROID_SDK_ROOT": "/home/vscode/android-sdk"
+    },
+    "postCreateCommand": "bash .devcontainer/setup-android.sh",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                // Kotlin language support for editing; builds run via Gradle.
+                "fwcd.kotlin"
+            ]
+        }
+    }
+}

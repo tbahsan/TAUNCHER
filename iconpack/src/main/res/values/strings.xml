@@ -1,0 +1,4 @@
+<resources>
+    <!-- Shown in the icon-pack picker of theme-aware launchers. -->
+    <string name="iconpack_name">Tauncher Icons</string>
+</resources>

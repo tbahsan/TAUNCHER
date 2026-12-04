@@ -1,0 +1,36 @@
+plugins {
+    alias(libs.plugins.android.application)
+    // Built-in Kotlin (AGP 9) — no kotlin plugin needed.
+}
+
+android {
+    namespace = "io.github.tbahsan.tauncher.iconpack"
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = "io.github.tbahsan.tauncher.iconpack"
+        minSdk = 34
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0-dev"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // No Compose here — the pack is pure vector resources. That's what keeps
+    // the installed APK tiny (a few hundred KB for hundreds of icons).
+}

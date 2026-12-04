@@ -1,0 +1,23 @@
+# Gradle / build outputs
+.gradle/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Machine-specific SDK path (Android Studio creates this locally)
+local.properties
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Signing keys — NEVER commit these
+*.jks
+*.keystore
+keystore.properties

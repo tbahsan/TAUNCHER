@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        Deliberately NO permissions today: no INTERNET, no background
+        services, nothing to track. Project permission policy (PROJECT.md §9):
+        benign normal permissions only when they power a visible feature;
+        special access only as opt-in; never location/phone-state/contacts.
+        (Everything currently planned requires zero permissions.)
+    -->
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Tauncher">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:windowSoftInputMode="adjustResize">
+
+            <!--
+                THE heart of a launcher: HOME + DEFAULT makes this activity a
+                candidate whenever the user presses the home button or swipes home.
+                The system then asks the user to pick a default (first time only).
+
+                NOTE (decision 30, 2026-12-04): a CATEGORY_LAUNCHER filter used to
+                live here so the app showed in the regular app list during early
+                development. It is gone: a launcher does not need it, and while it
+                existed, the launcher's own app could (briefly) appear in its own
+                list — exactly the class of bug an icon pack must never ship with.
+            -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+
+        </activity>
+    </application>
+
+</manifest>

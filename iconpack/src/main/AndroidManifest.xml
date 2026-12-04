@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/iconpack_name"
+        android:supportsRtl="true">
+
+        <!--
+            This intent filter is what makes the app show up as an *icon pack*
+            in theme-aware launchers (Nova, Lawnchair, etc.). Launchers query
+            for "org.adw.launcher.THEMES" and find this package.
+        -->
+        <activity
+            android:name=".IconPackActivity"
+            android:exported="true"
+            android:label="@string/iconpack_name"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="org.adw.launcher.THEMES" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>

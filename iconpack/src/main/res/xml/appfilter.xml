@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    GENERATED FILE — do not hand-edit.
+    Source of truth: tools/app_map.json. Regenerate: python3 tools/make_appfilter.py
+
+    Maps third-party app components to this pack's drawables (Nova/ADW
+    "appfilter" format). Component names are community-documented and must
+    be validated empirically per host launcher before every release.
+-->
+
+<resources>
+    <item component="ComponentInfo{com.whatsapp/com.whatsapp.Main}" drawable="ic_girih_star" />
+    <item component="ComponentInfo{org.mozilla.firefox/org.mozilla.firefox.App}" drawable="ic_girih_compass" />
+</resources>

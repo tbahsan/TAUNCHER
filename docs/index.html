@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tauncher — the open-source Android launcher drawn with geometry</title>
+<meta name="description" content="Tauncher is a lightweight, fully open-source launcher for Android 14+. Zero permissions, an offline Gregorian/Hijri/Bangla calendar engine, girih geometry, and an icon-pack ecosystem. GPL-3.0, built for GitHub Releases and F-Droid.">
+<meta name="theme-color" content="#090909">
+<meta property="og:title" content="Tauncher — open-source Android launcher">
+<meta property="og:description" content="Zero permissions. Offline triple-calendar engine. Islamic-inspired girih geometry. GPL-3.0.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://tbahsan.github.io/TAUNCHER/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='24' fill='%23090909'/%3E%3Cg stroke='%23F5F5F2' stroke-width='6' fill='none'%3E%3Cpath d='M54 20 L88 54 L54 88 L20 54 Z'/%3E%3Cpath d='M30 30 H78 V78 H30 Z'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #090909;
+    --surface: #141414;
+    --ink: #f5f5f2;
+    --ink-soft: #d4d4cf;
+    --ink-faint: #8f8f8a;
+    --hairline: rgba(245, 245, 242, 0.09);
+    --hairline-soft: rgba(245, 245, 242, 0.06);
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Bengali", Helvetica, Arial, sans-serif;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  ::selection { background: var(--ink); color: var(--bg); }
+  a:focus-visible { outline: 1px solid var(--ink-soft); outline-offset: 3px; border-radius: 4px; }
+
+  /* --- atmosphere: vignette + girih lattice + film grain --- */
+  .vignette {
+    position: fixed; inset: 0; z-index: -3; pointer-events: none;
+    background: radial-gradient(1100px 720px at 72% -8%, #151514 0%, #0b0b0a 48%, #090909 100%);
+  }
+  .lattice { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; }
+  .grain { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 80; pointer-events: none; opacity: 0.05; }
+
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 28px; }
+  a { color: var(--ink); }
+
+  /* --- nav --- */
+  .nav {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(9, 9, 9, 0.72);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--hairline-soft);
+  }
+  .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .wordmark { display: flex; align-items: center; gap: 11px; text-decoration: none; }
+  .wordmark span { font-weight: 600; letter-spacing: 0.26em; font-size: 0.86rem; }
+  .nav-links { display: flex; gap: 26px; font-size: 0.84rem; }
+  .nav-links a { color: var(--ink-faint); text-decoration: none; letter-spacing: 0.02em; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--ink); }
+
+  /* --- hero --- */
+  .hero { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 40px; align-items: center; padding: 88px 0 72px; }
+  .eyebrow {
+    display: flex; align-items: center; gap: 10px;
+    text-transform: uppercase; letter-spacing: 0.26em; font-size: 0.68rem;
+    color: var(--ink-faint); margin-bottom: 26px;
+  }
+  h1 {
+    font-size: clamp(2.9rem, 6.4vw, 4.9rem);
+    line-height: 1.02; letter-spacing: -0.035em; font-weight: 640;
+    margin-bottom: 26px;
+  }
+  h1 em, h2 em {
+    font-family: var(--serif); font-style: italic; font-weight: 400;
+    letter-spacing: -0.015em;
+  }
+  .lede { color: var(--ink-soft); font-size: 1.08rem; max-width: 33rem; margin-bottom: 36px; }
+  .cta { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+  .btn {
+    display: inline-block; padding: 14px 30px; border-radius: 999px;
+    font-weight: 600; font-size: 0.88rem; letter-spacing: 0.04em; text-decoration: none;
+    transition: background 0.2s, border-color 0.2s, box-shadow 0.25s, transform 0.2s;
+  }
+  .btn-primary { background: var(--ink); color: var(--bg); }
+  .btn-primary:hover { background: #fff; box-shadow: 0 0 44px rgba(245, 245, 242, 0.18); transform: translateY(-1px); }
+  .btn-ghost { border: 1px solid rgba(245, 245, 242, 0.22); color: var(--ink); }
+  .btn-ghost:hover { border-color: rgba(245, 245, 242, 0.55); transform: translateY(-1px); }
+  .cta-note { font-size: 0.78rem; color: var(--ink-faint); letter-spacing: 0.02em; }
+
+  /* phone stage: glow + rosette medallion + floating phone */
+  .phone-stage { position: relative; display: flex; align-items: center; justify-content: center; min-height: 560px; }
+  .glow {
+    position: absolute; width: 460px; height: 460px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(245, 245, 242, 0.075) 0%, transparent 62%);
+    pointer-events: none;
+  }
+  .rosette { position: absolute; width: 540px; height: 540px; opacity: 0.5; animation: spin 240s linear infinite; pointer-events: none; }
+  .phone-float { position: relative; animation: float 7s ease-in-out infinite; }
+  .phone-float svg { width: 100%; max-width: 272px; height: auto; display: block; filter: drop-shadow(0 34px 70px rgba(0, 0, 0, 0.65)); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+
+  /* --- stats strip --- */
+  .stats {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline);
+    margin: 8px 0 0;
+  }
+  .stat { padding: 26px 10px 24px; text-align: center; }
+  .stat + .stat { border-left: 1px solid var(--hairline-soft); }
+  .stat-num { display: block; font-family: var(--serif); font-size: 2.1rem; font-weight: 400; line-height: 1.1; letter-spacing: -0.01em; }
+  .stat-label { display: block; margin-top: 6px; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.22em; color: var(--ink-faint); }
+
+  /* --- sections --- */
+  section { padding: 84px 0 0; scroll-margin-top: 90px; }
+  .sec-head { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+  .sec-num { font-family: var(--serif); font-style: italic; font-size: 0.95rem; color: var(--ink-faint); }
+  .sec-line { flex: 1; height: 1px; background: linear-gradient(90deg, var(--hairline), transparent); }
+  .sec-label { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.28em; color: var(--ink-faint); }
+  h2 { font-size: clamp(1.9rem, 3.6vw, 2.7rem); font-weight: 620; letter-spacing: -0.025em; line-height: 1.12; margin-bottom: 12px; }
+  .section-sub { color: var(--ink-soft); max-width: 42rem; margin-bottom: 34px; font-size: 0.98rem; }
+
+  /* --- calendar panel --- */
+  .panel {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    background: linear-gradient(180deg, rgba(245, 245, 242, 0.04) 0%, rgba(245, 245, 242, 0.012) 100%);
+    border: 1px solid var(--hairline); border-radius: 22px; overflow: hidden;
+  }
+  .cal-cell { padding: 32px 30px 28px; }
+  .cal-cell + .cal-cell { border-left: 1px solid var(--hairline-soft); }
+  .cal-cell h3 { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.24em; color: var(--ink-faint); margin-bottom: 14px; font-weight: 600; }
+  .cal-value { font-size: clamp(1.2rem, 2.1vw, 1.55rem); font-weight: 520; line-height: 1.4; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; margin-bottom: 10px; overflow-wrap: anywhere; }
+  .cal-note { font-size: 0.76rem; color: var(--ink-faint); }
+  .moon-row { display: flex; align-items: center; gap: 12px; margin-top: 22px; color: var(--ink-soft); font-size: 0.92rem; }
+  .moon-row svg { flex: none; }
+  .engine-note { margin-top: 10px; font-size: 0.78rem; color: var(--ink-faint); max-width: 46rem; }
+
+  /* --- feature cards --- */
+  .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .card {
+    position: relative;
+    background: linear-gradient(180deg, rgba(245, 245, 242, 0.03) 0%, rgba(245, 245, 242, 0.008) 100%);
+    border: 1px solid var(--hairline); border-radius: 20px; padding: 28px 26px;
+    transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+  }
+  .feature-card:hover { border-color: rgba(245, 245, 242, 0.22); transform: translateY(-3px); box-shadow: 0 20px 44px rgba(0, 0, 0, 0.4); }
+  .f-num { position: absolute; top: 24px; right: 26px; font-family: var(--serif); font-style: italic; font-size: 0.85rem; color: var(--ink-faint); }
+  .f-icon {
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 1px solid rgba(245, 245, 242, 0.16);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 20px;
+  }
+  .feature-card h3 { font-size: 1.02rem; font-weight: 620; margin-bottom: 8px; letter-spacing: -0.01em; }
+  .feature-card p { font-size: 0.87rem; color: var(--ink-soft); line-height: 1.6; }
+
+  /* --- trust --- */
+  .trust-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 56px; align-items: center; }
+  .zero-word { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: clamp(4.2rem, 9vw, 6.8rem); line-height: 0.95; letter-spacing: -0.02em; display: block; margin-bottom: 18px; }
+  .trust-sub { color: var(--ink-soft); font-size: 0.98rem; max-width: 22rem; }
+  .trust-list { list-style: none; }
+  .trust-list li {
+    display: flex; gap: 14px; align-items: baseline;
+    padding: 13px 2px; border-bottom: 1px solid var(--hairline-soft);
+    color: var(--ink-soft); font-size: 0.92rem;
+  }
+  .trust-list li::before { content: "✕"; color: var(--ink-faint); font-size: 0.72em; }
+  .trust-dist { margin-top: 30px; color: var(--ink-faint); font-size: 0.86rem; max-width: 46rem; }
+
+  /* --- install steps --- */
+  .steps { list-style: none; max-width: 47rem; }
+  .steps li { display: flex; gap: 22px; padding: 20px 2px; border-bottom: 1px solid var(--hairline-soft); }
+  .step-num { font-family: var(--serif); font-style: italic; color: var(--ink-faint); font-size: 1rem; min-width: 2.2ch; padding-top: 2px; }
+  .steps p { color: var(--ink-soft); font-size: 0.94rem; }
+  .steps strong { color: var(--ink); font-weight: 600; }
+  .steps a { color: var(--ink); }
+  .steps code { font-size: 0.85em; background: rgba(245, 245, 242, 0.07); padding: 2px 7px; border-radius: 6px; }
+
+  /* --- status --- */
+  .status-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 58rem; }
+  .status-cols h3 { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.24em; color: var(--ink-faint); margin-bottom: 14px; font-weight: 600; }
+  .status-cols ul { list-style: none; }
+  .status-cols li { font-size: 0.88rem; color: var(--ink-soft); padding: 4px 0; }
+  .status-cols li::before { content: "—"; color: var(--ink-faint); margin-right: 9px; }
+  .status-links { margin-top: 26px; font-size: 0.88rem; display: flex; gap: 22px; flex-wrap: wrap; }
+  .status-links a { color: var(--ink-faint); text-decoration: none; border-bottom: 1px solid var(--hairline); padding-bottom: 2px; transition: color 0.2s, border-color 0.2s; }
+  .status-links a:hover { color: var(--ink); border-color: var(--ink-soft); }
+  .badge { margin-top: 26px; }
+  .badge img { display: block; }
+
+  /* --- footer --- */
+  footer { border-top: 1px solid var(--hairline-soft); margin-top: 96px; padding: 40px 0 52px; }
+  .foot-grid { display: flex; justify-content: space-between; gap: 28px; flex-wrap: wrap; }
+  .foot-tag { font-family: var(--serif); font-style: italic; color: var(--ink-faint); font-size: 0.95rem; margin-top: 10px; }
+  .foot-links { display: flex; gap: 20px; font-size: 0.82rem; align-items: center; }
+  .foot-links a { color: var(--ink-faint); text-decoration: none; }
+  .foot-links a:hover { color: var(--ink); }
+  .foot-meta { font-size: 0.78rem; color: var(--ink-faint); text-align: right; line-height: 1.7; }
+
+  /* --- scroll reveals --- */
+  .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.7s ease var(--d, 0s), transform 0.7s ease var(--d, 0s); }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .rosette, .phone-float { animation: none; }
+    html { scroll-behavior: auto; }
+  }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; padding-top: 52px; }
+    .phone-stage { min-height: 480px; }
+    .rosette { width: 420px; height: 420px; }
+    .feature-grid { grid-template-columns: repeat(2, 1fr); }
+    .trust-grid { grid-template-columns: 1fr; gap: 36px; }
+    .status-cols { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat:nth-child(3) { border-left: none; }
+    .stat:nth-child(n+3) { border-top: 1px solid var(--hairline-soft); }
+    .foot-meta { text-align: left; }
+  }
+  @media (max-width: 620px) {
+    .feature-grid { grid-template-columns: 1fr; }
+    .panel { grid-template-columns: 1fr; }
+    .cal-cell + .cal-cell { border-left: none; border-top: 1px solid var(--hairline-soft); }
+    .nav-links { gap: 16px; font-size: 0.78rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="vignette" aria-hidden="true"></div>
+
+<!-- The page's own girih lattice — the same eight-point-star geometry the
+     launcher draws in code, at whisper opacity. -->
+<svg class="lattice" aria-hidden="true">
+  <defs>
+    <pattern id="girih" width="96" height="96" patternUnits="userSpaceOnUse">
+      <g stroke="#f5f5f2" stroke-opacity="0.04" fill="none" stroke-width="1">
+        <path d="M48 14 L82 48 L48 82 L14 48 Z"/>
+        <path d="M24 24 H72 V72 H24 Z"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#girih)"/>
+</svg>
+
+<!-- Film grain: the cheapest premium trick there is. -->
+<svg class="grain" aria-hidden="true">
+  <filter id="grain-f">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter>
+  <rect width="100%" height="100%" filter="url(#grain-f)"/>
+</svg>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="wordmark" href="./">
+      <svg width="20" height="20" viewBox="0 0 108 108" aria-hidden="true">
+        <g stroke="#f5f5f2" stroke-width="7" fill="none">
+          <path d="M54 20 L88 54 L54 88 L20 54 Z"/>
+          <path d="M30 30 H78 V78 H30 Z"/>
+        </g>
+      </svg>
+      <span>TAUNCHER</span>
+    </a>
+    <nav class="nav-links" aria-label="Main">
+      <a href="https://github.com/tbahsan/TAUNCHER">GitHub</a>
+      <a href="https://github.com/tbahsan/TAUNCHER/releases">Releases</a>
+      <a href="https://github.com/tbahsan/TAUNCHER/blob/main/PROJECT.md">Decisions</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ================= HERO ================= -->
+  <header class="hero">
+    <div class="reveal in">
+      <p class="eyebrow">
+        <svg width="9" height="9" viewBox="0 0 108 108" aria-hidden="true"><g stroke="#8f8f8a" stroke-width="10" fill="none"><path d="M54 20 L88 54 L54 88 L20 54 Z"/><path d="M30 30 H78 V78 H30 Z"/></g></svg>
+        Open source · Android 14+ · Zero permissions
+      </p>
+      <h1>A launcher drawn<br><em>with geometry.</em></h1>
+      <p class="lede">
+        Tauncher is a lightweight, fully open-source Android launcher.
+        Islamic-inspired girih geometry, an offline calendar engine that speaks
+        Gregorian, Hijri and Bangla — original-color app icons, achromatic chrome,
+        and not a single permission in its manifest.
+      </p>
+      <div class="cta">
+        <a class="btn btn-primary" href="https://github.com/tbahsan/TAUNCHER/releases">Get the APK</a>
+        <a class="btn btn-ghost" href="https://github.com/tbahsan/TAUNCHER">View source</a>
+      </div>
+      <p class="cta-note">GPL-3.0 · APKs built by GitHub Actions · F-Droid bound</p>
+    </div>
+
+    <!-- Phone stage: soft glow, rotating girih rosette, floating mockup.
+         The mockup is drawn from the project's own tokens — background #090909,
+         ink #F5F5F2, 13dp icon corners, and the eight real icon-pack motifs. -->
+    <div class="phone-stage" aria-hidden="false">
+      <div class="glow" aria-hidden="true"></div>
+      <svg class="rosette" viewBox="0 0 400 400" aria-hidden="true">
+        <g stroke="#f5f5f2" stroke-opacity="0.09" fill="none" stroke-width="1">
+          <circle cx="200" cy="200" r="190"/>
+          <circle cx="200" cy="200" r="150"/>
+          <circle cx="200" cy="200" r="95"/>
+          <circle cx="200" cy="200" r="55"/>
+          <path d="M200 10 L390 200 L200 390 L10 200 Z"/>
+          <path d="M65.7 65.7 H334.3 V334.3 H65.7 Z"/>
+          <path d="M200 105 L295 200 L200 295 L105 200 Z"/>
+          <path d="M132.8 132.8 H267.2 V267.2 H132.8 Z"/>
+          <path d="M292.4 238.3 L334 255.5 M238.3 292.4 L255.5 334 M161.7 292.4 L144.5 334 M107.6 238.3 L66 255.5 M107.6 161.7 L66 144.5 M161.7 107.6 L144.5 66 M238.3 107.6 L255.5 66 M292.4 161.7 L334 144.5"/>
+        </g>
+      </svg>
+      <div class="phone-float">
+        <svg viewBox="0 0 320 640" role="img" aria-label="Tauncher home screen mockup: a clock over a grid of girih icon tiles">
+          <defs>
+            <clipPath id="screen"><rect x="16" y="16" width="288" height="608" rx="34"/></clipPath>
+            <pattern id="phone-girih" width="64" height="64" patternUnits="userSpaceOnUse">
+              <g stroke="#f5f5f2" stroke-opacity="0.055" fill="none" stroke-width="1">
+                <path d="M32 8 L56 32 L32 56 L8 32 Z"/>
+                <path d="M16 16 H48 V48 H16 Z"/>
+              </g>
+            </pattern>
+            <g id="m-star" stroke="#d4d4cf" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M54,20 L88,54 L54,88 L20,54 Z"/><path d="M30,30 H78 V78 H30 Z"/>
+            </g>
+            <g id="m-octagon" stroke="#d4d4cf" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M42,18 H66 L90,42 V66 L66,90 H42 L18,66 V42 Z"/><path d="M54,34 L74,54 L54,74 L34,54 Z"/>
+            </g>
+            <g id="m-interlace" stroke="#d4d4cf" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22,22 H66 V66 H22 Z"/><path d="M42,42 H86 V86 H42 Z"/><path d="M54,47 L61,54 L54,61 L47,54 Z"/>
+            </g>
+            <g id="m-compass" stroke="#d4d4cf" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20,54 a34,34 0 1 0 68,0 a34,34 0 1 0 -68,0"/><path d="M54,32 L62,54 L54,76 L46,54 Z"/><path d="M54,12 V20 M54,88 V96"/>
+            </g>
+            <g id="m-arch" stroke="#d4d4cf" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M34,90 V52 Q34,26 54,18 Q74,26 74,52 V90"/><path d="M42,90 V54 Q42,34 54,28 Q66,34 66,54 V90"/><path d="M26,90 H82"/>
+            </g>
+            <g id="m-rosette" stroke="#d4d4cf" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M54,20 L83,37 L83,71 L54,88 L25,71 L25,37 Z"/><path d="M54,36 L70,64 L38,64 Z"/><path d="M54,72 L38,44 L70,44 Z"/>
+            </g>
+            <g id="m-lattice" stroke="#d4d4cf" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M38,24 L52,38 L38,52 L24,38 Z"/><path d="M70,24 L84,38 L70,52 L56,38 Z"/><path d="M38,56 L52,70 L38,84 L24,70 Z"/><path d="M70,56 L84,70 L70,84 L56,70 Z"/>
+            </g>
+            <g id="m-tile" stroke="#d4d4cf" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20,20 H88 V88 H20 Z"/><path d="M20,20 L88,88 M88,20 L20,88"/><path d="M54,44 L64,54 L54,64 L44,54 Z"/>
+            </g>
+          </defs>
+
+          <rect x="6" y="6" width="308" height="628" rx="42" fill="#101010" stroke="#2c2c2a" stroke-width="2"/>
+          <rect x="16" y="16" width="288" height="608" rx="34" fill="#090909"/>
+          <g clip-path="url(#screen)">
+            <rect x="16" y="16" width="288" height="608" fill="url(#phone-girih)"/>
+            <rect x="140" y="30" width="40" height="6" rx="3" fill="#1a1a1a"/>
+            <text x="160" y="132" text-anchor="middle" font-size="58" font-weight="300" fill="#f5f5f2" letter-spacing="2" font-family="system-ui, sans-serif">09:41</text>
+            <text id="phone-date" x="160" y="162" text-anchor="middle" font-size="13" fill="#d4d4cf" font-family="system-ui, sans-serif">Friday, 4 December</text>
+
+            <g>
+              <rect x="34" y="200" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+              <rect x="100" y="200" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+              <rect x="166" y="200" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+              <rect x="232" y="200" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+              <rect x="34" y="272" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+              <rect x="100" y="272" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+              <rect x="166" y="272" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+              <rect x="232" y="272" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+              <rect x="34" y="344" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+              <rect x="100" y="344" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+              <rect x="166" y="344" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+              <rect x="232" y="344" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+              <rect x="34" y="416" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+              <rect x="100" y="416" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+              <rect x="166" y="416" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+              <rect x="232" y="416" width="52" height="52" rx="14" fill="#151515" stroke="#262624"/>
+            </g>
+            <use href="#m-star" transform="translate(46,212) scale(0.2593)"/>
+            <use href="#m-octagon" transform="translate(112,212) scale(0.2593)"/>
+            <use href="#m-interlace" transform="translate(178,212) scale(0.2593)"/>
+            <use href="#m-compass" transform="translate(244,212) scale(0.2593)"/>
+            <use href="#m-arch" transform="translate(46,284) scale(0.2593)"/>
+            <use href="#m-rosette" transform="translate(112,284) scale(0.2593)"/>
+            <use href="#m-lattice" transform="translate(178,284) scale(0.2593)"/>
+            <use href="#m-tile" transform="translate(244,284) scale(0.2593)"/>
+
+            <circle cx="148" cy="556" r="3" fill="#f5f5f2" opacity="0.3"/>
+            <circle cx="160" cy="556" r="4" fill="#f5f5f2"/>
+            <circle cx="172" cy="556" r="3" fill="#f5f5f2" opacity="0.3"/>
+            <rect x="103" y="576" width="114" height="36" rx="18" fill="#1d1d1d" stroke="#333330"/>
+            <text x="160" y="599" text-anchor="middle" font-size="12.5" fill="#f5f5f2" font-family="system-ui, sans-serif">All apps</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= STATS ================= -->
+  <div class="stats reveal">
+    <div class="stat"><span class="stat-num">0</span><span class="stat-label">permissions</span></div>
+    <div class="stat"><span class="stat-num">3</span><span class="stat-label">calendar systems</span></div>
+    <div class="stat"><span class="stat-num">14</span><span class="stat-label">widget designs</span></div>
+    <div class="stat"><span class="stat-num">8</span><span class="stat-label">icon motifs</span></div>
+  </div>
+
+  <!-- ================= CALENDARS ================= -->
+  <section id="calendars">
+    <div class="sec-head reveal"><span class="sec-num">01</span><span class="sec-line"></span><span class="sec-label">Calendars</span></div>
+    <h2 class="reveal">One day, <em>three calendars.</em></h2>
+    <p class="section-sub reveal">
+      The launcher's calendar engine runs fully offline — no network call, no permission,
+      no account. This page runs the <em>same algorithm</em> in your browser, right now:
+    </p>
+    <div class="panel reveal">
+      <div class="cal-cell">
+        <h3>Gregorian</h3>
+        <p class="cal-value" id="cal-gregorian">—</p>
+        <p class="cal-note">the civil day</p>
+      </div>
+      <div class="cal-cell">
+        <h3>Hijri</h3>
+        <p class="cal-value" id="cal-hijri">—</p>
+        <p class="cal-note">tabular Islamic calendar</p>
+      </div>
+      <div class="cal-cell">
+        <h3>Bangla</h3>
+        <p class="cal-value" id="cal-bangla" lang="bn">—</p>
+        <p class="cal-note">Bangla Academy solar calendar</p>
+      </div>
+    </div>
+    <div class="moon-row reveal">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <defs>
+          <mask id="crescent-mask">
+            <rect width="18" height="18" fill="white"/>
+            <circle cx="12.5" cy="9" r="7" fill="black"/>
+          </mask>
+        </defs>
+        <circle cx="9" cy="9" r="7" fill="#d4d4cf" mask="url(#crescent-mask)"/>
+      </svg>
+      <span id="moon-line">—</span>
+    </div>
+    <p class="engine-note reveal">
+      The lunar readout is a mean-synodic approximation — the same one the engine ships with,
+      honestly labelled. The Hijri calendar is tabular; observational calendars can differ by a day.
+    </p>
+    <noscript>
+      <p class="engine-note">This browser demo needs JavaScript — the launcher itself computes all of
+      this natively, with no scripts involved.</p>
+    </noscript>
+  </section>
+
+  <!-- ================= FEATURES ================= -->
+  <section id="features">
+    <div class="sec-head reveal"><span class="sec-num">02</span><span class="sec-line"></span><span class="sec-label">Craft</span></div>
+    <h2 class="reveal">Six ideas hold it <em>together.</em></h2>
+    <p class="section-sub reveal">Everything below is decided, documented, and — where it matters — tested.</p>
+    <div class="feature-grid">
+      <div class="card feature-card reveal" style="--d:0s">
+        <span class="f-num">01</span>
+        <div class="f-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d4d4cf" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3 L19.5 6 V11.2 C19.5 15.9 16.3 19.4 12 21 C7.7 19.4 4.5 15.9 4.5 11.2 V6 Z"/>
+          </svg>
+        </div>
+        <h3>Zero permissions</h3>
+        <p>No internet, no storage, no location — ever. The manifest asks for nothing, and the permission policy is written down and enforced in review.</p>
+      </div>
+      <div class="card feature-card reveal" style="--d:0.06s">
+        <span class="f-num">02</span>
+        <div class="f-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d4d4cf" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4" y="5.5" width="16" height="14" rx="2.5"/><path d="M4 10 H20 M8.5 3.5 V7 M15.5 3.5 V7"/><path d="M12 13 L14 15 L12 17 L10 15 Z"/>
+          </svg>
+        </div>
+        <h3>Offline calendar engine</h3>
+        <p>Gregorian, Hijri and Bangla — computed on-device from arithmetic and a verified anchor table, with golden tests freezing every published vector.</p>
+      </div>
+      <div class="card feature-card reveal" style="--d:0.12s">
+        <span class="f-num">03</span>
+        <div class="f-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d4d4cf" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 4 L20 12 L12 20 L4 12 Z"/><path d="M7 7 H17 V17 H7 Z"/>
+          </svg>
+        </div>
+        <h3>Girih geometry</h3>
+        <p>Islamic-inspired eight-point-star linework, drawn in code as a wallpaper layer and a whisper-quiet overlay. Geometry, not ornament — and it's your call whether to see it at all.</p>
+      </div>
+      <div class="card feature-card reveal" style="--d:0s">
+        <span class="f-num">04</span>
+        <div class="f-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d4d4cf" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 4 H10 V10 H4 Z M14 4 H20 V10 H14 Z M4 14 H10 V20 H4 Z"/><path d="M17 14 L20 17 L17 20 L14 17 Z"/>
+          </svg>
+        </div>
+        <h3>Icon packs</h3>
+        <p>App icons keep their original colors by default. Opt-in packs may redraw artwork — stroke-only girih motifs first — with a permanent Original fallback.</p>
+      </div>
+      <div class="card feature-card reveal" style="--d:0.06s">
+        <span class="f-num">05</span>
+        <div class="f-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d4d4cf" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 9.5 H20.5 M8 9.5 V19 M12 13 H17 M12 16 H15.5"/>
+          </svg>
+        </div>
+        <h3>Widget ecosystem</h3>
+        <p>Transparent-by-default home widgets, a fourteen-card shelf, widget skins, stacks, and per-widget backgrounds — designed, mockued up, and next in line for code.</p>
+      </div>
+      <div class="card feature-card reveal" style="--d:0.12s">
+        <span class="f-num">06</span>
+        <div class="f-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#d4d4cf" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7 H20 M4 12 H20 M4 17 H20"/><circle cx="9" cy="7" r="2" fill="#090909"/><circle cx="15" cy="12" r="2" fill="#090909"/><circle cx="7" cy="17" r="2" fill="#090909"/>
+          </svg>
+        </div>
+        <h3>Deep customization</h3>
+        <p>Grid density, icon shapes, labels, fonts, theme mode, calendar system, wallpaper layers, hidden apps with PIN — chrome stays achromatic, following the system, because taste is yours.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TRUST ================= -->
+  <section id="trust">
+    <div class="sec-head reveal"><span class="sec-num">03</span><span class="sec-line"></span><span class="sec-label">Trust</span></div>
+    <div class="trust-grid">
+      <div class="reveal">
+        <span class="zero-word">zero.</span>
+        <p class="trust-sub">permissions in the manifest. The policy is the product — written down in PROJECT.md §9 and enforced in every review.</p>
+      </div>
+      <ul class="trust-list reveal" style="--d:0.08s">
+        <li>Internet access</li>
+        <li>Analytics or tracking</li>
+        <li>Ads, of any kind</li>
+        <li>Location</li>
+        <li>Contacts or SMS</li>
+        <li>Storage permission</li>
+        <li>Background services</li>
+      </ul>
+    </div>
+    <p class="trust-dist reveal">
+      Backup is manual, through the system file picker — your settings and wallpaper travel
+      as one small JSON file you own. Distribution is GitHub Releases and F-Droid only:
+      every APK is built from source, in the open, by CI.
+    </p>
+  </section>
+
+  <!-- ================= INSTALL ================= -->
+  <section id="install">
+    <div class="sec-head reveal"><span class="sec-num">04</span><span class="sec-line"></span><span class="sec-label">Install</span></div>
+    <h2 class="reveal">Four steps to <em>geometry.</em></h2>
+    <ol class="steps">
+      <li class="reveal"><span class="step-num">01</span><p>Grab the latest debug APK from the <a href="https://github.com/tbahsan/TAUNCHER/actions">Actions run</a> (Artifacts → <code>debug-apks</code>) — or from <a href="https://github.com/tbahsan/TAUNCHER/releases">Releases</a> once version tags exist.</p></li>
+      <li class="reveal" style="--d:0.05s"><span class="step-num">02</span><p>Transfer it to your phone and install — allow your file manager or <code>adb</code> to install unknown apps.</p></li>
+      <li class="reveal" style="--d:0.1s"><span class="step-num">03</span><p>Press Home → choose <strong>Tauncher</strong> → <em>Always</em>.</p></li>
+      <li class="reveal" style="--d:0.15s"><span class="step-num">04</span><p><strong>Long-press empty home space</strong> to open settings.</p></li>
+    </ol>
+  </section>
+
+  <!-- ================= STATUS ================= -->
+  <section id="status">
+    <div class="sec-head reveal"><span class="sec-num">05</span><span class="sec-line"></span><span class="sec-label">Status</span></div>
+    <h2 class="reveal">Phase 2 — <em>early, but real.</em></h2>
+    <p class="section-sub reveal">
+      A solo, full-time project in the open. The decision log records every choice,
+      and the honesty notes record every limitation.
+    </p>
+    <div class="status-cols">
+      <div class="card reveal">
+        <h3>Working</h3>
+        <ul>
+          <li>Swipable home pages + searchable drawer</li>
+          <li>Settings: theme, calendars, grids, wallpaper</li>
+          <li>Offline calendar engine, golden-tested</li>
+          <li>Girih wallpaper layers + photo wallpaper</li>
+          <li>Icon-pack motifs + appfilter tooling</li>
+        </ul>
+      </div>
+      <div class="card reveal" style="--d:0.08s">
+        <h3>Next</h3>
+        <ul>
+          <li>Drag &amp; drop, home shortcuts</li>
+          <li>Icon-pack resolution in the launcher</li>
+          <li>Widget engine (shelf → code)</li>
+          <li>Bangla translation, values-bn</li>
+          <li>Umm al-Qura year table for exact Hijri</li>
+        </ul>
+      </div>
+    </div>
+    <div class="status-links reveal">
+      <a href="https://github.com/tbahsan/TAUNCHER/blob/main/PROJECT.md">Decision log (PROJECT.md)</a>
+      <a href="https://github.com/tbahsan/TAUNCHER/blob/main/design/preview.html">Interactive design mockup</a>
+      <a href="https://github.com/tbahsan/TAUNCHER/blob/main/README.md">README</a>
+    </div>
+    <p class="badge reveal">
+      <a href="https://github.com/tbahsan/TAUNCHER/actions/workflows/build.yml">
+        <img src="https://github.com/tbahsan/TAUNCHER/actions/workflows/build.yml/badge.svg" alt="Build status">
+      </a>
+    </p>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap foot-grid">
+    <div>
+      <a class="wordmark" href="./">
+        <svg width="18" height="18" viewBox="0 0 108 108" aria-hidden="true">
+          <g stroke="#8f8f8a" stroke-width="7" fill="none">
+            <path d="M54 20 L88 54 L54 88 L20 54 Z"/>
+            <path d="M30 30 H78 V78 H30 Z"/>
+          </g>
+        </svg>
+        <span style="color: var(--ink-faint);">TAUNCHER</span>
+      </a>
+      <p class="foot-tag">geometry, not ornament.</p>
+    </div>
+    <div class="foot-links">
+      <a href="https://github.com/tbahsan/TAUNCHER">GitHub</a>
+      <a href="https://github.com/tbahsan/TAUNCHER/releases">Releases</a>
+      <a href="https://github.com/tbahsan/TAUNCHER/blob/main/PROJECT.md">Decisions</a>
+      <a href="https://github.com/tbahsan/TAUNCHER/blob/main/design/preview.html">Mockup</a>
+    </div>
+    <div class="foot-meta">
+      GPL-3.0 · © 2026 Tasneem Bin Ahsan<br>
+      No trackers on this page either.
+    </div>
+  </div>
+</footer>
+
+<script>
+// Tauncher calendar engine — JS port of CalendarEngine.kt.
+// Same algorithms, same verified vectors (PROJECT.md rows 30-31):
+//   Friday 4 December 2026
+//     → Hijri   "24 Jumada II 1448 AH"   (Umm al-Qura vector)
+//     → Bangla  "শুক্রবার, ১৯ অগ্রহায়ণ ১৪৩৩" (Bangla Academy vector)
+//     → Moon    Waning Crescent ~25%, new moon Dec 8 (UTC)
+// Used by the promo page (docs/index.html) and by test.js.
+
+"use strict";
+
+// Gregorian date -> Julian Day Number (integer, noon-based).
+function toJDN(y, m, d) {
+  var a = Math.floor((14 - m) / 12);
+  var yy = y + 4800 - a;
+  var mm = m + 12 * a - 3;
+  return d + Math.floor((153 * mm + 2) / 5) + 365 * yy +
+    Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+}
+
+// --- Hijri: tabular (arithmetic) Islamic calendar ---
+var HIJRI_EPOCH_JDN = 1948439; // calibrated: reproduces the Umm al-Qura vector
+var HIJRI_CYCLE_DAYS = 10631;
+var HIJRI_LEAPS = new Set([2, 5, 7, 10, 13, 15, 18, 20, 23, 26, 29]);
+var HIJRI_MONTHS = ["Muharram", "Safar", "Rabi I", "Rabi II",
+  "Jumada I", "Jumada II", "Rajab", "Shaban",
+  "Ramadan", "Shawwal", "Dhu al-Qadah", "Dhu al-Hijjah"];
+
+function hijriText(y, m, d) {
+  var days = toJDN(y, m, d) - HIJRI_EPOCH_JDN;
+  var cycles = Math.floor(days / HIJRI_CYCLE_DAYS);
+  var rem = days - cycles * HIJRI_CYCLE_DAYS;
+  var year = cycles * 30 + 1;
+  var pos = 0;
+  while (pos < 30) {
+    var yearLen = 354 + (HIJRI_LEAPS.has(pos + 1) ? 1 : 0);
+    if (rem < yearLen) break;
+    rem -= yearLen;
+    pos += 1;
+    year += 1;
+  }
+  var leap = HIJRI_LEAPS.has(pos + 1);
+  var month = 1;
+  var dom = rem + 1;
+  while (month <= 12) {
+    var monthLen = (month % 2 === 1) ? 30 : 29;
+    if (month === 12 && leap) monthLen = 30;
+    if (dom <= monthLen) break;
+    dom -= monthLen;
+    month += 1;
+  }
+  return dom + " " + HIJRI_MONTHS[month - 1] + " " + year + " AH";
+}
+
+// --- Bangla solar calendar (Bangla Academy style) ---
+var DAY_MS = 86400000;
+var BANGLA_ANCHOR_MS = Date.UTC(2026, 3, 16); // Boishakh 1, 1433 = 2026-04-16
+var BANGLA_LENS = [31, 31, 31, 31, 30, 30, 30, 30, 30, 30, 30, 31];
+var BANGLA_MONTHS = ["বৈশাখ", "জ্যৈষ্ঠ", "আষাঢ়", "শ্রাবণ", "ভাদ্র", "আশ্বিন",
+  "কার্তিক", "অগ্রহায়ণ", "পৌষ", "মাঘ", "ফাল্গুন", "চৈত্র"];
+var BANGLA_DAYS = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
+var BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+
+function toBanglaDigits(n) {
+  return String(n).replace(/\d/g, function (c) { return BN_DIGITS[+c]; });
+}
+
+function banglaText(y, m, d) {
+  var ms = Date.UTC(y, m - 1, d);
+  var year = 1433;
+  var start = BANGLA_ANCHOR_MS;
+  while (ms < start) { year -= 1; start -= 365 * DAY_MS; }
+  for (;;) {
+    var monthStart = start;
+    for (var mi = 0; mi < 12; mi++) {
+      var monthEnd = monthStart + BANGLA_LENS[mi] * DAY_MS;
+      if (ms >= monthStart && ms < monthEnd) {
+        var dayIn = Math.round((ms - monthStart) / DAY_MS) + 1;
+        var dow = new Date(ms).getUTCDay();
+        return BANGLA_DAYS[dow] + ", " + toBanglaDigits(dayIn) + " " +
+          BANGLA_MONTHS[mi] + " " + toBanglaDigits(year);
+      }
+      monthStart = monthEnd;
+    }
+    year += 1;
+    start += 365 * DAY_MS;
+  }
+}
+
+// --- Gregorian ---
+var WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+var MONTHS = ["January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December"];
+
+function gregorianText(y, m, d) {
+  var dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return WEEKDAYS[dow] + ", " + d + " " + MONTHS[m - 1];
+}
+
+// --- Moon phase: mean synodic approximation ---
+var SYNODIC = 29.530588853;
+var NEW_MOON_EPOCH_JD = 2451550.26; // 2000-01-06 18:14 UTC
+var MOON_NAMES = ["New Moon", "Waxing Crescent", "First Quarter", "Waxing Gibbous",
+  "Full Moon", "Waning Gibbous", "Last Quarter", "Waning Crescent"];
+
+function moonPhase(y, m, d) {
+  var jdn = toJDN(y, m, d);
+  var age = ((jdn - NEW_MOON_EPOCH_JD) % SYNODIC + SYNODIC) % SYNODIC;
+  var illumination = (1 - Math.cos(2 * Math.PI * age / SYNODIC)) / 2;
+  var idx = Math.round(age / (SYNODIC / 8)) % 8;
+  var toNewMoon = Math.floor(SYNODIC - age);
+  var nm = new Date(Date.UTC(y, m - 1, d + toNewMoon));
+  return {
+    name: MOON_NAMES[idx],
+    illumination: illumination,
+    nextNewMoon: MONTHS[nm.getUTCMonth()] + " " + nm.getUTCDate(),
+  };
+}
+
+(function () {
+  var now = new Date();
+  var y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+  function set(id, text) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = text;
+  }
+  set("cal-gregorian", gregorianText(y, m, d));
+  set("cal-hijri", hijriText(y, m, d));
+  set("cal-bangla", banglaText(y, m, d));
+  var moon = moonPhase(y, m, d);
+  set("moon-line",
+    moon.name + " · " + Math.round(moon.illumination * 100) +
+    "% illuminated · new moon " + moon.nextNewMoon);
+  set("phone-date", gregorianText(y, m, d));
+})();
+
+// Scroll reveals — skipped entirely under prefers-reduced-motion.
+(function () {
+  var els = document.querySelectorAll(".reveal");
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    els.forEach(function (el) { el.classList.add("in"); });
+    return;
+  }
+  if (!("IntersectionObserver" in window)) {
+    els.forEach(function (el) { el.classList.add("in"); });
+    return;
+  }
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("in");
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+  els.forEach(function (el) { io.observe(el); });
+})();
+</script>
+</body>
+</html>
