@@ -2,12 +2,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-        Tier-1 permission (PROJECT.md §9): ACCESS_NETWORK_STATE is a benign
-        normal permission — no runtime prompt, no special access — powering
-        the network-type half of the status strip. Everything else (battery,
-        dock, hidden apps, SAF backup, torch, QS tile) is Tier 0 (zero permissions).
+        Permission tiers (PROJECT.md §9 & §2 row 22):
+        - ACCESS_NETWORK_STATE: Tier 1 benign normal permission (status strip).
+        - SET_WALLPAPER / EXPAND_STATUS_BAR: Tier 1 normal permissions (optional lock wallpaper sync & swipe-down notification shade).
+        - INTERNET: normal permission used ONLY when user places the opt-in Open-Meteo Weather widget.
+        - READ_CALENDAR / ACCESS_COARSE_LOCATION: opt-in runtime permissions requested ONLY when user adds Agenda widget or enables GPS Prayer region.
     -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <queries>
         <intent>

@@ -1,0 +1,6 @@
+- Built-in universal icon languages (Monochrome, Girih, Sketch, Line + Color variants) working across all installed apps, while keeping the standalone iconpack APK optional
+- Bespoke Monochrome Geometry Control Center Quick Hub + Floating Live Customize Studio + dedicated Advanced Settings
+- Home Edit Mode (long-press empty space or pinch-in) with sparse N×M grid slots, drag-to-move, drag-onto-icon 2×2 folders, and interactive dock folders
+- Grid-placed resizable widgets (Analog Clock, Triple Calendar layouts, Moon & Sun, Battery ETA, Live Qibla, Weather, Calendar Agenda, Search, Quick Note, live Media controls, zero-permission Photos) + true Sketch ink skin
+- Finger-tracking frosted App Drawer with tactile A–Z scrubber bubble, suggested/recent row, category filters, inline quick-math & unit conversions, Enter-to-launch, and drag-to-home
+- Anchored floating context popover with shortcut icons, notification previews, badge styles (Count/Dot/Pill), per-app label & icon editor, opt-in All-Apps pill, dock-icon swipe-up, all 5 per-surface motion effects, and 30-second Onboarding

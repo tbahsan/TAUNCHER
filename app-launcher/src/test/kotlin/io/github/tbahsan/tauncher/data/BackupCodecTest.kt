@@ -63,6 +63,8 @@ class BackupCodecTest {
                 doubleTapAction = DoubleTapAction.LOCK_SCREEN,
                 clockTimeFormat = ClockTimeFormat.H12,
                 motionScale = 1.5f,
+                showAllAppsButton = true,
+                frostedGlass = false,
             ),
             layout = HomeLayout(
                 custom = true,
@@ -75,6 +77,12 @@ class BackupCodecTest {
                 folders = listOf(
                     HomeFolder(id = "f-1", name = "Social", packages = listOf("com.whatsapp", "org.telegram")),
                 ),
+                placements = listOf(
+                    GridPlacement("app_1", PlacementKind.APP, "org.mozilla.firefox", page = 0, col = 1, row = 3),
+                ),
+                pageCount = 3,
+                customLabels = mapOf("org.mozilla.firefox" to "Browser"),
+                quickNote = "Test note",
             ),
         )
 

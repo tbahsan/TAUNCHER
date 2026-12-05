@@ -4,8 +4,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 /**
- * Monochrome Geometry v4 — visual tokens mirrored from design/preview.html.
- * These values style Tauncher's own chrome only, never third-party app icons.
+ * Monochrome Geometry v5 — visual tokens mirrored from design/preview.html
+ * and refined for frosted glass, hairline borders, and Sketch ink contrast.
+ * These values style Tauncher's own chrome only, never third-party app icons
+ * unless an opt-in icon style is active.
  */
 object DesignTokens {
     val DarkBackground = Color(0xFF090909)
@@ -25,16 +27,19 @@ object DesignTokens {
     /** Geometry is intentionally quieter than text and interactive controls. */
     const val GeometryOpacity = 0.06f
 
+    /** Frosted glass surface opacity over live blurred home content. */
+    const val FrostedSurfaceAlpha = 0.78f
+    const val StudioSurfaceAlpha = 0.86f
+    const val HairlineAlpha = 0.24f
+
     val WidgetCorner = 24.dp
     val SmallWidgetCorner = 18.dp
     val DockCorner = 26.dp
     val IconCorner = 13.dp
+    val PopoverCorner = 20.dp
 
     /**
-     * Tile background for the drawer icon placeholder (see AppDrawerSheet's
-     * AppIcon). Achromatic and quiet — icon artwork is the icon pack layer's
-     * job (PROJECT.md decision 2026-12-04: icons keep original colors, and
-     * opt-in packs may redraw artwork).
+     * Tile background for icon plates and placeholders.
      */
     val tileBackground = DarkSurfaceVariant
 }

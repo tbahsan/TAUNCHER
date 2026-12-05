@@ -18,6 +18,10 @@
             android:label="@string/iconpack_name"
             android:theme="@android:style/Theme.DeviceDefault.DayNight">
             <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
                 <action android:name="org.adw.launcher.THEMES" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>

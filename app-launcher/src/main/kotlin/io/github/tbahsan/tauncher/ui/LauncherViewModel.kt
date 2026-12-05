@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
@@ -16,17 +17,24 @@ import io.github.tbahsan.tauncher.data.AppInfo
 import io.github.tbahsan.tauncher.data.AppRepository
 import io.github.tbahsan.tauncher.data.BackupCodec
 import io.github.tbahsan.tauncher.data.BatteryState
+import io.github.tbahsan.tauncher.data.GridPlacement
 import io.github.tbahsan.tauncher.data.HomeLayout
 import io.github.tbahsan.tauncher.data.HomeLayoutRepository
 import io.github.tbahsan.tauncher.data.HomeOrderLogic
 import io.github.tbahsan.tauncher.data.IconPackRepository
 import io.github.tbahsan.tauncher.data.InstalledIconPack
 import io.github.tbahsan.tauncher.data.NetworkKind
+import io.github.tbahsan.tauncher.data.PackDrawableOption
+import io.github.tbahsan.tauncher.data.PlacementKind
 import io.github.tbahsan.tauncher.data.SettingsRepository
 import io.github.tbahsan.tauncher.data.SystemStatusRepository
 import io.github.tbahsan.tauncher.data.TauncherBackup
 import io.github.tbahsan.tauncher.service.NotificationBadgeStore
+import io.github.tbahsan.tauncher.service.NotificationPreview
 import io.github.tbahsan.tauncher.theming.LauncherSettings
+import io.github.tbahsan.tauncher.theming.ThemeMode
+import io.github.tbahsan.tauncher.theming.WidgetBgOverride
+import io.github.tbahsan.tauncher.theming.WidgetSkin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,16 +42,16 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Holds what the home screen, dock, and drawer show. Survives configuration
- * changes and listens for package installs/removals so the launcher stays
- * current without restarts.
+ * Central state holder for Tauncher v0.4.0:
+ * sparse grid placements, dock items/folders, universal built-in + external icon
+ * rendering, custom labels/icons, local launch telemetry (Most Used sort),
+ * live notification counts + previews, and atomic DataStore persistence.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
@@ -56,6 +64,10 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     private val _rawApps = MutableStateFlow<List<AppInfo>>(emptyList())
     private val _iconPacks = MutableStateFlow<List<InstalledIconPack>>(emptyList())
+    private val _systemDarkTheme = MutableStateFlow(
+        (application.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES,
+    )
 
     val iconPacks: StateFlow<List<InstalledIconPack>> = _iconPacks.asStateFlow()
 
@@ -65,24 +77,119 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val layout: StateFlow<HomeLayout> = homeLayoutRepository.layout
         .stateIn(viewModelScope, SharingStarted.Eagerly, HomeLayout.AUTO)
 
-    val apps: StateFlow<List<AppInfo>> = settingsRepository.settings
-        .flatMapLatest { s ->
-            _rawApps.map { raw -> iconPackRepository.applyTo(raw, s.iconPackPackage) }
+    val apps: StateFlow<List<AppInfo>> = combine(
+        _rawApps,
+        settings,
+        layout,
+        _systemDarkTheme,
+    ) { raw, s, lay, sysDark ->
+        val dark = when (s.themeMode) {
+            ThemeMode.DARK -> true
+            ThemeMode.LIGHT -> false
+            ThemeMode.SYSTEM -> sysDark
         }
+        iconPackRepository.applyAll(
+            apps = raw,
+            packPackage = s.iconPackPackage,
+            iconStyle = s.iconStyle,
+            darkTheme = dark,
+            customLabels = lay.customLabels,
+            customIcons = lay.customIcons,
+        )
+    }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val homeApps: StateFlow<List<AppInfo>> = combine(apps, layout) { all, lay ->
-        HomeOrderLogic.resolve(all, lay) { it.packageName }
+    /**
+     * Resolved sparse grid placements. When the user hasn't customized yet (`!layout.custom`
+     * and `placements.isEmpty()`), synthesizes a clean curated Page 0 instead of dumping
+     * every installed app onto Home.
+     */
+    val effectivePlacements: StateFlow<List<GridPlacement>> = combine(
+        apps,
+        layout,
+        settings,
+    ) { all, lay, s ->
+        when {
+            lay.placements.isNotEmpty() -> lay.placements
+            lay.custom && lay.order.isNotEmpty() -> {
+                // Migrate legacy linear order cleanly onto sparse grid pages.
+                val visible = HomeOrderLogic.resolve(all, lay) { it.packageName }
+                val cols = s.gridColumns
+                val rows = s.gridRows
+                val perPage = cols * rows
+                visible.mapIndexed { index, app ->
+                    val page = index / perPage
+                    val rem = index % perPage
+                    GridPlacement(
+                        id = "app_${app.packageName}",
+                        kind = PlacementKind.APP,
+                        key = app.packageName,
+                        page = page,
+                        col = rem % cols,
+                        row = rem / cols,
+                    )
+                }
+            }
+            else -> {
+                val visiblePkgs = all.filter { it.packageName !in lay.hidden }.map { it.packageName }
+                HomeOrderLogic.seedCuratedHome(visiblePkgs, s.gridColumns, s.gridRows)
+            }
+        }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val dockApps: StateFlow<List<AppInfo>> = combine(apps, layout, settings) { all, lay, s ->
-        HomeOrderLogic.resolveDock(all, lay, s.dockSize) { it.packageName }
+    /** Legacy flat home app list (for quick lookup of packages currently placed on Home). */
+    val homeApps: StateFlow<List<AppInfo>> = combine(apps, effectivePlacements, layout) { all, placed, lay ->
+        val homePkgs = placed.filter { it.kind == PlacementKind.APP }.map { it.key }.toSet()
+        val folderPkgs = lay.folders.flatMap { it.packages }.toSet()
+        all.filter { it.packageName in homePkgs || it.packageName in folderPkgs }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Dock slots can hold app packages or `folder:<id>` references. */
+    val dockSlotKeys: StateFlow<List<String>> = combine(apps, layout, settings) { all, lay, s ->
+        val limit = s.dockSize.coerceIn(3, 5)
+        if (lay.dock.isEmpty()) {
+            all.filter { it.packageName !in lay.hidden }.take(limit).map { it.packageName }
+        } else {
+            val validApps = all.filter { it.packageName !in lay.hidden }.map { it.packageName }.toSet()
+            val validFolders = lay.folders.map { it.id }.toSet()
+            lay.dock.filter { key ->
+                if (io.github.tbahsan.tauncher.data.DockSlotCodec.isFolder(key)) {
+                    io.github.tbahsan.tauncher.data.DockSlotCodec.folderId(key) in validFolders
+                } else {
+                    key in validApps
+                }
+            }.take(limit)
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val dockApps: StateFlow<List<AppInfo>> = combine(apps, dockSlotKeys) { all, keys ->
+        val byPkg = all.associateBy { it.packageName }
+        keys.mapNotNull { byPkg[it] }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val visibleDrawerApps: StateFlow<List<AppInfo>> = combine(apps, layout, settings) { all, lay, s ->
         val visible = all.filter { it.packageName !in lay.hidden }
-        HomeOrderLogic.sortDrawer(visible, s.drawerSort, { it.label }, { it.firstInstallTime })
+        HomeOrderLogic.sortDrawer(
+            apps = visible,
+            sort = s.drawerSort,
+            labelOf = { it.label },
+            installTimeOf = { it.firstInstallTime },
+            keyOf = { it.packageName },
+            launchCounts = lay.launchCounts,
+        )
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val recentOrSuggestedApps: StateFlow<List<AppInfo>> = combine(apps, layout) { all, lay ->
+        val visible = all.filter { it.packageName !in lay.hidden }
+        if (lay.launchCounts.isEmpty()) {
+            visible.sortedByDescending { it.firstInstallTime }.take(5)
+        } else {
+            visible.sortedWith(
+                compareByDescending<AppInfo> { lay.launchCounts[it.packageName] ?: 0 }
+                    .thenByDescending { it.firstInstallTime },
+            ).take(5)
+        }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val hiddenDrawerApps: StateFlow<List<AppInfo>> = combine(apps, layout) { all, lay ->
@@ -90,12 +197,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val homeCustom: StateFlow<Boolean> = layout
-        .map { it.custom || it.dock.isNotEmpty() }
+        .map { it.custom || it.dock.isNotEmpty() || it.placements.isNotEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     val battery: StateFlow<BatteryState> = statusRepository.battery
     val network: StateFlow<NetworkKind> = statusRepository.network
     val notificationCounts: StateFlow<Map<String, Int>> = NotificationBadgeStore.counts
+    val notificationPreviews: StateFlow<Map<String, NotificationPreview>> = NotificationBadgeStore.previews
 
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -108,22 +216,21 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)
-            addAction(Intent.ACTION_PACKAGE_REPLACED)
             addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addAction(Intent.ACTION_PACKAGE_REPLACED)
             addDataScheme("package")
         }
-        ContextCompat.registerReceiver(
-            application,
-            packageReceiver,
-            filter,
-            ContextCompat.RECEIVER_EXPORTED,
-        )
+        ContextCompat.registerReceiver(application, packageReceiver, filter, ContextCompat.RECEIVER_EXPORTED)
     }
 
     override fun onCleared() {
+        runCatching { getApplication<Application>().unregisterReceiver(packageReceiver) }
+        statusRepository.dispose()
         super.onCleared()
-        runCatching { getApplication<Application>().unregisterReceiver(packageReceiver) }.getOrNull()
-        statusRepository.close()
+    }
+
+    fun setSystemDarkTheme(dark: Boolean) {
+        if (_systemDarkTheme.value != dark) _systemDarkTheme.value = dark
     }
 
     fun reloadAppsAndPacks() {
@@ -133,6 +240,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             _iconPacks.value = iconPackRepository.installedPacks()
         }
     }
+
+    fun loadPackDrawables(packPackage: String): List<PackDrawableOption> =
+        iconPackRepository.listPackDrawables(packPackage)
 
     fun saveSettings(updated: LauncherSettings) {
         viewModelScope.launch { settingsRepository.save(updated) }
@@ -146,16 +256,132 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { settingsRepository.setCustomFontPath(path) }
     }
 
+    // --- Sparse Grid & Widget Actions ---
+
+    fun setPlacements(placements: List<GridPlacement>, pageCount: Int? = null) {
+        viewModelScope.launch { homeLayoutRepository.setPlacements(placements, pageCount) }
+    }
+
+    fun setPageCount(count: Int) {
+        viewModelScope.launch { homeLayoutRepository.setPageCount(count) }
+    }
+
+    fun addBuiltInWidget(kindName: String, spanCols: Int, spanRows: Int, preferredPage: Int = 0) {
+        val s = settings.value
+        viewModelScope.launch {
+            if (!layout.value.custom && layout.value.placements.isEmpty()) {
+                homeLayoutRepository.setPlacements(effectivePlacements.value)
+            }
+            homeLayoutRepository.addPlacement(
+                kind = PlacementKind.BUILT_IN_WIDGET,
+                key = kindName,
+                spanCols = spanCols,
+                spanRows = spanRows,
+                gridCols = s.gridColumns,
+                gridRows = s.gridRows,
+                preferredPage = preferredPage,
+            )
+        }
+    }
+
+    fun movePlacement(id: String, targetPage: Int, targetCol: Int, targetRow: Int) {
+        val s = settings.value
+        val base = effectivePlacements.value
+        val next = HomeOrderLogic.movePlacement(base, id, targetPage, targetCol, targetRow, s.gridColumns, s.gridRows)
+        viewModelScope.launch { homeLayoutRepository.setPlacements(next) }
+    }
+
+    fun resizePlacement(id: String, spanCols: Int, spanRows: Int) {
+        val s = settings.value
+        val base = effectivePlacements.value
+        val next = HomeOrderLogic.resizePlacement(base, id, spanCols, spanRows, s.gridColumns, s.gridRows)
+        viewModelScope.launch { homeLayoutRepository.setPlacements(next) }
+    }
+
+    fun removePlacement(id: String) {
+        viewModelScope.launch {
+            if (!layout.value.custom && layout.value.placements.isEmpty()) {
+                val filtered = effectivePlacements.value.filterNot { it.id == id }
+                homeLayoutRepository.setPlacements(filtered)
+            } else {
+                homeLayoutRepository.removePlacement(id)
+            }
+        }
+    }
+
+    fun addAppAtSlot(pkg: String, page: Int, col: Int, row: Int) {
+        val s = settings.value
+        viewModelScope.launch {
+            if (!layout.value.custom && layout.value.placements.isEmpty()) {
+                homeLayoutRepository.setPlacements(effectivePlacements.value)
+            }
+            homeLayoutRepository.addPlacement(
+                kind = PlacementKind.APP,
+                key = pkg,
+                spanCols = 1,
+                spanRows = 1,
+                gridCols = s.gridColumns,
+                gridRows = s.gridRows,
+                preferredPage = page,
+                preferredCol = col,
+                preferredRow = row,
+            )
+        }
+    }
+
+    fun mergeGridAppsIntoFolder(sourceId: String, targetId: String, defaultFolderName: String) {
+        viewModelScope.launch {
+            if (!layout.value.custom && layout.value.placements.isEmpty()) {
+                homeLayoutRepository.setPlacements(effectivePlacements.value)
+            }
+            homeLayoutRepository.mergeGridAppsIntoFolder(sourceId, targetId, defaultFolderName)
+        }
+    }
+
+    fun addAppToFolderPlacement(pkg: String, folderPlacementId: String) {
+        viewModelScope.launch {
+            if (!layout.value.custom && layout.value.placements.isEmpty()) {
+                homeLayoutRepository.setPlacements(effectivePlacements.value)
+            }
+            homeLayoutRepository.addAppToFolderPlacement(pkg, folderPlacementId)
+        }
+    }
+
+    fun createFolderFromDock(sourcePkg: String, targetSlotKey: String, defaultFolderName: String) {
+        viewModelScope.launch {
+            homeLayoutRepository.createFolderFromDockApps(sourcePkg, targetSlotKey, dockSlotKeys.value, defaultFolderName)
+        }
+    }
+
+    fun moveDockSlot(slotKey: String, toIndex: Int) {
+        val next = HomeOrderLogic.moveDockSlot(dockSlotKeys.value, slotKey, toIndex)
+        viewModelScope.launch { homeLayoutRepository.setDock(next) }
+    }
+
     fun toggleStackWidget(kindName: String) {
         viewModelScope.launch { homeLayoutRepository.toggleStackWidget(kindName) }
+    }
+
+    fun setWidgetBgOverride(idOrKind: String, override: WidgetBgOverride) {
+        viewModelScope.launch { homeLayoutRepository.setWidgetBgOverride(idOrKind, override) }
     }
 
     fun cycleWidgetBgOverride(kindName: String) {
         viewModelScope.launch { homeLayoutRepository.cycleWidgetBgOverride(kindName) }
     }
 
+    fun setWidgetSkinOverride(id: String, skin: WidgetSkin?) {
+        viewModelScope.launch { homeLayoutRepository.setWidgetSkinOverride(id, skin) }
+    }
+
     fun addHostWidgetId(widgetId: Int) {
-        viewModelScope.launch { homeLayoutRepository.addHostWidgetId(widgetId) }
+        val s = settings.value
+        viewModelScope.launch {
+            if (!layout.value.custom && layout.value.placements.isEmpty()) {
+                homeLayoutRepository.setPlacements(effectivePlacements.value)
+            }
+            homeLayoutRepository.addHostWidgetId(widgetId, s.gridColumns, s.gridRows)
+        }
     }
 
     fun removeHostWidgetId(widgetId: Int) {
@@ -163,7 +389,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun createFolder(name: String, firstPkg: String) {
-        viewModelScope.launch { homeLayoutRepository.createFolder(name, firstPkg) }
+        val s = settings.value
+        viewModelScope.launch {
+            if (!layout.value.custom && layout.value.placements.isEmpty()) {
+                homeLayoutRepository.setPlacements(effectivePlacements.value)
+            }
+            homeLayoutRepository.createFolder(name, firstPkg, addToGrid = true, s.gridColumns, s.gridRows)
+        }
     }
 
     fun addToFolder(folderId: String, pkg: String) {
@@ -178,19 +410,26 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { homeLayoutRepository.renameFolder(folderId, newName) }
     }
 
-    fun commitHomeOrder(order: List<String>) {
-        viewModelScope.launch { homeLayoutRepository.commitOrder(order) }
+    fun reorderFolderApps(folderId: String, fromIndex: Int, toIndex: Int) {
+        viewModelScope.launch { homeLayoutRepository.reorderFolderApps(folderId, fromIndex, toIndex) }
     }
 
     fun removeFromHome(pkg: String) {
         viewModelScope.launch {
+            if (!layout.value.custom && layout.value.placements.isEmpty()) {
+                homeLayoutRepository.setPlacements(effectivePlacements.value)
+            }
             homeLayoutRepository.removeFromHome(pkg, homeApps.value.map { it.packageName })
         }
     }
 
     fun addToHome(pkg: String) {
+        val s = settings.value
         viewModelScope.launch {
-            homeLayoutRepository.addToHome(pkg, homeApps.value.map { it.packageName })
+            if (!layout.value.custom && layout.value.placements.isEmpty()) {
+                homeLayoutRepository.setPlacements(effectivePlacements.value)
+            }
+            homeLayoutRepository.addToHome(pkg, homeApps.value.map { it.packageName }, s.gridColumns, s.gridRows)
         }
     }
 
@@ -198,16 +437,32 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             homeLayoutRepository.pinToDock(
                 pkg = pkg,
-                currentDock = dockApps.value.map { it.packageName },
+                currentDock = dockSlotKeys.value,
                 maxSlots = settings.value.dockSize,
             )
         }
     }
 
-    fun unpinFromDock(pkg: String) {
+    fun unpinFromDock(key: String) {
         viewModelScope.launch {
-            homeLayoutRepository.unpinFromDock(pkg, dockApps.value.map { it.packageName })
+            homeLayoutRepository.unpinFromDock(key, dockSlotKeys.value)
         }
+    }
+
+    fun setCustomLabel(pkg: String, label: String?) {
+        viewModelScope.launch { homeLayoutRepository.setCustomLabel(pkg, label) }
+    }
+
+    fun setCustomIcon(pkg: String, iconSpec: String?) {
+        viewModelScope.launch { homeLayoutRepository.setCustomIcon(pkg, iconSpec) }
+    }
+
+    fun setQuickNote(note: String) {
+        viewModelScope.launch { homeLayoutRepository.setQuickNote(note) }
+    }
+
+    fun setPhotoWidgetUri(placementId: String, uri: String?) {
+        viewModelScope.launch { homeLayoutRepository.setPhotoWidgetUri(placementId, uri) }
     }
 
     fun hideApp(pkg: String) {
@@ -226,15 +481,28 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         HomeOrderLogic.verifyPin(pin, layout.value.hiddenPinHash)
 
     fun resetHomeLayout() {
-        viewModelScope.launch { homeLayoutRepository.resetToAuto() }
+        val s = settings.value
+        val curated = apps.value.filter { it.packageName !in layout.value.hidden }.map { it.packageName }
+        viewModelScope.launch {
+            homeLayoutRepository.resetToCurated(curated, s.gridColumns, s.gridRows)
+        }
     }
 
-    /** Export current settings + layout as a `taunch/1` JSON string. */
+    fun completeOnboarding(seedPackages: List<String>) {
+        val s = settings.value
+        viewModelScope.launch {
+            if (seedPackages.isNotEmpty()) {
+                val curated = HomeOrderLogic.seedCuratedHome(seedPackages, s.gridColumns, s.gridRows)
+                homeLayoutRepository.setPlacements(curated, pageCount = 2)
+            }
+            settingsRepository.save(s.copy(onboardingCompleted = true))
+        }
+    }
+
     fun exportBackupJson(): String = BackupCodec.encode(
         TauncherBackup(settings = settings.value, layout = layout.value),
     )
 
-    /** Restore a decoded `taunch/1` backup atomically. */
     fun restoreBackup(backup: TauncherBackup) {
         viewModelScope.launch {
             settingsRepository.save(backup.settings)
@@ -249,12 +517,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             return
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { context.startActivity(intent) }.onFailure {
+        runCatching {
+            context.startActivity(intent)
+            viewModelScope.launch { homeLayoutRepository.recordAppLaunch(packageName) }
+        }.onFailure {
             Toast.makeText(context, context.getString(R.string.cant_open_app), Toast.LENGTH_SHORT).show()
         }
     }
 
-    /** Open Android's system App Info page (zero permissions). */
     fun openAppInfo(context: Context, packageName: String) {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.fromParts("package", packageName, null)
@@ -263,7 +533,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         runCatching { context.startActivity(intent) }.getOrNull()
     }
 
-    /** Hand off uninstall to Android's system confirmation dialog (zero permissions). */
     fun requestUninstall(context: Context, packageName: String) {
         val intent = Intent(Intent.ACTION_DELETE).apply {
             data = Uri.fromParts("package", packageName, null)

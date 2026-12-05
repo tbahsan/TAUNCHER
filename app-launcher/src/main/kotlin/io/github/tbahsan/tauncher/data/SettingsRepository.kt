@@ -8,26 +8,34 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.tbahsan.tauncher.theming.AnalogClockStyle
+import io.github.tbahsan.tauncher.theming.BadgeStyle
+import io.github.tbahsan.tauncher.theming.BuiltInIconStyle
 import io.github.tbahsan.tauncher.theming.CalendarSystem
 import io.github.tbahsan.tauncher.theming.ClockStyle
 import io.github.tbahsan.tauncher.theming.ClockTimeFormat
 import io.github.tbahsan.tauncher.theming.DoubleTapAction
+import io.github.tbahsan.tauncher.theming.DrawerMotionEffect
 import io.github.tbahsan.tauncher.theming.DrawerSort
+import io.github.tbahsan.tauncher.theming.FolderMotionEffect
 import io.github.tbahsan.tauncher.theming.FontChoice
 import io.github.tbahsan.tauncher.theming.GirihPattern
 import io.github.tbahsan.tauncher.theming.GirihWeight
 import io.github.tbahsan.tauncher.theming.IconShape
 import io.github.tbahsan.tauncher.theming.IconSize
 import io.github.tbahsan.tauncher.theming.LauncherSettings
+import io.github.tbahsan.tauncher.theming.PageMotionEffect
 import io.github.tbahsan.tauncher.theming.PrayerMethod
+import io.github.tbahsan.tauncher.theming.SearchPlacement
+import io.github.tbahsan.tauncher.theming.SwipeDownAction
+import io.github.tbahsan.tauncher.theming.TapMotionEffect
 import io.github.tbahsan.tauncher.theming.ThemeMode
+import io.github.tbahsan.tauncher.theming.TripleCalendarLayout
 import io.github.tbahsan.tauncher.theming.WallpaperSource
 import io.github.tbahsan.tauncher.theming.WidgetBackground
 import io.github.tbahsan.tauncher.theming.WidgetSkin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-// One DataStore instance per process, backed by a preferences file.
 private val Context.settingsDataStore by preferencesDataStore(name = "launcher_settings")
 
 /** Persists user customization locally. No network, account or analytics. */
@@ -35,80 +43,68 @@ class SettingsRepository(private val context: Context) {
 
     val settings: Flow<LauncherSettings> = context.settingsDataStore.data.map { prefs ->
         LauncherSettings(
-            themeMode = prefs[Keys.THEME_MODE]
-                ?.let { s -> ThemeMode.entries.firstOrNull { it.name == s } }
-                ?: ThemeMode.SYSTEM,
+            themeMode = enumPref(prefs[Keys.THEME_MODE], ThemeMode.entries, ThemeMode.SYSTEM),
             geometryEnabled = prefs[Keys.GEOMETRY_ENABLED] ?: true,
-            girihPattern = prefs[Keys.GIRIH_PATTERN]
-                ?.let { s -> GirihPattern.entries.firstOrNull { it.name == s } }
-                ?: GirihPattern.LATTICE,
-            girihWeight = prefs[Keys.GIRIH_WEIGHT]
-                ?.let { s -> GirihWeight.entries.firstOrNull { it.name == s } }
-                ?: GirihWeight.SUBTLE,
+            girihPattern = enumPref(prefs[Keys.GIRIH_PATTERN], GirihPattern.entries, GirihPattern.LATTICE),
+            girihWeight = enumPref(prefs[Keys.GIRIH_WEIGHT], GirihWeight.entries, GirihWeight.SUBTLE),
             gridColumns = (prefs[Keys.GRID_COLUMNS] ?: 4).coerceIn(3, 6),
+            gridRows = (prefs[Keys.GRID_ROWS] ?: 5).coerceIn(4, 6),
             drawerGridColumns = (prefs[Keys.DRAWER_GRID_COLUMNS] ?: 5).coerceIn(4, 7),
             dockSize = (prefs[Keys.DOCK_SIZE] ?: 4).coerceIn(3, 5),
+            showDock = prefs[Keys.SHOW_DOCK] ?: true,
+            dockSearchBar = prefs[Keys.DOCK_SEARCH_BAR] ?: false,
+            showAllAppsButton = prefs[Keys.SHOW_ALL_APPS_BUTTON] ?: false,
             showLabels = prefs[Keys.SHOW_LABELS] ?: true,
-            iconShape = prefs[Keys.ICON_SHAPE]
-                ?.let { s -> IconShape.entries.firstOrNull { it.name == s } }
-                ?: IconShape.Adaptive,
-            iconSize = prefs[Keys.ICON_SIZE]
-                ?.let { s -> IconSize.entries.firstOrNull { it.name == s } }
-                ?: IconSize.MEDIUM,
-            clockStyle = prefs[Keys.CLOCK_STYLE]
-                ?.let { s -> ClockStyle.entries.firstOrNull { it.name == s } }
-                ?: ClockStyle.HERO,
-            analogClockStyle = prefs[Keys.ANALOG_CLOCK_STYLE]
-                ?.let { s -> AnalogClockStyle.entries.firstOrNull { it.name == s } }
-                ?: AnalogClockStyle.INDEX,
-            fontChoice = prefs[Keys.FONT_CHOICE]
-                ?.let { s -> FontChoice.entries.firstOrNull { it.name == s } }
-                ?: FontChoice.SANS,
+            iconShape = enumPref(prefs[Keys.ICON_SHAPE], IconShape.entries, IconShape.Adaptive),
+            iconSize = enumPref(prefs[Keys.ICON_SIZE], IconSize.entries, IconSize.MEDIUM),
+            iconStyle = enumPref(prefs[Keys.ICON_STYLE], BuiltInIconStyle.entries, BuiltInIconStyle.ORIGINAL),
+            iconPackPackage = prefs[Keys.ICON_PACK_PACKAGE],
+            clockStyle = enumPref(prefs[Keys.CLOCK_STYLE], ClockStyle.entries, ClockStyle.HERO),
+            analogClockStyle = enumPref(prefs[Keys.ANALOG_CLOCK_STYLE], AnalogClockStyle.entries, AnalogClockStyle.INDEX),
+            fontChoice = enumPref(prefs[Keys.FONT_CHOICE], FontChoice.entries, FontChoice.SANS),
             customFontPath = prefs[Keys.CUSTOM_FONT_PATH],
             showStatusStrip = prefs[Keys.SHOW_STATUS_STRIP] ?: true,
+            showStatusClock = prefs[Keys.SHOW_STATUS_CLOCK] ?: false,
+            showStatusNetworkSpeed = prefs[Keys.SHOW_STATUS_NETWORK_SPEED] ?: false,
             showWidgets = prefs[Keys.SHOW_WIDGETS] ?: true,
-            widgetSkin = prefs[Keys.WIDGET_SKIN]
-                ?.let { s -> WidgetSkin.entries.firstOrNull { it.name == s } }
-                ?: WidgetSkin.CRISP,
-            widgetBackground = prefs[Keys.WIDGET_BACKGROUND]
-                ?.let { s -> WidgetBackground.entries.firstOrNull { it.name == s } }
-                ?: WidgetBackground.TRANSPARENT,
-            calendarSystem = prefs[Keys.CALENDAR_SYSTEM]
-                ?.let { s -> CalendarSystem.entries.firstOrNull { it.name == s } }
-                ?: CalendarSystem.GREGORIAN,
+            widgetSkin = enumPref(prefs[Keys.WIDGET_SKIN], WidgetSkin.entries, WidgetSkin.CRISP),
+            widgetBackground = enumPref(prefs[Keys.WIDGET_BACKGROUND], WidgetBackground.entries, WidgetBackground.TRANSPARENT),
+            tripleCalendarLayout = enumPref(prefs[Keys.TRIPLE_CALENDAR_LAYOUT], TripleCalendarLayout.entries, TripleCalendarLayout.ROWS),
+            calendarSystem = enumPref(prefs[Keys.CALENDAR_SYSTEM], CalendarSystem.entries, CalendarSystem.GREGORIAN),
             tripleCalendarStrip = prefs[Keys.TRIPLE_CALENDAR_STRIP] ?: false,
             prayerTimesEnabled = prefs[Keys.PRAYER_TIMES_ENABLED] ?: false,
             prayerCityId = prefs[Keys.PRAYER_CITY_ID] ?: "dhaka",
-            prayerMethod = prefs[Keys.PRAYER_METHOD]
-                ?.let { s -> PrayerMethod.entries.firstOrNull { it.name == s } }
-                ?: PrayerMethod.KARACHI,
+            prayerMethod = enumPref(prefs[Keys.PRAYER_METHOD], PrayerMethod.entries, PrayerMethod.KARACHI),
             hanafiAsr = prefs[Keys.HANAFI_ASR] ?: false,
-            wallpaperSource = prefs[Keys.WALLPAPER_SOURCE]
-                ?.let { s -> WallpaperSource.entries.firstOrNull { it.name == s } }
-                ?: WallpaperSource.BUNDLED_GIRIH,
+            useGpsForPrayer = prefs[Keys.USE_GPS_FOR_PRAYER] ?: false,
+            wallpaperSource = enumPref(prefs[Keys.WALLPAPER_SOURCE], WallpaperSource.entries, WallpaperSource.BUNDLED_GIRIH),
             wallpaperUri = prefs[Keys.WALLPAPER_URI],
-            iconPackPackage = prefs[Keys.ICON_PACK_PACKAGE],
-            drawerSort = prefs[Keys.DRAWER_SORT]
-                ?.let { s -> DrawerSort.entries.firstOrNull { it.name == s } }
-                ?: DrawerSort.ALPHABETICAL,
+            autoWallpaperScrim = prefs[Keys.AUTO_WALLPAPER_SCRIM] ?: true,
+            syncLockWallpaper = prefs[Keys.SYNC_LOCK_WALLPAPER] ?: false,
+            frostedGlass = prefs[Keys.FROSTED_GLASS] ?: true,
+            drawerSort = enumPref(prefs[Keys.DRAWER_SORT], DrawerSort.entries, DrawerSort.ALPHABETICAL),
             showDrawerIndexRail = prefs[Keys.SHOW_DRAWER_INDEX_RAIL] ?: true,
             drawerAutoFocusSearch = prefs[Keys.DRAWER_AUTO_FOCUS_SEARCH] ?: false,
+            drawerSearchPlacement = enumPref(prefs[Keys.DRAWER_SEARCH_PLACEMENT], SearchPlacement.entries, SearchPlacement.TOP),
+            drawerSmartFeatures = prefs[Keys.DRAWER_SMART_FEATURES] ?: true,
             notificationBadgesEnabled = prefs[Keys.NOTIFICATION_BADGES_ENABLED] ?: false,
-            doubleTapAction = prefs[Keys.DOUBLE_TAP_ACTION]
-                ?.let { s -> DoubleTapAction.entries.firstOrNull { it.name == s } }
-                ?: DoubleTapAction.NONE,
-            clockTimeFormat = prefs[Keys.CLOCK_TIME_FORMAT]
-                ?.let { s -> ClockTimeFormat.entries.firstOrNull { it.name == s } }
-                ?: ClockTimeFormat.SYSTEM,
+            badgeStyle = enumPref(prefs[Keys.BADGE_STYLE], BadgeStyle.entries, BadgeStyle.COUNT),
+            showNotificationPreview = prefs[Keys.SHOW_NOTIFICATION_PREVIEW] ?: true,
+            swipeDownAction = enumPref(prefs[Keys.SWIPE_DOWN_ACTION], SwipeDownAction.entries, SwipeDownAction.CONTROL_CENTER),
+            doubleTapAction = enumPref(prefs[Keys.DOUBLE_TAP_ACTION], DoubleTapAction.entries, DoubleTapAction.NONE),
+            clockTimeFormat = enumPref(prefs[Keys.CLOCK_TIME_FORMAT], ClockTimeFormat.entries, ClockTimeFormat.SYSTEM),
             motionScale = (prefs[Keys.MOTION_SCALE] ?: 1.0f)
                 .let { if (it <= 0f) 0f else it.coerceIn(0.5f, 2.0f) },
+            drawerEffect = enumPref(prefs[Keys.DRAWER_EFFECT], DrawerMotionEffect.entries, DrawerMotionEffect.SLIDE),
+            pageEffect = enumPref(prefs[Keys.PAGE_EFFECT], PageMotionEffect.entries, PageMotionEffect.SPRING),
+            folderEffect = enumPref(prefs[Keys.FOLDER_EFFECT], FolderMotionEffect.entries, FolderMotionEffect.SCALE),
+            controlCenterEffect = enumPref(prefs[Keys.CC_EFFECT], DrawerMotionEffect.entries, DrawerMotionEffect.SLIDE),
+            iconTapEffect = enumPref(prefs[Keys.ICON_TAP_EFFECT], TapMotionEffect.entries, TapMotionEffect.BOUNCE),
+            hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
+            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
         )
     }
 
-    /**
-     * Write the whole settings object in one transaction — one edit block =
-     * one atomic update, no torn reads.
-     */
     suspend fun save(settings: LauncherSettings) {
         context.settingsDataStore.edit { prefs ->
             prefs[Keys.THEME_MODE] = settings.themeMode.name
@@ -116,50 +112,65 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.GIRIH_PATTERN] = settings.girihPattern.name
             prefs[Keys.GIRIH_WEIGHT] = settings.girihWeight.name
             prefs[Keys.GRID_COLUMNS] = settings.gridColumns.coerceIn(3, 6)
+            prefs[Keys.GRID_ROWS] = settings.gridRows.coerceIn(4, 6)
             prefs[Keys.DRAWER_GRID_COLUMNS] = settings.drawerGridColumns.coerceIn(4, 7)
             prefs[Keys.DOCK_SIZE] = settings.dockSize.coerceIn(3, 5)
+            prefs[Keys.SHOW_DOCK] = settings.showDock
+            prefs[Keys.DOCK_SEARCH_BAR] = settings.dockSearchBar
+            prefs[Keys.SHOW_ALL_APPS_BUTTON] = settings.showAllAppsButton
             prefs[Keys.SHOW_LABELS] = settings.showLabels
             prefs[Keys.ICON_SHAPE] = settings.iconShape.name
             prefs[Keys.ICON_SIZE] = settings.iconSize.name
+            prefs[Keys.ICON_STYLE] = settings.iconStyle.name
+            val pack = settings.iconPackPackage
+            if (pack == null) prefs.remove(Keys.ICON_PACK_PACKAGE) else prefs[Keys.ICON_PACK_PACKAGE] = pack
             prefs[Keys.CLOCK_STYLE] = settings.clockStyle.name
             prefs[Keys.ANALOG_CLOCK_STYLE] = settings.analogClockStyle.name
             prefs[Keys.FONT_CHOICE] = settings.fontChoice.name
             val fontPath = settings.customFontPath
             if (fontPath == null) prefs.remove(Keys.CUSTOM_FONT_PATH) else prefs[Keys.CUSTOM_FONT_PATH] = fontPath
             prefs[Keys.SHOW_STATUS_STRIP] = settings.showStatusStrip
+            prefs[Keys.SHOW_STATUS_CLOCK] = settings.showStatusClock
+            prefs[Keys.SHOW_STATUS_NETWORK_SPEED] = settings.showStatusNetworkSpeed
             prefs[Keys.SHOW_WIDGETS] = settings.showWidgets
             prefs[Keys.WIDGET_SKIN] = settings.widgetSkin.name
             prefs[Keys.WIDGET_BACKGROUND] = settings.widgetBackground.name
+            prefs[Keys.TRIPLE_CALENDAR_LAYOUT] = settings.tripleCalendarLayout.name
             prefs[Keys.CALENDAR_SYSTEM] = settings.calendarSystem.name
             prefs[Keys.TRIPLE_CALENDAR_STRIP] = settings.tripleCalendarStrip
             prefs[Keys.PRAYER_TIMES_ENABLED] = settings.prayerTimesEnabled
             prefs[Keys.PRAYER_CITY_ID] = settings.prayerCityId
             prefs[Keys.PRAYER_METHOD] = settings.prayerMethod.name
             prefs[Keys.HANAFI_ASR] = settings.hanafiAsr
+            prefs[Keys.USE_GPS_FOR_PRAYER] = settings.useGpsForPrayer
             prefs[Keys.WALLPAPER_SOURCE] = settings.wallpaperSource.name
+            val uri = settings.wallpaperUri
+            if (uri == null) prefs.remove(Keys.WALLPAPER_URI) else prefs[Keys.WALLPAPER_URI] = uri
+            prefs[Keys.AUTO_WALLPAPER_SCRIM] = settings.autoWallpaperScrim
+            prefs[Keys.SYNC_LOCK_WALLPAPER] = settings.syncLockWallpaper
+            prefs[Keys.FROSTED_GLASS] = settings.frostedGlass
             prefs[Keys.DRAWER_SORT] = settings.drawerSort.name
             prefs[Keys.SHOW_DRAWER_INDEX_RAIL] = settings.showDrawerIndexRail
             prefs[Keys.DRAWER_AUTO_FOCUS_SEARCH] = settings.drawerAutoFocusSearch
+            prefs[Keys.DRAWER_SEARCH_PLACEMENT] = settings.drawerSearchPlacement.name
+            prefs[Keys.DRAWER_SMART_FEATURES] = settings.drawerSmartFeatures
             prefs[Keys.NOTIFICATION_BADGES_ENABLED] = settings.notificationBadgesEnabled
+            prefs[Keys.BADGE_STYLE] = settings.badgeStyle.name
+            prefs[Keys.SHOW_NOTIFICATION_PREVIEW] = settings.showNotificationPreview
+            prefs[Keys.SWIPE_DOWN_ACTION] = settings.swipeDownAction.name
             prefs[Keys.DOUBLE_TAP_ACTION] = settings.doubleTapAction.name
             prefs[Keys.CLOCK_TIME_FORMAT] = settings.clockTimeFormat.name
             prefs[Keys.MOTION_SCALE] = settings.motionScale.let { if (it <= 0f) 0f else it.coerceIn(0.5f, 2.0f) }
-            val uri = settings.wallpaperUri
-            if (uri == null) {
-                prefs.remove(Keys.WALLPAPER_URI)
-            } else {
-                prefs[Keys.WALLPAPER_URI] = uri
-            }
-            val pack = settings.iconPackPackage
-            if (pack == null) {
-                prefs.remove(Keys.ICON_PACK_PACKAGE)
-            } else {
-                prefs[Keys.ICON_PACK_PACKAGE] = pack
-            }
+            prefs[Keys.DRAWER_EFFECT] = settings.drawerEffect.name
+            prefs[Keys.PAGE_EFFECT] = settings.pageEffect.name
+            prefs[Keys.FOLDER_EFFECT] = settings.folderEffect.name
+            prefs[Keys.CC_EFFECT] = settings.controlCenterEffect.name
+            prefs[Keys.ICON_TAP_EFFECT] = settings.iconTapEffect.name
+            prefs[Keys.HAPTICS_ENABLED] = settings.hapticsEnabled
+            prefs[Keys.ONBOARDING_COMPLETED] = settings.onboardingCompleted
         }
     }
 
-    /** Persist the app-private path of the user-installed SAF font and select CUSTOM. */
     suspend fun setCustomFontPath(path: String?) {
         context.settingsDataStore.edit { prefs ->
             if (path == null) {
@@ -174,7 +185,6 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
-    /** Persist the user's wallpaper photo (Layer 1). Null clears it. */
     suspend fun setWallpaperUri(uri: String?) {
         context.settingsDataStore.edit { prefs ->
             if (uri == null) {
@@ -187,40 +197,67 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    private fun <E : Enum<E>> enumPref(raw: String?, entries: List<E>, default: E): E =
+        raw?.let { s -> entries.firstOrNull { it.name == s } } ?: default
+
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val GEOMETRY_ENABLED = booleanPreferencesKey("geometry_enabled")
         val GIRIH_PATTERN = stringPreferencesKey("girih_pattern")
         val GIRIH_WEIGHT = stringPreferencesKey("girih_weight")
         val GRID_COLUMNS = intPreferencesKey("grid_columns")
+        val GRID_ROWS = intPreferencesKey("grid_rows")
         val DRAWER_GRID_COLUMNS = intPreferencesKey("drawer_grid_columns")
         val DOCK_SIZE = intPreferencesKey("dock_size")
+        val SHOW_DOCK = booleanPreferencesKey("show_dock")
+        val DOCK_SEARCH_BAR = booleanPreferencesKey("dock_search_bar")
+        val SHOW_ALL_APPS_BUTTON = booleanPreferencesKey("show_all_apps_button")
         val SHOW_LABELS = booleanPreferencesKey("show_labels")
         val ICON_SHAPE = stringPreferencesKey("icon_shape")
         val ICON_SIZE = stringPreferencesKey("icon_size")
+        val ICON_STYLE = stringPreferencesKey("icon_style")
+        val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val ANALOG_CLOCK_STYLE = stringPreferencesKey("analog_clock_style")
         val FONT_CHOICE = stringPreferencesKey("font_choice")
         val CUSTOM_FONT_PATH = stringPreferencesKey("custom_font_path")
         val SHOW_STATUS_STRIP = booleanPreferencesKey("show_status_strip")
+        val SHOW_STATUS_CLOCK = booleanPreferencesKey("show_status_clock")
+        val SHOW_STATUS_NETWORK_SPEED = booleanPreferencesKey("show_status_network_speed")
         val SHOW_WIDGETS = booleanPreferencesKey("show_widgets")
         val WIDGET_SKIN = stringPreferencesKey("widget_skin")
         val WIDGET_BACKGROUND = stringPreferencesKey("widget_background")
+        val TRIPLE_CALENDAR_LAYOUT = stringPreferencesKey("triple_calendar_layout")
         val CALENDAR_SYSTEM = stringPreferencesKey("calendar_system")
         val TRIPLE_CALENDAR_STRIP = booleanPreferencesKey("triple_calendar_strip")
         val PRAYER_TIMES_ENABLED = booleanPreferencesKey("prayer_times_enabled")
         val PRAYER_CITY_ID = stringPreferencesKey("prayer_city_id")
         val PRAYER_METHOD = stringPreferencesKey("prayer_method")
         val HANAFI_ASR = booleanPreferencesKey("hanafi_asr")
+        val USE_GPS_FOR_PRAYER = booleanPreferencesKey("use_gps_for_prayer")
         val WALLPAPER_SOURCE = stringPreferencesKey("wallpaper_source")
         val WALLPAPER_URI = stringPreferencesKey("wallpaper_uri")
-        val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
+        val AUTO_WALLPAPER_SCRIM = booleanPreferencesKey("auto_wallpaper_scrim")
+        val SYNC_LOCK_WALLPAPER = booleanPreferencesKey("sync_lock_wallpaper")
+        val FROSTED_GLASS = booleanPreferencesKey("frosted_glass")
         val DRAWER_SORT = stringPreferencesKey("drawer_sort")
         val SHOW_DRAWER_INDEX_RAIL = booleanPreferencesKey("show_drawer_index_rail")
         val DRAWER_AUTO_FOCUS_SEARCH = booleanPreferencesKey("drawer_auto_focus_search")
+        val DRAWER_SEARCH_PLACEMENT = stringPreferencesKey("drawer_search_placement")
+        val DRAWER_SMART_FEATURES = booleanPreferencesKey("drawer_smart_features")
         val NOTIFICATION_BADGES_ENABLED = booleanPreferencesKey("notification_badges_enabled")
+        val BADGE_STYLE = stringPreferencesKey("badge_style")
+        val SHOW_NOTIFICATION_PREVIEW = booleanPreferencesKey("show_notification_preview")
+        val SWIPE_DOWN_ACTION = stringPreferencesKey("swipe_down_action")
         val DOUBLE_TAP_ACTION = stringPreferencesKey("double_tap_action")
         val CLOCK_TIME_FORMAT = stringPreferencesKey("clock_time_format")
         val MOTION_SCALE = floatPreferencesKey("motion_scale")
+        val DRAWER_EFFECT = stringPreferencesKey("drawer_effect")
+        val PAGE_EFFECT = stringPreferencesKey("page_effect")
+        val FOLDER_EFFECT = stringPreferencesKey("folder_effect")
+        val CC_EFFECT = stringPreferencesKey("cc_effect")
+        val ICON_TAP_EFFECT = stringPreferencesKey("icon_tap_effect")
+        val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 }

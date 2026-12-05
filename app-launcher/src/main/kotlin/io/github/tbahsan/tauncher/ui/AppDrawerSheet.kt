@@ -1,9 +1,16 @@
 package io.github.tbahsan.tauncher.ui
 
 import android.content.Intent
+import android.os.SystemClock
 import android.provider.Settings
+import android.view.ViewConfiguration
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,71 +18,111 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SheetState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tbahsan.tauncher.R
+import io.github.tbahsan.tauncher.data.AppCategory
 import io.github.tbahsan.tauncher.data.AppInfo
 import io.github.tbahsan.tauncher.data.AppShortcutItem
 import io.github.tbahsan.tauncher.data.HomeFolder
+import io.github.tbahsan.tauncher.data.HomeOrderLogic
+import io.github.tbahsan.tauncher.data.InstalledIconPack
+import io.github.tbahsan.tauncher.data.PackDrawableOption
+import io.github.tbahsan.tauncher.service.NotificationPreview
+import io.github.tbahsan.tauncher.theming.DesignTokens
+import io.github.tbahsan.tauncher.theming.DrawerMotionEffect
 import io.github.tbahsan.tauncher.theming.DrawerSort
 import io.github.tbahsan.tauncher.theming.LauncherSettings
+import io.github.tbahsan.tauncher.theming.SearchPlacement
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 /**
- * Multi-column app drawer honoring `settings.drawerGridColumns` (4..7),
- * search, sort (A–Z / Recent), hidden apps with optional local privacy PIN
- * (PROJECT.md §2 row 25), and rich long-press actions.
+ * Interactive Frosted App Drawer Overlay (v0.4.0):
+ * - Smooth finger-tracking transition (`openFraction` 0f..1f)
+ * - Smart Suggested/Recent row + App Category filter chips
+ * - Configurable Search bar (Top / Bottom / Hidden) with inline quick-math & Enter-to-launch
+ * - Tactile A–Z touch-and-drag scrubber rail with floating letter bubble + haptics
+ * - Long-press to drag directly onto the Home grid OR anchored AppContextPopover
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppDrawerSheet(
+fun AppDrawerOverlay(
+    openFraction: Float,
     apps: List<AppInfo>,
+    recentApps: List<AppInfo>,
     hiddenApps: List<AppInfo>,
     folders: List<HomeFolder>,
+    installedPacks: List<InstalledIconPack>,
+    customLabels: Map<String, String>,
+    customIcons: Map<String, String>,
     notificationCounts: StateFlow<Map<String, Int>>,
+    notificationPreviews: StateFlow<Map<String, NotificationPreview>>,
     hasHiddenPin: Boolean,
     homeKeys: Set<String>,
     dockKeys: Set<String>,
     settings: LauncherSettings,
+    focusSearchImmediately: Boolean = false,
     onDismiss: () -> Unit,
     onAppClick: (String) -> Unit,
+    onDragOutToHome: (AppInfo, Offset) -> Unit,
     onChangeSort: (DrawerSort) -> Unit,
     onAddToHome: (AppInfo) -> Unit,
     onRemoveFromHome: (AppInfo) -> Unit,
@@ -87,50 +134,75 @@ fun AppDrawerSheet(
     onLaunchShortcut: (AppShortcutItem) -> Unit,
     onCreateFolder: (String, String) -> Unit,
     onAddToFolder: (String, String) -> Unit,
+    onSaveAppEdits: (String, String?, String?) -> Unit,
+    loadPackDrawables: (String) -> List<PackDrawableOption>,
     onAppInfo: (AppInfo) -> Unit,
     onUninstall: (AppInfo) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenCustomize: () -> Unit,
     onOpenControlCenter: () -> Unit,
 ) {
     val context = LocalContext.current
-    val sheetState: SheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val cs = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
     val liveCounts by notificationCounts.collectAsStateWithLifecycle()
+    val livePreviews by notificationPreviews.collectAsStateWithLifecycle()
     val searchFocusRequester = remember { FocusRequester() }
-    var dialogApp by remember { mutableStateOf<AppInfo?>(null) }
+
+    var popoverApp by remember { mutableStateOf<Pair<AppInfo, Offset?>?>(null) }
+    var editingApp by remember { mutableStateOf<AppInfo?>(null) }
     var query by remember { mutableStateOf("") }
+    var selectedCategory by remember { mutableStateOf(AppCategory.ALL) }
     var showingHidden by remember { mutableStateOf(false) }
     var showPinPrompt by remember { mutableStateOf(false) }
     var pinInput by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf(false) }
 
-    LaunchedEffect(settings.drawerAutoFocusSearch) {
-        if (settings.drawerAutoFocusSearch) {
+    LaunchedEffect(settings.drawerAutoFocusSearch, focusSearchImmediately) {
+        if ((settings.drawerAutoFocusSearch || focusSearchImmediately) &&
+            settings.drawerSearchPlacement != SearchPlacement.NONE
+        ) {
             runCatching { searchFocusRequester.requestFocus() }
         }
     }
 
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val screenHeightPx = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
     val effectiveColumns = if (screenWidthDp >= 600) maxOf(settings.drawerGridColumns, 6) else settings.drawerGridColumns
+    val iconDp = settings.iconSize.drawerDp.dp
+    val touchSlopPx = remember(context, density) {
+        maxOf(ViewConfiguration.get(context).scaledTouchSlop.toFloat(), with(density) { 12.dp.toPx() })
+    }
 
     val sourceList = if (showingHidden) hiddenApps else apps
-    val filtered = remember(sourceList, query) {
-        if (query.isBlank()) sourceList else sourceList.filter { it.label.contains(query, ignoreCase = true) }
+    val categoryFiltered = remember(sourceList, selectedCategory, showingHidden, query) {
+        if (showingHidden || selectedCategory == AppCategory.ALL || query.isNotBlank()) {
+            sourceList
+        } else {
+            sourceList.filter { it.category == selectedCategory }
+        }
     }
-    val iconDp = settings.iconSize.drawerDp.dp
+    val filtered = remember(categoryFiltered, query) {
+        if (query.isBlank()) categoryFiltered else categoryFiltered.filter { it.label.contains(query, ignoreCase = true) }
+    }
+    val mathAnswer = remember(query) { HomeOrderLogic.evaluateQuickMath(query) }
 
-    // Apps + launcher/system actions only (PROJECT.md §2 row 25 — no web/contacts).
     val settingsLabel = stringResource(R.string.action_open_settings)
+    val studioLabel = stringResource(R.string.cc_live_studio)
     val ccLabel = stringResource(R.string.action_open_cc)
     val wifiLabel = stringResource(R.string.action_open_wifi)
     val btLabel = stringResource(R.string.action_open_bluetooth)
     val dispLabel = stringResource(R.string.action_open_display)
-    val matchedActions = remember(query, settingsLabel, ccLabel, wifiLabel, btLabel, dispLabel) {
+
+    val matchedActions = remember(query, settingsLabel, studioLabel, ccLabel, wifiLabel, btLabel, dispLabel) {
         if (query.isBlank()) {
             emptyList()
         } else {
             val allActions = listOf(
+                studioLabel to { onDismiss(); onOpenCustomize() },
                 settingsLabel to { onDismiss(); onOpenSettings() },
                 ccLabel to { onDismiss(); onOpenControlCenter() },
                 wifiLabel to {
@@ -164,269 +236,507 @@ fun AppDrawerSheet(
         }
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
+    var scrubbedLetter by remember { mutableStateOf<Char?>(null) }
+    var scrubOffsetY by remember { mutableFloatStateOf(0f) }
+
+    val surfaceAlpha = if (settings.frostedGlass) DesignTokens.FrostedSurfaceAlpha else 0.96f
+    val clampedFrac = openFraction.coerceIn(0f, 1f)
+    val motionAlpha = when (settings.drawerEffect) {
+        DrawerMotionEffect.NONE -> 1f
+        DrawerMotionEffect.FADE, DrawerMotionEffect.SLIDE -> clampedFrac
+    }
+    val motionTranslateY = when (settings.drawerEffect) {
+        DrawerMotionEffect.SLIDE -> (1f - clampedFrac) * screenHeightPx * 0.45f
+        DrawerMotionEffect.FADE, DrawerMotionEffect.NONE -> 0f
+    }
+
+    val searchBox: @Composable () -> Unit = {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(searchFocusRequester),
+            label = { Text(stringResource(R.string.search_apps)) },
+            singleLine = true,
+            shape = RoundedCornerShape(18.dp),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(
+                onSearch = {
+                    filtered.firstOrNull()?.let { onAppClick(it.packageName) }
+                        ?: matchedActions.firstOrNull()?.second?.invoke()
+                },
+            ),
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable { query = "" }
+                            .padding(8.dp),
+                    ) {
+                        TauncherIcon(TauncherGlyph.CLOSE, tint = cs.onSurfaceVariant, size = 16.dp)
+                    }
+                }
+            },
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                alpha = motionAlpha
+                translationY = motionTranslateY
+            }
+            .background(cs.surface.copy(alpha = surfaceAlpha))
+            .statusBarsPadding()
+            .navigationBarsPadding(),
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.85f)
+                .fillMaxSize()
                 .padding(horizontal = 16.dp),
         ) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
+            // Drag handle + close bar (swipe down on handle closes drawer)
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .focusRequester(searchFocusRequester)
-                    .padding(bottom = 10.dp),
-                label = { Text(stringResource(R.string.search_apps)) },
-                singleLine = true,
-            )
-
-            // Sort + Hidden-apps toggle bar.
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .pointerInput(Unit) {
+                        var dy = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { dy = 0f },
+                            onVerticalDrag = { _, dragAmount ->
+                                dy += dragAmount
+                                if (dy > with(density) { 56.dp.toPx() }) onDismiss()
+                            },
+                        )
+                    }
+                    .clickable(onClick = onDismiss)
+                    .padding(top = 10.dp, bottom = 8.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                for (sort in DrawerSort.entries) {
-                    FilterChip(
-                        selected = !showingHidden && settings.drawerSort == sort,
-                        onClick = {
-                            showingHidden = false
-                            onChangeSort(sort)
-                        },
-                        label = {
-                            Text(
-                                stringResource(
-                                    when (sort) {
-                                        DrawerSort.ALPHABETICAL -> R.string.drawer_sort_az
-                                        DrawerSort.RECENT_INSTALL -> R.string.drawer_sort_recent
-                                    },
-                                ),
-                            )
-                        },
-                    )
-                }
-                if (hiddenApps.isNotEmpty() || showingHidden) {
-                    FilterChip(
-                        selected = showingHidden,
-                        onClick = {
-                            if (showingHidden) {
-                                showingHidden = false
-                            } else if (hasHiddenPin) {
-                                pinInput = ""
-                                pinError = false
-                                showPinPrompt = true
-                            } else {
-                                showingHidden = true
-                            }
-                        },
-                        label = {
-                            Text(stringResource(R.string.drawer_hidden_count, hiddenApps.size))
-                        },
-                    )
-                }
+                Box(
+                    modifier = Modifier
+                        .size(width = 40.dp, height = 4.dp)
+                        .clip(CircleShape)
+                        .background(cs.onSurface.copy(alpha = 0.25f)),
+                )
             }
 
-            if (matchedActions.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.drawer_actions_heading),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+            if (settings.drawerSearchPlacement == SearchPlacement.TOP) {
+                searchBox()
+                Spacer(Modifier.height(8.dp))
+            }
+
+            // Inline Quick-Math result chip
+            if (mathAnswer != null) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = cs.onSurface.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, cs.outline.copy(alpha = DesignTokens.HairlineAlpha)),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 ) {
-                    for ((label, action) in matchedActions.take(3)) {
-                        FilterChip(
-                            selected = false,
-                            onClick = { action() },
-                            label = { Text(label) },
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(query.trim(), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                        Text(
+                            text = "= $mathAnswer",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = cs.onSurface,
                         )
                     }
                 }
             }
 
-            Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(effectiveColumns),
-                    state = gridState,
-                    modifier = Modifier
-                        .weight(1f)
-                        .navigationBarsPadding(),
-                    contentPadding = PaddingValues(bottom = 28.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+            // Smart Suggested / Recent row
+            if (settings.drawerSmartFeatures && !showingHidden && query.isBlank() && recentApps.isNotEmpty()) {
+                Text(
+                    text = stringResource(R.string.drawer_suggested_heading),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 6.dp),
+                )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
                 ) {
-                    items(filtered, key = { it.packageName }) { app ->
+                    items(recentApps, key = { "rec_${it.packageName}" }) { app ->
                         Column(
                             modifier = Modifier
-                                .animateItem()
-                                .fillMaxWidth()
-                                .combinedClickable(
-                                    onClick = { onAppClick(app.packageName) },
-                                    onLongClick = { dialogApp = app },
-                                )
-                                .padding(vertical = 4.dp, horizontal = 2.dp),
+                                .width(56.dp)
+                                .clickable { onAppClick(app.packageName) },
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            val badge = if (settings.notificationBadgesEnabled) {
-                                liveCounts[app.packageName] ?: 0
-                            } else {
-                                0
-                            }
                             AppIconWithBadge(
                                 app = app,
                                 size = iconDp,
                                 shape = settings.iconShape,
-                                badgeCount = badge,
+                                badgeCount = if (settings.notificationBadgesEnabled) liveCounts[app.packageName] ?: 0 else 0,
+                                badgeStyle = settings.badgeStyle,
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 text = app.label,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
-                }
-
-                if (indexBuckets.isNotEmpty()) {
-                    Column(
-                        modifier = Modifier
-                            .width(22.dp)
-                            .navigationBarsPadding()
-                            .padding(vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceEvenly,
-                    ) {
-                        for (entry in indexBuckets) {
-                            Text(
-                                text = entry.key.toString(),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier
-                                    .clickable {
-                                        scope.launch { gridState.animateScrollToItem(entry.value) }
-                                    }
-                                    .padding(vertical = 1.dp),
                             )
                         }
                     }
                 }
             }
 
-            // Rich long-press action menu (PROJECT.md §2 row 25).
-            dialogApp?.let { app ->
-                val onHome = app.packageName in homeKeys
-                val onDock = app.packageName in dockKeys
-                val isHidden = showingHidden
-                AppActionDialog(
-                    app = app,
-                    onHome = onHome,
-                    onDock = onDock,
-                    isHidden = isHidden,
-                    showHideAction = true,
-                    folders = folders,
-                    onDismiss = { dialogApp = null },
-                    onLaunchShortcut = { item ->
-                        dialogApp = null
-                        onLaunchShortcut(item)
-                    },
-                    onToggleHome = {
-                        if (onHome) onRemoveFromHome(app) else onAddToHome(app)
-                        dialogApp = null
-                    },
-                    onToggleDock = {
-                        if (onDock) onUnpinDock(app) else onPinDock(app)
-                        dialogApp = null
-                    },
-                    onToggleHidden = {
-                        if (isHidden) onUnhideApp(app) else onHideApp(app)
-                        dialogApp = null
-                    },
-                    onCreateFolder = { name ->
-                        onCreateFolder(name, app.packageName)
-                        dialogApp = null
-                    },
-                    onAddToFolder = { folderId ->
-                        onAddToFolder(folderId, app.packageName)
-                        dialogApp = null
-                    },
-                    onAppInfo = {
-                        dialogApp = null
-                        onAppInfo(app)
-                    },
-                    onUninstall = {
-                        dialogApp = null
-                        onUninstall(app)
-                    },
-                )
-            }
-
-            // Local privacy PIN gate for hidden apps (PROJECT.md §11 honesty note).
-            if (showPinPrompt) {
-                AlertDialog(
-                    onDismissRequest = { showPinPrompt = false },
-                    title = { Text(stringResource(R.string.hidden_pin_prompt_title)) },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = stringResource(R.string.hidden_pin_honesty_note),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            OutlinedTextField(
-                                value = pinInput,
-                                onValueChange = {
-                                    pinInput = it.filter(Char::isDigit).take(6)
-                                    pinError = false
+            // Sort + Category + Hidden chips row
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            ) {
+                items(DrawerSort.entries) { sort ->
+                    TauncherOptionPill(
+    label = sort.label,
+    selected = !showingHidden && settings.drawerSort == sort,
+    onClick = {
+                            showingHidden = false
+                            onChangeSort(sort)
+                        },
+)
+                }
+                if (settings.drawerSmartFeatures && !showingHidden && query.isBlank()) {
+                    items(AppCategory.entries) { cat ->
+                        if (cat != AppCategory.ALL) {
+                            TauncherOptionPill(
+                                label = stringResource(cat.labelRes()),
+                                selected = selectedCategory == cat,
+                                onClick = {
+                                    selectedCategory = if (selectedCategory == cat) AppCategory.ALL else cat
                                 },
-                                label = { Text(stringResource(R.string.hidden_pin_label)) },
-                                visualTransformation = PasswordVisualTransformation(),
-                                isError = pinError,
-                                singleLine = true,
                             )
-                            if (pinError) {
+                        }
+                    }
+                }
+                if (hiddenApps.isNotEmpty() || showingHidden) {
+                    item {
+                        TauncherOptionPill(
+                            label = stringResource(R.string.drawer_hidden_count, hiddenApps.size),
+                            selected = showingHidden,
+                            onClick = {
+                                if (showingHidden) {
+                                    showingHidden = false
+                                } else if (hasHiddenPin) {
+                                    pinInput = ""
+                                    pinError = false
+                                    showPinPrompt = true
+                                } else {
+                                    showingHidden = true
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+
+            if (matchedActions.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    for ((label, action) in matchedActions.take(3)) {
+                        TauncherOptionPill(
+    label = label,
+    selected = false,
+    onClick = { action() },
+)
+                    }
+                }
+            }
+
+            // Grid + tactile A-Z scrub rail
+            Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(effectiveColumns),
+                        state = gridState,
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(bottom = 28.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        items(filtered, key = { it.packageName }) { app ->
+                            var cellWindow by remember { mutableStateOf<Offset?>(null) }
+                            var lastLongPressAt by remember { mutableStateOf(0L) }
+                            Column(
+                                modifier = Modifier
+                                    .animateItem()
+                                    .fillMaxWidth()
+                                    .onGloballyPositioned { coords ->
+                                        val p = coords.positionInWindow()
+                                        cellWindow = Offset(p.x + coords.size.width / 2f, p.y)
+                                    }
+                                    .pointerInput(app.packageName, showingHidden) {
+                                        var startPtr = Offset.Zero
+                                        var ptr = Offset.Zero
+                                        var draggedOut = false
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = { localOffset ->
+                                                lastLongPressAt = SystemClock.elapsedRealtime()
+                                                if (settings.hapticsEnabled) {
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                }
+                                                startPtr = (cellWindow ?: Offset.Zero) + localOffset
+                                                ptr = startPtr
+                                                draggedOut = false
+                                            },
+                                            onDrag = { _, amount ->
+                                                ptr += amount
+                                                if (!draggedOut && !showingHidden && (ptr - startPtr).getDistance() > touchSlopPx) {
+                                                    draggedOut = true
+                                                    onDragOutToHome(app, ptr)
+                                                }
+                                            },
+                                            onDragEnd = {
+                                                if (!draggedOut) {
+                                                    popoverApp = app to cellWindow
+                                                }
+                                            },
+                                        )
+                                    }
+                                    .clickable {
+                                        if (SystemClock.elapsedRealtime() - lastLongPressAt > 400L) {
+                                            onAppClick(app.packageName)
+                                        }
+                                    }
+                                    .padding(vertical = 4.dp, horizontal = 2.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                val badge = if (settings.notificationBadgesEnabled) liveCounts[app.packageName] ?: 0 else 0
+                                AppIconWithBadge(
+                                    app = app,
+                                    size = iconDp,
+                                    shape = settings.iconShape,
+                                    badgeCount = badge,
+                                    badgeStyle = settings.badgeStyle,
+                                )
+                                Spacer(Modifier.height(4.dp))
                                 Text(
-                                    text = stringResource(R.string.hidden_pin_wrong),
+                                    text = app.label,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.error,
+                                    color = cs.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center,
                                 )
                             }
                         }
-                    },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            if (onVerifyPin(pinInput)) {
-                                showPinPrompt = false
-                                showingHidden = true
-                            } else {
-                                pinError = true
+                    }
+
+                    // Tactile A-Z touch & drag scrubber rail
+                    if (indexBuckets.isNotEmpty()) {
+                        var railHeightPx by remember { mutableFloatStateOf(1f) }
+                        fun jumpToY(y: Float) {
+                            val frac = (y / railHeightPx).coerceIn(0f, 0.999f)
+                            val idx = (frac * indexBuckets.size).toInt().coerceIn(0, indexBuckets.lastIndex)
+                            val entry = indexBuckets[idx]
+                            if (scrubbedLetter != entry.key) {
+                                scrubbedLetter = entry.key
+                                if (settings.hapticsEnabled) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                }
+                                scope.launch { gridState.scrollToItem(entry.value) }
                             }
-                        }) {
-                            Text(stringResource(R.string.unlock))
+                            scrubOffsetY = y
                         }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showPinPrompt = false }) {
-                            Text(stringResource(R.string.cancel))
+
+                        Column(
+                            modifier = Modifier
+                                .width(26.dp)
+                                .fillMaxHeight()
+                                .padding(vertical = 8.dp)
+                                .onSizeChanged { railHeightPx = it.height.toFloat().coerceAtLeast(1f) }
+                                .pointerInput(indexBuckets) {
+                                    detectTapGestures { offset ->
+                                        jumpToY(offset.y)
+                                        scrubbedLetter = null
+                                    }
+                                }
+                                .pointerInput(indexBuckets) {
+                                    detectVerticalDragGestures(
+                                        onDragStart = { offset -> jumpToY(offset.y) },
+                                        onVerticalDrag = { change, _ ->
+                                            change.consume()
+                                            jumpToY(change.position.y)
+                                        },
+                                        onDragEnd = { scrubbedLetter = null },
+                                        onDragCancel = { scrubbedLetter = null },
+                                    )
+                                },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceEvenly,
+                        ) {
+                            for (entry in indexBuckets) {
+                                Text(
+                                    text = entry.key.toString(),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    fontWeight = if (scrubbedLetter == entry.key) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (scrubbedLetter == entry.key) cs.onSurface else cs.onSurfaceVariant,
+                                )
+                            }
                         }
-                    },
-                )
+                    }
+                }
+
+                // Floating letter preview bubble while scrubbing A-Z rail
+                scrubbedLetter?.let { ch ->
+                    Surface(
+                        shape = CircleShape,
+                        color = cs.onSurface,
+                        contentColor = cs.surface,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset {
+                                IntOffset(-with(density) { 44.dp.roundToPx() }, (scrubOffsetY - with(density) { 20.dp.toPx() }).roundToInt().coerceAtLeast(0))
+                            }
+                            .size(46.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = ch.toString(),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (settings.drawerSearchPlacement == SearchPlacement.BOTTOM) {
+                Spacer(Modifier.height(6.dp))
+                searchBox()
+                Spacer(Modifier.height(8.dp))
             }
         }
+
+        // Anchored context popover
+        popoverApp?.let { (app, anchor) ->
+            val onHome = app.packageName in homeKeys
+            val onDock = app.packageName in dockKeys
+            AppContextPopover(
+                app = app,
+                anchorWindow = anchor,
+                onHome = onHome,
+                onDock = onDock,
+                isHidden = showingHidden,
+                showHideAction = true,
+                frosted = settings.frostedGlass,
+                notificationPreview = if (settings.showNotificationPreview) livePreviews[app.packageName] else null,
+                folders = folders,
+                onDismiss = { popoverApp = null },
+                onLaunchShortcut = { item ->
+                    popoverApp = null
+                    onLaunchShortcut(item)
+                },
+                onToggleHome = {
+                    if (onHome) onRemoveFromHome(app) else onAddToHome(app)
+                    popoverApp = null
+                },
+                onToggleDock = {
+                    if (onDock) onUnpinDock(app) else onPinDock(app)
+                    popoverApp = null
+                },
+                onToggleHidden = {
+                    if (showingHidden) onUnhideApp(app) else onHideApp(app)
+                    popoverApp = null
+                },
+                onCreateFolder = { name ->
+                    onCreateFolder(name, app.packageName)
+                    popoverApp = null
+                },
+                onAddToFolder = { fid ->
+                    onAddToFolder(fid, app.packageName)
+                    popoverApp = null
+                },
+                onEditApp = {
+                    popoverApp = null
+                    editingApp = app
+                },
+                onAppInfo = {
+                    popoverApp = null
+                    onAppInfo(app)
+                },
+                onUninstall = {
+                    popoverApp = null
+                    onUninstall(app)
+                },
+            )
+        }
+
+        editingApp?.let { app ->
+            EditAppDialog(
+                app = app,
+                currentCustomLabel = customLabels[app.packageName],
+                currentCustomIcon = customIcons[app.packageName],
+                installedPacks = installedPacks,
+                loadPackDrawables = loadPackDrawables,
+                onDismiss = { editingApp = null },
+                onSave = { lbl, ic -> onSaveAppEdits(app.packageName, lbl, ic) },
+            )
+        }
+
+        if (showPinPrompt) {
+            AlertDialog(
+                onDismissRequest = { showPinPrompt = false },
+                title = { Text(stringResource(R.string.hidden_pin_prompt_title)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = pinInput,
+                            onValueChange = {
+                                pinInput = it.filter(Char::isDigit).take(6)
+                                pinError = false
+                            },
+                            label = { Text(stringResource(R.string.hidden_pin_label)) },
+                            visualTransformation = PasswordVisualTransformation(),
+                            isError = pinError,
+                            singleLine = true,
+                        )
+                        if (pinError) {
+                            Text(
+                                text = stringResource(R.string.hidden_pin_wrong),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = cs.error,
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        if (onVerifyPin(pinInput)) {
+                            showPinPrompt = false
+                            showingHidden = true
+                        } else {
+                            pinError = true
+                        }
+                    }) { Text(stringResource(R.string.unlock)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showPinPrompt = false }) { Text(stringResource(R.string.cancel)) }
+                },
+            )
+        }
     }
+}
+
+private fun AppCategory.labelRes(): Int = when (this) {
+    AppCategory.ALL -> R.string.cat_all
+    AppCategory.COMMUNICATION -> R.string.cat_comm
+    AppCategory.MEDIA -> R.string.cat_media
+    AppCategory.PRODUCTIVITY -> R.string.cat_work
+    AppCategory.GAMES -> R.string.cat_games
+    AppCategory.UTILITIES -> R.string.cat_tools
 }

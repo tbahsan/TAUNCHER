@@ -158,8 +158,8 @@ class HomeOrderLogicTest {
     @Test
     fun foldersCrudAndEncodingRoundTrip() {
         val f1 = HomeOrderLogic.createFolder(emptyList(), "Social", "com.whatsapp")
-        val id1 = f1.first().id
         assertEquals(1, f1.size)
+        val id1 = f1.first().id
         assertEquals(listOf("com.whatsapp"), f1.first().packages)
 
         val f2 = HomeOrderLogic.addToFolder(f1, id1, "org.telegram")
@@ -181,5 +181,36 @@ class HomeOrderLogicTest {
         // Removing the last package drops the empty folder.
         val f5 = HomeOrderLogic.removeFromFolder(f4, id1, "org.telegram")
         assertTrue(f5.isEmpty())
+    }
+
+    @Test
+    fun sparseGridPlacementMoveResizeAndCuratedSeedWork() {
+        val curated = HomeOrderLogic.seedCuratedHome(listOf("a", "b", "c", "d", "e"), gridCols = 4, gridRows = 5)
+        // 1 calendar widget (4x1) + 4 apps on bottom row
+        assertEquals(5, curated.size)
+        val firstApp = curated.first { it.kind == PlacementKind.APP }
+        assertEquals(4, firstApp.row)
+
+        // Move app 'a' to empty slot (0, 2)
+        val moved = HomeOrderLogic.movePlacement(curated, firstApp.id, 0, 0, 2, gridCols = 4, gridRows = 5)
+        val movedA = moved.first { it.id == firstApp.id }
+        assertEquals(2, movedA.row)
+
+        // Resize calendar widget from 4x1 to 2x2
+        val resized = HomeOrderLogic.resizePlacement(moved, "w_cal_0", 2, 2, gridCols = 4, gridRows = 5)
+        val cal = resized.first { it.id == "w_cal_0" }
+        assertEquals(2, cal.spanCols)
+        assertEquals(2, cal.spanRows)
+    }
+
+    @Test
+    fun quickMathEvaluatorHandlesValidAndInvalidInputs() {
+        assertEquals("360", HomeOrderLogic.evaluateQuickMath("24 * 15"))
+        assertEquals("25.5", HomeOrderLogic.evaluateQuickMath("(100 + 2) / 4"))
+        assertEquals("6.21 mi", HomeOrderLogic.evaluateQuickMath("10 km to mi"))
+        assertEquals("86 f", HomeOrderLogic.evaluateQuickMath("30 c to f"))
+        assertEquals("2048 mb", HomeOrderLogic.evaluateQuickMath("2 gb to mb"))
+        assertEquals(null, HomeOrderLogic.evaluateQuickMath("whatsapp"))
+        assertEquals(null, HomeOrderLogic.evaluateQuickMath("10 / 0"))
     }
 }

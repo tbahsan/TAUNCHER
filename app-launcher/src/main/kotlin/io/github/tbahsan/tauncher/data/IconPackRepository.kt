@@ -3,54 +3,41 @@ package io.github.tbahsan.tauncher.data
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Drawable
+import io.github.tbahsan.tauncher.theming.BuiltInIconStyle
 import org.xmlpull.v1.XmlPullParser
 import java.util.concurrent.ConcurrentHashMap
 
-/** An installed icon pack, as discovered through a standard theme action. */
+/** An installed external icon pack, discovered through ADW/Nova actions. */
 data class InstalledIconPack(val label: String, val packageName: String)
 
+/** One drawable entry exposed by an external pack for per-app manual icon picking. */
+data class PackDrawableOption(val packPackage: String, val drawableName: String, val drawable: Drawable)
+
 /**
- * Icon-pack resolution for the launcher (increment #2, 2026-12-04).
- *
- * Discovery: packs announce themselves with the de-facto standard actions
- * `org.adw.launcher.THEMES` (ADW lineage — our own pack uses it) and
- * `com.novalauncher.THEME` (Nova). Both are declared in the launcher's
- * <queries>, so Android 11+ package visibility lets us see them.
- *
- * Resolution: a pack may ship res/xml/appfilter.xml mapping
- * `ComponentInfo{pkg/class}` → one of ITS drawables. We parse that map
- * (cached per pack), look the app's component up (exact key first, then the
- * package-level wildcard our generator emits), and load the drawable from
- * the pack's own Resources (cached per component).
- *
- * Original artwork is the permanent fallback: every failure path here
- * returns null and the caller keeps the app's own icon. A pack can never
- * blank, restyle wrongly, or crash the launcher — and an uninstall mid-
- * session degrades to Original on the next resolution.
+ * Unified icon resolution for Tauncher (v0.4.0):
+ * 1. Per-app custom override (`customIcons[pkg]`, either `"packPkg:drawableName"` or `"builtin:STYLE"`).
+ * 2. External ADW/Nova pack (`packPackage != null`) via `res/xml/appfilter.xml`.
+ * 3. Built-in universal Tauncher icon style (`BuiltInIconRenderer`), theming 100% of apps cleanly.
+ * 4. Permanent fallback to the app's original artwork.
  */
 class IconPackRepository(private val context: Context) {
 
     companion object {
-        /** De-facto standard "I am an icon pack" actions (extend carefully). */
         val PACK_ACTIONS = listOf(
             "org.adw.launcher.THEMES",
             "com.novalauncher.THEME",
         )
     }
 
-    /** component key → drawable name, parsed from the pack's appfilter.xml. */
     private val filterCache = ConcurrentHashMap<String, Map<String, String>>()
-
-    /** "pack#component" → drawable. Successes only; misses stay cheap. */
     private val drawableCache = ConcurrentHashMap<String, Drawable>()
 
-    /** Clear cached pack filters and drawables (e.g. after pack update/uninstall). */
     fun clearCache() {
         filterCache.clear()
         drawableCache.clear()
+        BuiltInIconRenderer.clearCache()
     }
 
-    /** Every installed pack (label = the pack's own app label), sorted. */
     fun installedPacks(): List<InstalledIconPack> {
         val pm = context.packageManager
         val found = LinkedHashMap<String, String>()
@@ -69,8 +56,25 @@ class IconPackRepository(private val context: Context) {
             .map { (pkg, label) -> InstalledIconPack(label = label, packageName = pkg) }
     }
 
-    /** The pack's icon for [app], or null → caller keeps the original. */
-    fun resolve(app: AppInfo, packPackage: String?): Drawable? {
+    /** Load sample distinct drawables from an installed pack for the per-app icon picker. */
+    fun listPackDrawables(packPackage: String, limit: Int = 48): List<PackDrawableOption> {
+        val filter = appFilterFor(packPackage)
+        val distinctNames = filter.values.distinct().take(limit)
+        val pm = context.packageManager
+        val resources = runCatching {
+            pm.getResourcesForApplication(pm.getApplicationInfo(packPackage, 0))
+        }.getOrNull() ?: return emptyList()
+
+        return distinctNames.mapNotNull { name ->
+            val resId = resources.getIdentifier(name, "drawable", packPackage)
+            if (resId == 0) null
+            else runCatching { resources.getDrawable(resId, null) }.getOrNull()?.let { d ->
+                PackDrawableOption(packPackage, name, d)
+            }
+        }
+    }
+
+    fun resolveFromPack(app: AppInfo, packPackage: String?): Drawable? {
         if (packPackage == null) return null
         val cacheKey = "$packPackage#${app.packageName}/${app.activityName}"
         drawableCache[cacheKey]?.let { return it }
@@ -80,24 +84,51 @@ class IconPackRepository(private val context: Context) {
             ?: filter[ComponentNames.wildcardKey(app.packageName)]
             ?: return null
 
-        val drawable = runCatching {
-            val pm = context.packageManager
-            val resources = pm.getResourcesForApplication(pm.getApplicationInfo(packPackage, 0))
-            val resId = resources.getIdentifier(drawableName, "drawable", packPackage)
-            if (resId == 0) null else resources.getDrawable(resId, null)
-        }.getOrNull() ?: return null
-
+        val drawable = loadPackDrawable(packPackage, drawableName) ?: return null
         drawableCache[cacheKey] = drawable
         return drawable
     }
 
-    /** Substitute pack icons where mappings exist; leave everything else alone. */
-    fun applyTo(apps: List<AppInfo>, packPackage: String?): List<AppInfo> {
-        if (packPackage == null) return apps
-        return apps.map { app -> resolve(app, packPackage)?.let { app.copy(icon = it) } ?: app }
+    private fun loadPackDrawable(packPackage: String, drawableName: String): Drawable? = runCatching {
+        val pm = context.packageManager
+        val resources = pm.getResourcesForApplication(pm.getApplicationInfo(packPackage, 0))
+        val resId = resources.getIdentifier(drawableName, "drawable", packPackage)
+        if (resId == 0) null else resources.getDrawable(resId, null)
+    }.getOrNull()
+
+    fun applyAll(
+        apps: List<AppInfo>,
+        packPackage: String?,
+        iconStyle: BuiltInIconStyle,
+        darkTheme: Boolean,
+        customLabels: Map<String, String>,
+        customIcons: Map<String, String>,
+    ): List<AppInfo> {
+        return apps.map { app ->
+            val updatedLabel = customLabels[app.packageName]?.takeIf { it.isNotBlank() } ?: app.label
+            val customSpec = customIcons[app.packageName]
+            val resolvedIcon: Drawable = when {
+                customSpec != null && customSpec.startsWith("builtin:") -> {
+                    val styleName = customSpec.removePrefix("builtin:")
+                    val style = BuiltInIconStyle.entries.firstOrNull { it.name == styleName } ?: iconStyle
+                    BuiltInIconRenderer.render(context, app.packageName, app.icon, style, darkTheme)
+                }
+                customSpec != null && ':' in customSpec -> {
+                    val idx = customSpec.indexOf(':')
+                    val pPkg = customSpec.substring(0, idx)
+                    val dName = customSpec.substring(idx + 1)
+                    loadPackDrawable(pPkg, dName) ?: app.icon
+                }
+                packPackage != null -> resolveFromPack(app, packPackage) ?: app.icon
+                iconStyle != BuiltInIconStyle.ORIGINAL -> {
+                    BuiltInIconRenderer.render(context, app.packageName, app.icon, iconStyle, darkTheme)
+                }
+                else -> app.icon
+            }
+            app.copy(label = updatedLabel, icon = resolvedIcon)
+        }
     }
 
-    /** Parse (once per pack) the pack's appfilter.xml into a key→drawable map. */
     private fun appFilterFor(packPackage: String): Map<String, String> =
         filterCache.getOrPut(packPackage) {
             runCatching {
