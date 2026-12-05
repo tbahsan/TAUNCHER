@@ -614,9 +614,9 @@ fun HomeScreen(
             val pageFlingBehavior = PagerDefaults.flingBehavior(
                 state = pagerState,
                 snapAnimationSpec = if (settings.pageEffect == PageMotionEffect.SPRING && pageSnapMs > 0) {
-                    spring(dampingRatio = 0.72f, stiffness = 380f)
+                    spring<Float>(dampingRatio = 0.72f, stiffness = 380f)
                 } else {
-                    tween(durationMillis = pageSnapMs)
+                    tween<Float>(durationMillis = pageSnapMs)
                 },
             )
             HorizontalPager(

@@ -803,6 +803,7 @@ private fun MoonSunWidgetContent(
     val moon = remember(today) { CalendarEngine.moonPhase(today) }
     val city = remember(cityId) { PrayerSolarEngine.cityById(cityId) }
     val times = remember(today, city) { PrayerSolarEngine.compute(today, city) }
+    val moonPct = (moon.illumination * 100).roundToInt()
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val phaseName = stringResource(
@@ -831,7 +832,7 @@ private fun MoonSunWidgetContent(
             } else {
                 drawCircle(color = ink, radius = r, center = c, style = Stroke(width = 1.3.dp.toPx()))
             }
-            val sweep = (moon.illuminationPercent / 100f) * 360f
+            val sweep = (moon.illumination.toFloat().coerceIn(0.05f, 1f)) * 360f
             drawArc(
                 color = ink,
                 startAngle = -90f,
@@ -843,7 +844,7 @@ private fun MoonSunWidgetContent(
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "$phaseName · ${moon.illuminationPercent}%",
+                text = "$phaseName · $moonPct%",
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontFamily = if (sketch) FontFamily.Serif else FontFamily.Default,
                 ),
@@ -852,7 +853,7 @@ private fun MoonSunWidgetContent(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "${city.name} · ☀ ${times.sunrise.format(timeFormatter)} → ${times.sunset.format(timeFormatter)}",
+                text = "${city.name} · ☀ ${times.sunrise.format(timeFormatter)} → ${times.maghrib.format(timeFormatter)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = muted,
                 maxLines = 1,

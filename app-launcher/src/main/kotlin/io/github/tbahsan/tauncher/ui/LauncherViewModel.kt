@@ -225,7 +225,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     override fun onCleared() {
         runCatching { getApplication<Application>().unregisterReceiver(packageReceiver) }
-        statusRepository.dispose()
+        statusRepository.close()
         super.onCleared()
     }
 
