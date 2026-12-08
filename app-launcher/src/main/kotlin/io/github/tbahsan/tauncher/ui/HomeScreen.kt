@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -106,14 +107,15 @@ import io.github.tbahsan.tauncher.data.DockSlotCodec
 import io.github.tbahsan.tauncher.data.GridPlacement
 import io.github.tbahsan.tauncher.data.HomeFolder
 import io.github.tbahsan.tauncher.data.HomeLayout
+import io.github.tbahsan.tauncher.data.HomeOrderLogic
 import io.github.tbahsan.tauncher.data.InstalledIconPack
 import io.github.tbahsan.tauncher.data.NetworkKind
 import io.github.tbahsan.tauncher.data.PackDrawableOption
 import io.github.tbahsan.tauncher.data.PlacementKind
+import io.github.tbahsan.tauncher.data.SimSlotStatus
 import io.github.tbahsan.tauncher.service.NotificationPreview
 import io.github.tbahsan.tauncher.theming.BadgeStyle
-import io.github.tbahsan.tauncher.theming.CalendarSystem
-import io.github.tbahsan.tauncher.theming.ClockStyle
+import io.github.tbahsan.tauncher.theming.BuiltInWidgetKind
 import io.github.tbahsan.tauncher.theming.DesignTokens
 import io.github.tbahsan.tauncher.theming.DoubleTapAction
 import io.github.tbahsan.tauncher.theming.FolderMotionEffect
@@ -126,10 +128,9 @@ import io.github.tbahsan.tauncher.theming.MotionTokens
 import io.github.tbahsan.tauncher.theming.PageMotionEffect
 import io.github.tbahsan.tauncher.theming.TapMotionEffect
 import io.github.tbahsan.tauncher.theming.WallpaperSource
+import io.github.tbahsan.tauncher.theming.WidgetBackground
 import io.github.tbahsan.tauncher.theming.WidgetBgOverride
 import io.github.tbahsan.tauncher.theming.WidgetSkin
-import io.github.tbahsan.tauncher.theming.calendar.CalendarEngine
-import io.github.tbahsan.tauncher.theming.calendar.PrayerSolarEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -159,6 +160,8 @@ fun HomeScreen(
     notificationPreviews: StateFlow<Map<String, NotificationPreview>>,
     battery: StateFlow<BatteryState>,
     network: StateFlow<NetworkKind>,
+    simSlots: StateFlow<List<SimSlotStatus>>,
+    hasPhonePermission: StateFlow<Boolean>,
     settings: LauncherSettings,
     layout: HomeLayout,
     editMode: Boolean,
@@ -169,6 +172,7 @@ fun HomeScreen(
     appWidgetHost: AppWidgetHost?,
     appWidgetManager: AppWidgetManager?,
     onSetEditMode: (Boolean) -> Unit,
+    onRequestPhonePermission: () -> Unit,
     onDrawerPullDelta: (Float) -> Unit,
     onDrawerPullRelease: () -> Unit,
     onConsumeExternalDrag: () -> Unit,
@@ -180,7 +184,7 @@ fun HomeScreen(
     onOpenWallpaperPicker: () -> Unit,
     onOpenAdvancedSettings: () -> Unit,
     onMovePlacement: (id: String, page: Int, col: Int, row: Int) -> Unit,
-    onResizePlacement: (id: String, spanCols: Int, spanRows: Int) -> Unit,
+    onResizePlacement: (id: String, col: Int, row: Int, spanCols: Int, spanRows: Int) -> Unit,
     onRemovePlacement: (id: String) -> Unit,
     onAddAppAtSlot: (pkg: String, page: Int, col: Int, row: Int) -> Unit,
     onMergeGridIntoFolder: (sourceId: String, targetId: String, defaultName: String) -> Unit,
@@ -226,50 +230,15 @@ fun HomeScreen(
 
     val byPkg = remember(liveAll) { liveAll.associateBy { it.packageName } }
     val folderById = remember(layout.folders) { layout.folders.associateBy { it.id } }
-    val timeFormatter = rememberClockFormatter(settings.clockTimeFormat)
-    val locale = Locale.getDefault()
 
     var now by remember { mutableStateOf(LocalTime.now()) }
     var today by remember { mutableStateOf(LocalDate.now()) }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(settings.showClockSeconds) {
+        val tickMs = if (settings.showClockSeconds) 1_000L else 15_000L
         while (true) {
-            delay(15_000)
+            delay(tickMs)
             now = LocalTime.now()
             today = LocalDate.now()
-        }
-    }
-
-    val todayLabel = remember(settings.calendarSystem, today, locale) {
-        CalendarEngine.format(settings.calendarSystem, today, locale)
-    }
-    val tripleLabels = remember(settings.tripleCalendarStrip, today, locale) {
-        if (!settings.tripleCalendarStrip) emptyList()
-        else listOf(
-            CalendarEngine.format(CalendarSystem.GREGORIAN, today, locale),
-            CalendarEngine.format(CalendarSystem.HIJRI, today, locale),
-            CalendarEngine.format(CalendarSystem.BANGLA, today, locale),
-        )
-    }
-
-    val prayerCityTimes = remember(
-        settings.prayerTimesEnabled,
-        settings.prayerCityId,
-        settings.prayerMethod,
-        settings.hanafiAsr,
-        today,
-    ) {
-        if (!settings.prayerTimesEnabled) null
-        else {
-            val city = PrayerSolarEngine.cityById(settings.prayerCityId)
-            val times = PrayerSolarEngine.compute(today, city, settings.prayerMethod, settings.hanafiAsr)
-            val qibla = PrayerSolarEngine.qibla(city.latitude, city.longitude)
-            Triple(city.name, times, qibla)
-        }
-    }
-    val prayerSummary = remember(prayerCityTimes, now) {
-        prayerCityTimes?.let { (cityName, times, qibla) ->
-            val (nextId, nextTime) = PrayerSolarEngine.nextPrayerId(times, now)
-            Triple(cityName, nextId to nextTime, "${qibla.bearingDegrees}° ${qibla.cardinal}")
         }
     }
 
@@ -316,7 +285,7 @@ fun HomeScreen(
     var popoverTarget by remember { mutableStateOf<Pair<AppInfo, Offset?>?>(null) }
     var editingApp by remember { mutableStateOf<AppInfo?>(null) }
     var openFolderId by remember { mutableStateOf<String?>(null) }
-    var widgetControlTarget by remember { mutableStateOf<GridPlacement?>(null) }
+    var selectedWidgetId by remember { mutableStateOf<String?>(null) }
 
     val touchSlopPx = remember(context, density) {
         maxOf(ViewConfiguration.get(context).scaledTouchSlop.toFloat(), with(density) { 12.dp.toPx() })
@@ -410,12 +379,13 @@ fun HomeScreen(
         val drag = activeDrag ?: return
         val hapticsAllowed = settings.hapticsEnabled
         if (!drag.movedBeyondSlop && drag.app != null) {
-            // Long-press without drag -> anchored floating popover
+            // Long-press app without drag -> anchored floating popover
             popoverTarget = drag.app to drag.startPointer
         } else if (!drag.movedBeyondSlop && drag.placement != null &&
             (drag.placement.kind == PlacementKind.BUILT_IN_WIDGET || drag.placement.kind == PlacementKind.HOST_WIDGET)
         ) {
-            widgetControlTarget = drag.placement
+            // Long-press widget without drag -> select directly on home for edge resize + floating action pill
+            selectedWidgetId = drag.placement.id
         } else if (removeZoneArmed) {
             if (hapticsAllowed) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             drag.placement?.let { onRemovePlacement(it.id) }
@@ -535,8 +505,12 @@ fun HomeScreen(
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = { if (editMode) onSetEditMode(false) },
+                onClick = {
+                    if (selectedWidgetId != null) selectedWidgetId = null
+                    else if (editMode) onSetEditMode(false)
+                },
                 onLongClick = {
+                    selectedWidgetId = null
                     if (settings.hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     onSetEditMode(!editMode)
                 },
@@ -642,32 +616,12 @@ fun HomeScreen(
                         .padding(bottom = if (settings.showDock && !editMode) 128.dp else 90.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (page == 0) {
-                        Spacer(Modifier.height(22.dp))
-                        ClockHero(
-                            timeText = now.format(timeFormatter),
-                            dateLabel = todayLabel,
-                            tripleLabels = tripleLabels,
-                            style = settings.clockStyle,
-                        )
-                        if (prayerSummary != null) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "${prayerSummary.first} · ${localizedPrayerName(prayerSummary.second.first)} ${prayerSummary.second.second.format(timeFormatter)} · ${stringResource(R.string.qibla_short, prayerSummary.third)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Spacer(Modifier.height(12.dp))
-                    } else {
-                        Spacer(Modifier.height(44.dp))
-                    }
+                    Spacer(Modifier.height(if (settings.showStatusStrip && !editMode) 38.dp else 14.dp))
 
                     // --- Sparse Grid Canvas for this Page ---
-                    val pageItems = remember(livePlacements, page) {
+                    val pageItems = remember(livePlacements, page, settings.showHomeClock) {
                         livePlacements.filter { it.page == page }
+                            .filterNot { !settings.showHomeClock && it.kind == PlacementKind.BUILT_IN_WIDGET && it.key == BuiltInWidgetKind.HERO_CLOCK.name }
                     }
                     BoxWithConstraints(
                         modifier = Modifier
@@ -849,17 +803,18 @@ fun HomeScreen(
                                 PlacementKind.BUILT_IN_WIDGET, PlacementKind.HOST_WIDGET -> {
                                     if (settings.showWidgets || item.kind == PlacementKind.HOST_WIDGET) {
                                         var cellWin by remember { mutableStateOf<Offset?>(null) }
+                                        val isSelectedWidget = selectedWidgetId == item.id
                                         Box(
                                             modifier = itemMod
                                                 .onGloballyPositioned { coords ->
                                                     val p = coords.positionInWindow()
                                                     cellWin = Offset(p.x + coords.size.width / 2f, p.y + coords.size.height / 2f)
                                                 }
-                                                .pointerInput(item.id, editMode) {
-                                                    if (!editMode) return@pointerInput
+                                                .pointerInput(item.id) {
                                                     var ptr = Offset.Zero
                                                     detectDragGesturesAfterLongPress(
                                                         onDragStart = {
+                                                            selectedWidgetId = null
                                                             if (settings.hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                                             val p = cellWin ?: Offset.Zero
                                                             ptr = p
@@ -882,7 +837,13 @@ fun HomeScreen(
                                                             if (moved) updateHoverTargets(updated, ptr)
                                                         },
                                                         onDragEnd = { finishDrag() },
-                                                        onDragCancel = { activeDrag = null },
+                                                        onDragCancel = {
+                                                            activeDrag = null
+                                                            hoverCell = null
+                                                            hoverMergeTarget = null
+                                                            hoverDockIdx = null
+                                                            removeZoneArmed = false
+                                                        },
                                                     )
                                                 },
                                         ) {
@@ -896,10 +857,12 @@ fun HomeScreen(
                                                 network = liveNetwork,
                                                 reduceMotion = reduceMotion,
                                                 editMode = editMode,
+                                                selected = isSelectedWidget,
                                                 appWidgetHost = appWidgetHost,
                                                 appWidgetManager = appWidgetManager,
-                                                onOpenControls = { widgetControlTarget = item },
+                                                onSelect = { selectedWidgetId = item.id },
                                                 onOpenSearchDrawer = { onOpenDrawer(true) },
+                                                onOpenCustomizeStudio = onOpenCustomizeStudio,
                                                 onSaveQuickNote = onSaveQuickNote,
                                                 onRequestCalendarPermission = onRequestCalendarPermission,
                                                 onPickPhotoForWidget = onPickPhotoForWidget,
@@ -910,23 +873,78 @@ fun HomeScreen(
                                 }
                             }
                         }
+
+                        // --- Direct On-Home Widget Resize Handles & Floating Pill Toolbar ---
+                        val selWidget = pageItems.firstOrNull {
+                            it.id == selectedWidgetId &&
+                                (it.kind == PlacementKind.BUILT_IN_WIDGET || it.kind == PlacementKind.HOST_WIDGET)
+                        }
+                        if (selWidget != null) {
+                            WidgetOnHomeResizeOverlay(
+                                placement = selWidget,
+                                allPlacements = livePlacements,
+                                layout = layout,
+                                settings = settings,
+                                gridCols = effectiveColumns,
+                                gridRows = effectiveRows,
+                                cellW = cellW,
+                                cellH = cellH,
+                                hapticsEnabled = settings.hapticsEnabled,
+                                onResizeCommit = { c, r, w, h -> onResizePlacement(selWidget.id, c, r, w, h) },
+                                onCycleBg = {
+                                    val cur = layout.widgetBgOverrides[selWidget.id] ?: WidgetBgOverride.INHERIT
+                                    val next = when (cur) {
+                                        WidgetBgOverride.INHERIT -> if (settings.widgetBackground == WidgetBackground.TRANSPARENT) WidgetBgOverride.SOFT_SCRIM else WidgetBgOverride.TRANSPARENT
+                                        WidgetBgOverride.TRANSPARENT -> WidgetBgOverride.SOFT_SCRIM
+                                        WidgetBgOverride.SOFT_SCRIM -> WidgetBgOverride.SOLID_CARD
+                                        WidgetBgOverride.SOLID_CARD -> WidgetBgOverride.TRANSPARENT
+                                    }
+                                    onSetWidgetBgOverride(selWidget.id, next)
+                                },
+                                onCycleSkin = {
+                                    val cur = layout.widgetSkinOverrides[selWidget.id]
+                                    val order = listOf<WidgetSkin?>(null) + WidgetSkin.entries
+                                    val idx = order.indexOf(cur)
+                                    val next = order[(idx + 1) % order.size]
+                                    onSetWidgetSkinOverride(selWidget.id, next)
+                                },
+                                onCustomize = {
+                                    if (selWidget.key == BuiltInWidgetKind.PHOTOS.name) {
+                                        onPickPhotoForWidget(selWidget.id)
+                                    } else {
+                                        selectedWidgetId = null
+                                        onOpenCustomizeStudio(1)
+                                    }
+                                },
+                                onRemove = {
+                                    selectedWidgetId = null
+                                    onRemovePlacement(selWidget.id)
+                                },
+                                onDone = { selectedWidgetId = null },
+                            )
+                        }
                     }
                 }
             }
 
-            // Top-right Status Strip
+            // Full-width Dual-SIM Status Topbar
             if (settings.showStatusStrip && !editMode) {
                 StatusStrip(
                     battery = battery,
                     network = network,
+                    simSlots = simSlots,
+                    hasPhonePermission = hasPhonePermission,
+                    showSimStatus = settings.showStatusSim,
                     showClock = settings.showStatusClock,
                     showNetworkSpeed = settings.showStatusNetworkSpeed,
                     clockTimeFormat = settings.clockTimeFormat,
+                    onRequestPhonePermission = onRequestPhonePermission,
+                    onOpenControlCenter = onSwipeDown,
                     modifier = Modifier
-                        .align(Alignment.TopEnd)
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
                         .statusBarsPadding()
-                        .padding(top = 6.dp, end = 20.dp)
-                        .clickable(onClick = onSwipeDown),
+                        .padding(top = 6.dp, start = 20.dp, end = 20.dp),
                 )
             }
 
@@ -1353,27 +1371,244 @@ fun HomeScreen(
                 )
             }
         }
+    }
+}
 
-        // --- Widget Controls Modal ---
-        widgetControlTarget?.let { target ->
-            val liveTarget = livePlacements.firstOrNull { it.id == target.id }
-            if (liveTarget == null) {
-                widgetControlTarget = null
-            } else {
-                WidgetControlDialog(
-                    placement = liveTarget,
-                    layout = layout,
-                    maxCols = effectiveColumns,
-                    maxRows = effectiveRows,
-                    onDismiss = { widgetControlTarget = null },
-                    onResize = { w, h -> onResizePlacement(liveTarget.id, w, h) },
-                    onSetBgOverride = { ov -> onSetWidgetBgOverride(liveTarget.id, ov) },
-                    onSetSkinOverride = { sk -> onSetWidgetSkinOverride(liveTarget.id, sk) },
-                    onPickPhotoForWidget = onPickPhotoForWidget,
-                    onRemove = { onRemovePlacement(liveTarget.id) },
+@Composable
+private fun WidgetOnHomeResizeOverlay(
+    placement: GridPlacement,
+    allPlacements: List<GridPlacement>,
+    layout: HomeLayout,
+    settings: LauncherSettings,
+    gridCols: Int,
+    gridRows: Int,
+    cellW: Dp,
+    cellH: Dp,
+    hapticsEnabled: Boolean,
+    onResizeCommit: (col: Int, row: Int, spanCols: Int, spanRows: Int) -> Unit,
+    onCycleBg: () -> Unit,
+    onCycleSkin: () -> Unit,
+    onCustomize: () -> Unit,
+    onRemove: () -> Unit,
+    onDone: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
+    val cellWPx = with(density) { cellW.toPx() }.coerceAtLeast(1f)
+    val cellHPx = with(density) { cellH.toPx() }.coerceAtLeast(1f)
+
+    var previewCol by remember(placement.id, placement.col) { mutableStateOf(placement.col) }
+    var previewRow by remember(placement.id, placement.row) { mutableStateOf(placement.row) }
+    var previewSpanC by remember(placement.id, placement.spanCols) { mutableStateOf(placement.spanCols) }
+    var previewSpanR by remember(placement.id, placement.spanRows) { mutableStateOf(placement.spanRows) }
+
+    fun tryUpdate(nc: Int, nr: Int, nw: Int, nh: Int) {
+        val w = nw.coerceIn(1, gridCols)
+        val h = nh.coerceIn(1, gridRows)
+        val c = nc.coerceIn(0, (gridCols - w).coerceAtLeast(0))
+        val r = nr.coerceIn(0, (gridRows - h).coerceAtLeast(0))
+        if (c == previewCol && r == previewRow && w == previewSpanC && h == previewSpanR) return
+        if (HomeOrderLogic.canPlace(allPlacements, placement.page, c, r, w, h, gridCols, gridRows, ignoreId = placement.id)) {
+            previewCol = c
+            previewRow = r
+            previewSpanC = w
+            previewSpanR = h
+            if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
+
+    val boxOffsetX = cellW * previewCol
+    val boxOffsetY = cellH * previewRow
+    val boxW = cellW * previewSpanC
+    val boxH = cellH * previewSpanR
+
+    Box(
+        modifier = Modifier
+            .offset(x = boxOffsetX, y = boxOffsetY)
+            .size(width = boxW, height = boxH)
+            .padding(2.dp)
+            .border(1.8.dp, cs.onSurface, RoundedCornerShape(DesignTokens.WidgetCorner))
+            .zIndex(20f),
+    ) {
+        // Right edge handle
+        ResizeHandlePill(
+            horizontal = false,
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .offset(x = 8.dp)
+                .pointerInput(placement.id, placement.col, placement.spanCols) {
+                    var acc = 0f
+                    detectDragGestures(
+                        onDragStart = { acc = 0f },
+                        onDrag = { _, dragAmount ->
+                            acc += dragAmount.x
+                            val dc = (acc / cellWPx).roundToInt()
+                            tryUpdate(previewCol, previewRow, placement.spanCols + dc, previewSpanR)
+                        },
+                        onDragEnd = { onResizeCommit(previewCol, previewRow, previewSpanC, previewSpanR) },
+                    )
+                },
+        )
+        // Left edge handle
+        ResizeHandlePill(
+            horizontal = false,
+            modifier = Modifier
+                .align(Alignment.CenterStart)
+                .offset(x = (-8).dp)
+                .pointerInput(placement.id, placement.col, placement.spanCols) {
+                    var acc = 0f
+                    detectDragGestures(
+                        onDragStart = { acc = 0f },
+                        onDrag = { _, dragAmount ->
+                            acc += dragAmount.x
+                            val dc = (acc / cellWPx).roundToInt()
+                            val rightEdge = placement.col + placement.spanCols
+                            val nextCol = (placement.col + dc).coerceIn(0, rightEdge - 1)
+                            tryUpdate(nextCol, previewRow, rightEdge - nextCol, previewSpanR)
+                        },
+                        onDragEnd = { onResizeCommit(previewCol, previewRow, previewSpanC, previewSpanR) },
+                    )
+                },
+        )
+        // Bottom edge handle
+        ResizeHandlePill(
+            horizontal = true,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .offset(y = 8.dp)
+                .pointerInput(placement.id, placement.row, placement.spanRows) {
+                    var acc = 0f
+                    detectDragGestures(
+                        onDragStart = { acc = 0f },
+                        onDrag = { _, dragAmount ->
+                            acc += dragAmount.y
+                            val dr = (acc / cellHPx).roundToInt()
+                            tryUpdate(previewCol, previewRow, previewSpanC, placement.spanRows + dr)
+                        },
+                        onDragEnd = { onResizeCommit(previewCol, previewRow, previewSpanC, previewSpanR) },
+                    )
+                },
+        )
+        // Top edge handle
+        ResizeHandlePill(
+            horizontal = true,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .offset(y = (-8).dp)
+                .pointerInput(placement.id, placement.row, placement.spanRows) {
+                    var acc = 0f
+                    detectDragGestures(
+                        onDragStart = { acc = 0f },
+                        onDrag = { _, dragAmount ->
+                            acc += dragAmount.y
+                            val dr = (acc / cellHPx).roundToInt()
+                            val bottomEdge = placement.row + placement.spanRows
+                            val nextRow = (placement.row + dr).coerceIn(0, bottomEdge - 1)
+                            tryUpdate(previewCol, nextRow, previewSpanC, bottomEdge - nextRow)
+                        },
+                        onDragEnd = { onResizeCommit(previewCol, previewRow, previewSpanC, previewSpanR) },
+                    )
+                },
+        )
+    }
+
+    // Floating quick-action toolbar right above or below the selected widget
+    val placeBelow = previewRow == 0
+    val toolbarY = if (placeBelow) (boxOffsetY + boxH + 10.dp) else (boxOffsetY - 46.dp).coerceAtLeast(0.dp)
+    val bgOverride = layout.widgetBgOverrides[placement.id] ?: WidgetBgOverride.INHERIT
+    val effectiveBg = when (bgOverride) {
+        WidgetBgOverride.INHERIT -> settings.widgetBackground
+        WidgetBgOverride.TRANSPARENT -> WidgetBackground.TRANSPARENT
+        WidgetBgOverride.SOFT_SCRIM -> WidgetBackground.SOFT_SCRIM
+        WidgetBgOverride.SOLID_CARD -> WidgetBackground.SOLID_CARD
+    }
+    val bgText = when (effectiveBg) {
+        WidgetBackground.TRANSPARENT -> stringResource(R.string.widget_bg_off_short)
+        WidgetBackground.SOFT_SCRIM -> stringResource(R.string.widget_bg_soft_short)
+        WidgetBackground.SOLID_CARD -> stringResource(R.string.widget_bg_solid_short)
+    }
+    val skinText = (layout.widgetSkinOverrides[placement.id] ?: settings.widgetSkin).label
+
+    Surface(
+        shape = CircleShape,
+        color = cs.surface.copy(alpha = if (settings.frostedGlass) 0.90f else 0.97f),
+        border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.35f)),
+        shadowElevation = 6.dp,
+        modifier = Modifier
+            .offset(x = 4.dp, y = toolbarY)
+            .zIndex(25f),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = cs.surfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.clip(CircleShape).clickable(onClick = onCycleBg),
+            ) {
+                Text(
+                    text = bgText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = cs.onSurface,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                 )
             }
+            if (placement.kind == PlacementKind.BUILT_IN_WIDGET) {
+                Surface(
+                    shape = CircleShape,
+                    color = cs.surfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.clip(CircleShape).clickable(onClick = onCycleSkin),
+                ) {
+                    Text(
+                        text = skinText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = cs.onSurface,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+            }
+            Box(modifier = Modifier.clip(CircleShape).clickable(onClick = onCustomize).padding(4.dp)) {
+                TauncherIcon(TauncherGlyph.EDIT, tint = cs.onSurface, size = 15.dp)
+            }
+            Box(modifier = Modifier.clip(CircleShape).clickable(onClick = onRemove).padding(4.dp)) {
+                TauncherIcon(TauncherGlyph.TRASH, tint = cs.onSurface, size = 15.dp)
+            }
+            Surface(
+                shape = CircleShape,
+                color = cs.onSurface,
+                contentColor = cs.surface,
+                modifier = Modifier.clip(CircleShape).clickable(onClick = onDone),
+            ) {
+                Box(modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)) {
+                    TauncherIcon(TauncherGlyph.CHECK, tint = cs.surface, size = 14.dp)
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun ResizeHandlePill(
+    horizontal: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val cs = MaterialTheme.colorScheme
+    Box(
+        modifier = modifier.size(28.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = cs.onSurface,
+            border = BorderStroke(1.5.dp, cs.surface),
+            modifier = Modifier.size(
+                width = if (horizontal) 22.dp else 7.dp,
+                height = if (horizontal) 7.dp else 22.dp,
+            ),
+        ) {}
     }
 }
 
@@ -1630,98 +1865,6 @@ private fun HomeFolderOverlay(
                     style = MaterialTheme.typography.labelSmall,
                     color = cs.onSurfaceVariant,
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ClockHero(
-    timeText: String,
-    dateLabel: String,
-    tripleLabels: List<String>,
-    style: ClockStyle,
-) {
-    val colorScheme = MaterialTheme.colorScheme
-    val dateBlock: @Composable () -> Unit = {
-        if (tripleLabels.isNotEmpty()) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                for (line in tripleLabels) {
-                    Text(
-                        text = line,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        } else {
-            Text(
-                text = dateLabel,
-                style = MaterialTheme.typography.titleMedium,
-                color = colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-
-    when (style) {
-        ClockStyle.HERO -> {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(text = timeText, style = MaterialTheme.typography.displayLarge, color = colorScheme.onSurface)
-                dateBlock()
-            }
-        }
-
-        ClockStyle.MONO -> {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = timeText,
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        fontFamily = FontFamily.Monospace,
-                        letterSpacing = 4.sp,
-                        fontWeight = FontWeight.Light,
-                    ),
-                    color = colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(4.dp))
-                dateBlock()
-            }
-        }
-
-        ClockStyle.HALO -> {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = timeText,
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 68.sp,
-                        fontWeight = FontWeight.Bold,
-                        drawStyle = Stroke(width = 3.5f),
-                    ),
-                    color = colorScheme.onSurface,
-                )
-                dateBlock()
-            }
-        }
-
-        ClockStyle.PLATE -> {
-            Column(
-                modifier = Modifier
-                    .border(
-                        width = 1.dp,
-                        color = colorScheme.outline.copy(alpha = 0.5f),
-                        shape = RoundedCornerShape(DesignTokens.SmallWidgetCorner),
-                    )
-                    .padding(horizontal = 24.dp, vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    text = timeText,
-                    style = MaterialTheme.typography.displayMedium.copy(letterSpacing = 2.sp),
-                    color = colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(2.dp))
-                dateBlock()
             }
         }
     }

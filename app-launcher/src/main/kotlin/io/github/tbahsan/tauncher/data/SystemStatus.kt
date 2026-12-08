@@ -14,6 +14,34 @@ enum class NetworkKind { Wifi, Mobile, Ethernet, Vpn, Offline }
 /** Battery snapshot from the system's sticky broadcast. */
 data class BatteryState(val percent: Int, val charging: Boolean)
 
+/** Live SIM slot summary for the dual-SIM home topbar. */
+data class SimSlotStatus(
+    val slotIndex: Int,
+    val subscriptionId: Int,
+    val carrierName: String,
+    /** Signal level 0..4 from Android SignalStrength.getLevel(). */
+    val signalLevel: Int,
+)
+
+/** Pure SIM status formatting & clamping helpers — JVM golden-testable. */
+object SimStatusHelper {
+    fun clampSignalLevel(level: Int): Int = level.coerceIn(0, 4)
+
+    fun resolveCarrierName(
+        displayName: CharSequence?,
+        carrierName: CharSequence?,
+        networkOperatorName: String?,
+        slotIndex: Int,
+    ): String {
+        val raw = listOf(displayName, carrierName, networkOperatorName)
+            .firstOrNull { !it.isNullOrBlank() }
+            ?.toString()
+            ?.trim()
+            .orEmpty()
+        return raw.ifEmpty { "SIM ${slotIndex + 1}" }
+    }
+}
+
 /**
  * Pure classification — no Android types in sight, so the JVM golden tests
  * verify it without a device (PROJECT.md §12 G6 discipline). The repository

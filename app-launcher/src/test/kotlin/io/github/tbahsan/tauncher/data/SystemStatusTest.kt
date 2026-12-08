@@ -61,4 +61,20 @@ class SystemStatusTest {
     fun percentNeverExceeds100() {
         assertEquals(100, BatteryMath.percent(120, 100))
     }
+
+    // --- Dual-SIM helper golden tests ---
+
+    @Test
+    fun simSignalClampsToZeroThroughFour() {
+        assertEquals(0, SimStatusHelper.clampSignalLevel(-2))
+        assertEquals(2, SimStatusHelper.clampSignalLevel(2))
+        assertEquals(4, SimStatusHelper.clampSignalLevel(9))
+    }
+
+    @Test
+    fun simCarrierNameResolvesWithCleanFallbacks() {
+        assertEquals("Grameenphone", SimStatusHelper.resolveCarrierName(" Grameenphone ", "GP", "47001", 0))
+        assertEquals("Robi", SimStatusHelper.resolveCarrierName(null, "Robi", "47002", 1))
+        assertEquals("SIM 2", SimStatusHelper.resolveCarrierName("", "  ", null, 1))
+    }
 }

@@ -4,6 +4,8 @@ import io.github.tbahsan.tauncher.theming.AnalogClockStyle
 import io.github.tbahsan.tauncher.theming.BadgeStyle
 import io.github.tbahsan.tauncher.theming.BuiltInIconStyle
 import io.github.tbahsan.tauncher.theming.CalendarSystem
+import io.github.tbahsan.tauncher.theming.ClockAlignment
+import io.github.tbahsan.tauncher.theming.ClockSize
 import io.github.tbahsan.tauncher.theming.ClockStyle
 import io.github.tbahsan.tauncher.theming.ClockTimeFormat
 import io.github.tbahsan.tauncher.theming.DoubleTapAction
@@ -70,9 +72,15 @@ object BackupCodec {
             append("    \"iconStyle\": ").append(jsonStr(s.iconStyle.name)).append(",\n")
             append("    \"iconPackPackage\": ").append(jsonNullableStr(s.iconPackPackage)).append(",\n")
             append("    \"clockStyle\": ").append(jsonStr(s.clockStyle.name)).append(",\n")
+            append("    \"showHomeClock\": ").append(s.showHomeClock).append(",\n")
+            append("    \"clockAlignment\": ").append(jsonStr(s.clockAlignment.name)).append(",\n")
+            append("    \"clockScale\": ").append(jsonStr(s.clockScale.name)).append(",\n")
+            append("    \"showClockDate\": ").append(s.showClockDate).append(",\n")
+            append("    \"showClockSeconds\": ").append(s.showClockSeconds).append(",\n")
             append("    \"analogClockStyle\": ").append(jsonStr(s.analogClockStyle.name)).append(",\n")
             append("    \"fontChoice\": ").append(jsonStr(s.fontChoice.name)).append(",\n")
             append("    \"showStatusStrip\": ").append(s.showStatusStrip).append(",\n")
+            append("    \"showStatusSim\": ").append(s.showStatusSim).append(",\n")
             append("    \"showStatusClock\": ").append(s.showStatusClock).append(",\n")
             append("    \"showStatusNetworkSpeed\": ").append(s.showStatusNetworkSpeed).append(",\n")
             append("    \"showWidgets\": ").append(s.showWidgets).append(",\n")
@@ -164,10 +172,16 @@ object BackupCodec {
             iconStyle = enumOrDefault(sMap["iconStyle"], BuiltInIconStyle.entries, defaults.iconStyle),
             iconPackPackage = sMap["iconPackPackage"] as? String,
             clockStyle = enumOrDefault(sMap["clockStyle"], ClockStyle.entries, defaults.clockStyle),
+            showHomeClock = (sMap["showHomeClock"] as? Boolean) ?: defaults.showHomeClock,
+            clockAlignment = enumOrDefault(sMap["clockAlignment"], ClockAlignment.entries, defaults.clockAlignment),
+            clockScale = enumOrDefault(sMap["clockScale"], ClockSize.entries, defaults.clockScale),
+            showClockDate = (sMap["showClockDate"] as? Boolean) ?: defaults.showClockDate,
+            showClockSeconds = (sMap["showClockSeconds"] as? Boolean) ?: defaults.showClockSeconds,
             analogClockStyle = enumOrDefault(sMap["analogClockStyle"], AnalogClockStyle.entries, defaults.analogClockStyle),
             fontChoice = if (parsedFont == FontChoice.CUSTOM) FontChoice.SANS else parsedFont,
             customFontPath = null,
             showStatusStrip = (sMap["showStatusStrip"] as? Boolean) ?: defaults.showStatusStrip,
+            showStatusSim = (sMap["showStatusSim"] as? Boolean) ?: defaults.showStatusSim,
             showStatusClock = (sMap["showStatusClock"] as? Boolean) ?: defaults.showStatusClock,
             showStatusNetworkSpeed = (sMap["showStatusNetworkSpeed"] as? Boolean) ?: defaults.showStatusNetworkSpeed,
             showWidgets = (sMap["showWidgets"] as? Boolean) ?: defaults.showWidgets,

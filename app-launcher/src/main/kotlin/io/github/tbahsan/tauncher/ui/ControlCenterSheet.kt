@@ -1,4 +1,4 @@
-package io.github.tbahsan.tauncher.ui
+﻿package io.github.tbahsan.tauncher.ui
 
 import android.app.Activity
 import android.content.Context
@@ -9,22 +9,29 @@ import android.media.AudioManager
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -46,37 +53,48 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tbahsan.tauncher.R
+import io.github.tbahsan.tauncher.data.BatteryState
 import io.github.tbahsan.tauncher.theming.DesignTokens
 import io.github.tbahsan.tauncher.theming.DrawerMotionEffect
 import io.github.tbahsan.tauncher.theming.LauncherSettings
 import io.github.tbahsan.tauncher.theming.MotionTokens
 import io.github.tbahsan.tauncher.theming.ThemeMode
+import kotlinx.coroutines.flow.StateFlow
+import java.time.LocalTime
 import kotlin.math.roundToInt
 
 /**
- * Bespoke Monochrome Geometry Quick Hub (v0.4.0):
- * Frosted glass overlay with architectural quick tiles (Theme, Girih, All-Apps pill,
- * Torch, Lock Screen, Customize Studio), tactile pill bars for Brightness & Volume,
- * and icon-first system panel shortcuts.
+ * Premium Monochrome Bento Control Center:
+ * - Floating frosted Bento glass card with swipe-up-to-dismiss & spring entrance
+ * - Left 2Ã—2 Connectivity & Quick Actions Bento (Wi-Fi, Bluetooth, Torch, Lock)
+ * - Right twin tall Vertical Capsule Sliders (Brightness + Media Volume)
+ * - Sleek single-row Launcher Mode pills (Theme, Girih, All Apps, Display)
  */
 @Composable
 fun ControlCenterOverlay(
     settings: LauncherSettings,
+    battery: StateFlow<BatteryState>,
     onDismiss: () -> Unit,
     onSaveSettings: (LauncherSettings) -> Unit,
     onOpenCustomize: () -> Unit,
+    onOpenAdvancedSettings: () -> Unit,
     onLockScreen: () -> Unit,
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
     val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val cs = MaterialTheme.colorScheme
+    val bat by battery.collectAsStateWithLifecycle()
+    val timeFormatter = rememberClockFormatter(settings.clockTimeFormat)
 
     val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
     val maxVol = remember(audio) { audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC)?.coerceAtLeast(1) ?: 15 }
@@ -88,7 +106,11 @@ fun ControlCenterOverlay(
 
     var brightness by remember(activity) {
         val current = activity?.window?.attributes?.screenBrightness ?: -1f
-        mutableFloatStateOf(if (current in 0f..1f) current else 0.5f)
+        mutableFloatStateOf(if (current in 0f..1f) current else 0.55f)
+    }
+    var brightnessAuto by remember(activity) {
+        val current = activity?.window?.attributes?.screenBrightness ?: -1f
+        mutableStateOf(current < 0f)
     }
 
     val cameraManager = remember(context) { context.getSystemService(CameraManager::class.java) }
@@ -119,7 +141,7 @@ fun ControlCenterOverlay(
         if (settings.hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
 
-    val surfaceAlpha = if (settings.frostedGlass) DesignTokens.FrostedSurfaceAlpha else 0.96f
+    val surfaceAlpha = if (settings.frostedGlass) 0.84f else 0.96f
     val reduceMotion = remember(context) {
         runCatching {
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
@@ -130,124 +152,143 @@ fun ControlCenterOverlay(
     LaunchedEffect(Unit) { entered = true }
     val enterFrac by animateFloatAsState(
         targetValue = if (entered) 1f else 0f,
-        animationSpec = tween(durationMillis = if (settings.controlCenterEffect == DrawerMotionEffect.NONE) 0 else ccAnimMs),
+        animationSpec = if (settings.controlCenterEffect == DrawerMotionEffect.NONE || ccAnimMs == 0) {
+            tween(0)
+        } else {
+            spring(dampingRatio = 0.84f, stiffness = 420f)
+        },
         label = "ccEnter",
     )
+
+    val dismissSwipePx = with(density) { 46.dp.toPx() }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(cs.background.copy(alpha = 0.42f * enterFrac))
-            .clickable(onClick = onDismiss),
+            .background(cs.background.copy(alpha = 0.48f * enterFrac))
+            .pointerInput(Unit) {
+                var dy = 0f
+                detectVerticalDragGestures(
+                    onDragStart = { dy = 0f },
+                    onVerticalDrag = { _, dragAmount ->
+                        dy += dragAmount
+                        if (dy < -dismissSwipePx) {
+                            onDismiss()
+                        }
+                    },
+                )
+            }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+            ),
     ) {
         Surface(
-            shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
+            shape = RoundedCornerShape(30.dp),
             color = cs.surface.copy(alpha = surfaceAlpha),
-            border = BorderStroke(1.dp, cs.outline.copy(alpha = DesignTokens.HairlineAlpha)),
+            border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.22f)),
+            shadowElevation = 18.dp,
             modifier = Modifier
                 .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 10.dp)
                 .align(Alignment.TopCenter)
                 .graphicsLayer {
-                    alpha = enterFrac
+                    alpha = enterFrac.coerceIn(0f, 1f)
                     if (settings.controlCenterEffect == DrawerMotionEffect.SLIDE) {
-                        translationY = (1f - enterFrac) * -320f
+                        translationY = (1f - enterFrac) * -280f
                     }
                 }
-                .clickable(enabled = false) {},
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                ),
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // Header row
+                // Quiet premium header
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.control_center_title),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold,
+                            text = LocalTime.now().format(timeFormatter),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Medium,
                             color = cs.onSurface,
                         )
                         Text(
-                            text = stringResource(R.string.cc_subtitle),
-                            style = MaterialTheme.typography.labelSmall,
+                            text = stringResource(R.string.battery_percent, bat.percent),
+                            style = MaterialTheme.typography.labelMedium,
                             color = cs.onSurfaceVariant,
                         )
                     }
-                    Surface(
-                        shape = CircleShape,
-                        color = cs.surfaceVariant.copy(alpha = 0.7f),
-                        modifier = Modifier.clickable(onClick = onDismiss),
-                    ) {
-                        Box(modifier = Modifier.padding(10.dp)) {
-                            TauncherIcon(TauncherGlyph.CLOSE, tint = cs.onSurface, size = 16.dp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Surface(
+                            shape = CircleShape,
+                            color = cs.surfaceVariant.copy(alpha = 0.55f),
+                            border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.14f)),
+                            modifier = Modifier.clip(CircleShape).clickable {
+                                tick()
+                                onDismiss()
+                                onOpenCustomize()
+                            },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                TauncherIcon(TauncherGlyph.CUSTOMIZE, tint = cs.onSurface, size = 15.dp)
+                                Text(stringResource(R.string.cc_live_studio), style = MaterialTheme.typography.labelMedium, color = cs.onSurface)
+                            }
                         }
+                        BentoHeaderIconButton(
+                            glyph = TauncherGlyph.SETTINGS,
+                            onClick = {
+                                tick()
+                                onDismiss()
+                                onOpenAdvancedSettings()
+                            },
+                        )
                     }
                 }
 
-                // 2x3 Architectural Quick Hub Tiles
+                // Quick actions (clean row)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    val nextTheme = when (settings.themeMode) {
-                        ThemeMode.SYSTEM -> ThemeMode.DARK
-                        ThemeMode.DARK -> ThemeMode.LIGHT
-                        ThemeMode.LIGHT -> ThemeMode.SYSTEM
-                    }
-                    QuickHubTile(
-                        glyph = TauncherGlyph.THEME,
-                        title = stringResource(R.string.settings_theme),
-                        subtitle = settings.themeMode.label,
-                        active = settings.themeMode != ThemeMode.SYSTEM,
-                        modifier = Modifier.weight(1f),
+                    BentoActionCircle(
+                        glyph = TauncherGlyph.WIFI,
+                        label = stringResource(R.string.cc_panel_internet),
+                        active = false,
                         onClick = {
                             tick()
-                            onSaveSettings(settings.copy(themeMode = nextTheme))
+                            launchSystemPanel(context, Settings.Panel.ACTION_INTERNET_CONNECTIVITY, Settings.ACTION_WIFI_SETTINGS)
                         },
                     )
-                    QuickHubTile(
-                        glyph = TauncherGlyph.GIRIH,
-                        title = stringResource(R.string.cc_tile_girih),
-                        subtitle = if (settings.geometryEnabled) settings.girihPattern.label else stringResource(R.string.cc_off),
-                        active = settings.geometryEnabled,
-                        modifier = Modifier.weight(1f),
+                    BentoActionCircle(
+                        glyph = TauncherGlyph.BLUETOOTH,
+                        label = stringResource(R.string.cc_panel_bluetooth),
+                        active = false,
                         onClick = {
                             tick()
-                            onSaveSettings(settings.copy(geometryEnabled = !settings.geometryEnabled))
+                            launchSystemPanel(context, Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_SETTINGS)
                         },
                     )
-                    QuickHubTile(
-                        glyph = TauncherGlyph.ALL_APPS,
-                        title = stringResource(R.string.cc_tile_all_apps),
-                        subtitle = if (settings.showAllAppsButton) stringResource(R.string.cc_shown) else stringResource(R.string.cc_hidden),
-                        active = settings.showAllAppsButton,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            tick()
-                            onSaveSettings(settings.copy(showAllAppsButton = !settings.showAllAppsButton))
-                        },
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
                     if (flashCameraId != null) {
-                        QuickHubTile(
+                        BentoActionCircle(
                             glyph = TauncherGlyph.TORCH,
-                            title = stringResource(R.string.cc_torch),
-                            subtitle = if (torchOn) stringResource(R.string.cc_on) else stringResource(R.string.cc_off),
+                            label = stringResource(R.string.cc_torch),
                             active = torchOn,
-                            modifier = Modifier.weight(1f),
                             onClick = {
                                 tick()
                                 val enable = !torchOn
@@ -258,49 +299,36 @@ fun ControlCenterOverlay(
                                 if (ok) torchOn = enable
                             },
                         )
+                    } else {
+                        BentoActionCircle(
+                            glyph = TauncherGlyph.DISPLAY,
+                            label = stringResource(R.string.cc_panel_display),
+                            active = false,
+                            onClick = {
+                                tick()
+                                launchSystemPanel(context, Settings.ACTION_DISPLAY_SETTINGS, Settings.ACTION_SETTINGS)
+                            },
+                        )
                     }
-                    QuickHubTile(
+                    BentoActionCircle(
                         glyph = TauncherGlyph.LOCK,
-                        title = stringResource(R.string.double_tap_lock),
-                        subtitle = stringResource(R.string.cc_tap_lock),
+                        label = stringResource(R.string.cc_lock_short),
                         active = false,
-                        modifier = Modifier.weight(1f),
                         onClick = {
                             tick()
                             onDismiss()
                             onLockScreen()
                         },
                     )
-                    QuickHubTile(
-                        glyph = TauncherGlyph.CUSTOMIZE,
-                        title = stringResource(R.string.cc_tile_customize),
-                        subtitle = stringResource(R.string.cc_live_studio),
-                        active = false,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            tick()
-                            onDismiss()
-                            onOpenCustomize()
-                        },
-                    )
                 }
 
-                // Architectural pill sliders: Brightness + Volume
-                PillLevelBar(
+                // Slim sliders
+                SlimSliderRow(
                     glyph = TauncherGlyph.BRIGHTNESS,
-                    label = stringResource(R.string.cc_brightness, (brightness * 100).roundToInt()),
+                    label = if (brightnessAuto) stringResource(R.string.cc_brightness_auto) else "${(brightness * 100).roundToInt()}%",
                     value = brightness,
-                    trailingActionLabel = stringResource(R.string.cc_brightness_auto),
-                    onTrailingAction = {
-                        tick()
-                        brightness = 0.5f
-                        activity?.window?.let { win ->
-                            val params = win.attributes
-                            params.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
-                            win.attributes = params
-                        }
-                    },
                     onValueChange = { level ->
+                        brightnessAuto = false
                         brightness = level.coerceIn(0.05f, 1.0f)
                         activity?.window?.let { win ->
                             val params = win.attributes
@@ -308,14 +336,21 @@ fun ControlCenterOverlay(
                             win.attributes = params
                         }
                     },
+                    onIconClick = {
+                        tick()
+                        brightnessAuto = true
+                        brightness = 0.55f
+                        activity?.window?.let { win ->
+                            val params = win.attributes
+                            params.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                            win.attributes = params
+                        }
+                    },
                 )
-
-                PillLevelBar(
+                SlimSliderRow(
                     glyph = TauncherGlyph.VOLUME,
-                    label = stringResource(R.string.cc_volume, (volume * 100).roundToInt()),
+                    label = "${(volume * 100).roundToInt()}%",
                     value = volume,
-                    trailingActionLabel = null,
-                    onTrailingAction = null,
                     onValueChange = { fraction ->
                         volume = fraction.coerceIn(0f, 1f)
                         audio?.setStreamVolume(
@@ -324,44 +359,68 @@ fun ControlCenterOverlay(
                             0,
                         )
                     },
+                    onIconClick = {
+                        tick()
+                        launchSystemPanel(context, Settings.ACTION_SOUND_SETTINGS, Settings.ACTION_SETTINGS)
+                    },
                 )
 
-                // System panel handoffs (icon-first architectural row)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.cc_system_panels),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = cs.onSurfaceVariant,
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        SystemPanelButton(
-                            glyph = TauncherGlyph.WIFI,
-                            label = stringResource(R.string.cc_panel_internet),
-                            modifier = Modifier.weight(1f),
-                            onClick = { launchSystemPanel(context, Settings.Panel.ACTION_INTERNET_CONNECTIVITY, Settings.ACTION_WIFI_SETTINGS) },
-                        )
-                        SystemPanelButton(
-                            glyph = TauncherGlyph.BLUETOOTH,
-                            label = stringResource(R.string.cc_panel_bluetooth),
-                            modifier = Modifier.weight(1f),
-                            onClick = { launchSystemPanel(context, Settings.ACTION_BLUETOOTH_SETTINGS, Settings.ACTION_SETTINGS) },
-                        )
-                        SystemPanelButton(
-                            glyph = TauncherGlyph.DISPLAY,
-                            label = stringResource(R.string.cc_panel_display),
-                            modifier = Modifier.weight(1f),
-                            onClick = { launchSystemPanel(context, Settings.ACTION_DISPLAY_SETTINGS, Settings.ACTION_SETTINGS) },
-                        )
-                        SystemPanelButton(
-                            glyph = TauncherGlyph.SOUND,
-                            label = stringResource(R.string.cc_panel_sound),
-                            modifier = Modifier.weight(1f),
-                            onClick = { launchSystemPanel(context, Settings.ACTION_SOUND_SETTINGS, Settings.ACTION_SETTINGS) },
-                        )
+                // Minimal launcher toggles
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val nextTheme = when (settings.themeMode) {
+                        ThemeMode.SYSTEM -> ThemeMode.DARK
+                        ThemeMode.DARK -> ThemeMode.LIGHT
+                        ThemeMode.LIGHT -> ThemeMode.SYSTEM
                     }
+                    BentoCompactPill(
+                        glyph = TauncherGlyph.THEME,
+                        label = settings.themeMode.label,
+                        active = settings.themeMode != ThemeMode.SYSTEM,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            tick()
+                            onSaveSettings(settings.copy(themeMode = nextTheme))
+                        },
+                    )
+                    BentoCompactPill(
+                        glyph = TauncherGlyph.GIRIH,
+                        label = stringResource(R.string.cc_girih_short),
+                        active = settings.geometryEnabled,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            tick()
+                            onSaveSettings(settings.copy(geometryEnabled = !settings.geometryEnabled))
+                        },
+                    )
+                    BentoCompactPill(
+                        glyph = TauncherGlyph.ALL_APPS,
+                        label = stringResource(R.string.cc_all_apps_short),
+                        active = settings.showAllAppsButton,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            tick()
+                            onSaveSettings(settings.copy(showAllAppsButton = !settings.showAllAppsButton))
+                        },
+                    )
+                }
+
+                // Tactile dismiss handle
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(36.dp)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(cs.onSurface.copy(alpha = 0.28f)),
+                    )
                 }
             }
         }
@@ -369,150 +428,161 @@ fun ControlCenterOverlay(
 }
 
 @Composable
-private fun QuickHubTile(
+private fun BentoHeaderIconButton(
     glyph: TauncherGlyph,
-    title: String,
-    subtitle: String,
+    onClick: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        shape = CircleShape,
+        color = cs.surfaceVariant.copy(alpha = 0.62f),
+        border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.16f)),
+        modifier = Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            TauncherIcon(glyph = glyph, tint = cs.onSurface, size = 16.dp)
+        }
+    }
+}
+
+@Composable
+private fun BentoActionCircle(
+    glyph: TauncherGlyph,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    val circleBg = if (active) cs.onSurface else cs.surface.copy(alpha = 0.72f)
+    val iconTint = if (active) cs.surface else cs.onSurface
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .width(64.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 2.dp),
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = circleBg,
+            border = BorderStroke(1.dp, cs.outline.copy(alpha = if (active) 0f else 0.18f)),
+            modifier = Modifier.size(46.dp),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                TauncherIcon(glyph = glyph, tint = iconTint, size = 20.dp)
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = cs.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun SlimSliderRow(
+    glyph: TauncherGlyph,
+    label: String,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    onIconClick: () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    var widthPx by remember { mutableFloatStateOf(1f) }
+    val clamped = value.coerceIn(0f, 1f)
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = cs.surfaceVariant.copy(alpha = 0.40f),
+        border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.14f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    onValueChange((down.position.x / widthPx).coerceIn(0f, 1f))
+                    drag(down.id) { change ->
+                        change.consume()
+                        onValueChange((change.position.x / widthPx).coerceIn(0f, 1f))
+                    }
+                }
+            },
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(clamped)
+                    .background(cs.onSurface.copy(alpha = 0.14f)),
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onIconClick),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    TauncherIcon(glyph = glyph, tint = cs.onSurface, size = 17.dp)
+                }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = cs.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BentoCompactPill(
+    glyph: TauncherGlyph,
+    label: String,
     active: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    val bg = if (active) cs.onSurface else cs.surfaceVariant.copy(alpha = 0.65f)
+    val bg = if (active) cs.onSurface else cs.surfaceVariant.copy(alpha = 0.45f)
     val fg = if (active) cs.surface else cs.onSurface
-    val subFg = if (active) cs.surface.copy(alpha = 0.72f) else cs.onSurfaceVariant
 
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = bg,
-        border = BorderStroke(1.dp, cs.outline.copy(alpha = if (active) 0f else DesignTokens.HairlineAlpha)),
-        modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick),
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            TauncherIcon(glyph = glyph, tint = fg, size = 18.dp)
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = fg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = subFg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun PillLevelBar(
-    glyph: TauncherGlyph,
-    label: String,
-    value: Float,
-    trailingActionLabel: String?,
-    onTrailingAction: (() -> Unit)?,
-    onValueChange: (Float) -> Unit,
-) {
-    val cs = MaterialTheme.colorScheme
-    var widthPx by remember { mutableStateOf(1f) }
-    val clamped = value.coerceIn(0f, 1f)
-
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = cs.surfaceVariant.copy(alpha = 0.58f),
-        border = BorderStroke(1.dp, cs.outline.copy(alpha = DesignTokens.HairlineAlpha)),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures { change, _ ->
-                    change.consume()
-                    onValueChange((change.position.x / widthPx).coerceIn(0f, 1f))
-                }
-            },
-    ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            // Active fill bar
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(clamped)
-                    .height(52.dp)
-                    .background(cs.onSurface.copy(alpha = 0.16f)),
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                TauncherIcon(glyph = glyph, tint = cs.onSurface, size = 18.dp)
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = cs.onSurface,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (trailingActionLabel != null && onTrailingAction != null) {
-                    Surface(
-                        shape = CircleShape,
-                        color = cs.surface.copy(alpha = 0.7f),
-                        modifier = Modifier.clickable(onClick = onTrailingAction),
-                    ) {
-                        Text(
-                            text = trailingActionLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = cs.onSurface,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SystemPanelButton(
-    glyph: TauncherGlyph,
-    label: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val cs = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = cs.surfaceVariant.copy(alpha = 0.55f),
-        border = BorderStroke(1.dp, cs.outline.copy(alpha = DesignTokens.HairlineAlpha)),
+        color = bg,
+        border = BorderStroke(1.dp, cs.outline.copy(alpha = if (active) 0f else 0.16f)),
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 9.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            TauncherIcon(glyph = glyph, tint = cs.onSurface, size = 18.dp)
+            TauncherIcon(glyph = glyph, tint = fg, size = 16.dp)
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = cs.onSurface,
+                color = fg,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

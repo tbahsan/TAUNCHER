@@ -145,6 +145,12 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        val requestPhonePerm = registerForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+        ) { _ ->
+            viewModel.refreshSimStatus()
+        }
+
         val pickWallpaper = registerForActivityResult(
             ActivityResultContracts.PickVisualMedia(),
         ) { uri ->
@@ -362,6 +368,8 @@ class MainActivity : ComponentActivity() {
                     notificationPreviews = viewModel.notificationPreviews,
                     battery = viewModel.battery,
                     network = viewModel.network,
+                    simSlots = viewModel.simSlots,
+                    hasPhonePermission = viewModel.hasPhonePermission,
                     settings = settings,
                     layout = layout,
                     editMode = editMode,
@@ -372,6 +380,7 @@ class MainActivity : ComponentActivity() {
                     appWidgetHost = appWidgetHost,
                     appWidgetManager = appWidgetManager,
                     onSetEditMode = { editMode = it },
+                    onRequestPhonePermission = { requestPhonePerm.launch(Manifest.permission.READ_PHONE_STATE) },
                     onDrawerPullDelta = { deltaUp ->
                         isPullingDrawer = true
                         pullFraction = (pullFraction + deltaUp / pullSpanPx).coerceIn(0f, 1f)
@@ -385,7 +394,14 @@ class MainActivity : ComponentActivity() {
                         pullFraction = 0f
                     },
                     onConsumeExternalDrag = { externalDragApp = null },
-                    onAppClick = { pkg -> viewModel.launch(this, pkg) },
+                    onAppClick = { pkg ->
+                        if (pkg == packageName) {
+                            customizeStudioTab = 0
+                            customizeStudioOpen = true
+                        } else {
+                            viewModel.launch(this, pkg)
+                        }
+                    },
                     onOpenDrawer = { focusSearch ->
                         focusDrawerSearch = focusSearch
                         drawerOpen = true
@@ -402,7 +418,7 @@ class MainActivity : ComponentActivity() {
                     },
                     onOpenAdvancedSettings = { settingsOpen = true },
                     onMovePlacement = { id, p, c, r -> viewModel.movePlacement(id, p, c, r) },
-                    onResizePlacement = { id, w, h -> viewModel.resizePlacement(id, w, h) },
+                    onResizePlacement = { id, c, r, w, h -> viewModel.resizePlacement(id, c, r, w, h) },
                     onRemovePlacement = { id ->
                         val removed = livePlacements.firstOrNull { it.id == id }
                         if (removed?.kind?.name == "HOST_WIDGET") {
@@ -482,7 +498,12 @@ class MainActivity : ComponentActivity() {
                         onAppClick = { pkg ->
                             drawerOpen = false
                             pullFraction = 0f
-                            viewModel.launch(this, pkg)
+                            if (pkg == packageName) {
+                                customizeStudioTab = 0
+                                customizeStudioOpen = true
+                            } else {
+                                viewModel.launch(this, pkg)
+                            }
                         },
                         onDragOutToHome = { app, ptr ->
                             drawerOpen = false
@@ -519,12 +540,14 @@ class MainActivity : ComponentActivity() {
                 if (controlCenterOpen) {
                     ControlCenterOverlay(
                         settings = settings,
+                        battery = viewModel.battery,
                         onDismiss = { controlCenterOpen = false },
                         onSaveSettings = { updated -> viewModel.saveSettings(updated) },
                         onOpenCustomize = {
                             customizeStudioTab = 0
                             customizeStudioOpen = true
                         },
+                        onOpenAdvancedSettings = { settingsOpen = true },
                         onLockScreen = { lockScreen() },
                     )
                 }

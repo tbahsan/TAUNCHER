@@ -58,7 +58,6 @@ class AppRepository(private val context: Context) {
                 )
             }
             .distinctBy { it.packageName }
-            .filter { it.packageName != context.packageName }
             .sortedBy { it.label.lowercase() }
             .toList()
     }

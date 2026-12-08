@@ -28,11 +28,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -69,12 +69,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -84,8 +86,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.tbahsan.tauncher.R
 import io.github.tbahsan.tauncher.data.AgendaEvent
@@ -100,13 +104,18 @@ import io.github.tbahsan.tauncher.data.WeatherSnapshot
 import io.github.tbahsan.tauncher.service.NotificationBadgeStore
 import io.github.tbahsan.tauncher.service.TauncherNotificationListener
 import io.github.tbahsan.tauncher.theming.AnalogClockStyle
+import io.github.tbahsan.tauncher.theming.BuiltInIconStyle
 import io.github.tbahsan.tauncher.theming.BuiltInWidgetKind
 import io.github.tbahsan.tauncher.theming.CalendarSystem
+import io.github.tbahsan.tauncher.theming.ClockAlignment
+import io.github.tbahsan.tauncher.theming.ClockSize
+import io.github.tbahsan.tauncher.theming.ClockStyle
 import io.github.tbahsan.tauncher.theming.ClockTimeFormat
 import io.github.tbahsan.tauncher.theming.DesignTokens
 import io.github.tbahsan.tauncher.theming.LauncherSettings
 import io.github.tbahsan.tauncher.theming.MotionTokens
 import io.github.tbahsan.tauncher.theming.SketchGraphics
+import io.github.tbahsan.tauncher.theming.ThemeMode
 import io.github.tbahsan.tauncher.theming.TripleCalendarLayout
 import io.github.tbahsan.tauncher.theming.WidgetBackground
 import io.github.tbahsan.tauncher.theming.WidgetBgOverride
@@ -125,7 +134,10 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 @Composable
-internal fun rememberClockFormatter(clockTimeFormat: ClockTimeFormat): DateTimeFormatter {
+internal fun rememberClockFormatter(
+    clockTimeFormat: ClockTimeFormat,
+    showSeconds: Boolean = false,
+): DateTimeFormatter {
     val context = LocalContext.current
     val use24h = when (clockTimeFormat) {
         ClockTimeFormat.SYSTEM -> DateFormat.is24HourFormat(context)
@@ -133,9 +145,66 @@ internal fun rememberClockFormatter(clockTimeFormat: ClockTimeFormat): DateTimeF
         ClockTimeFormat.H12 -> false
     }
     val locale = Locale.getDefault()
-    return remember(use24h, locale) {
-        DateTimeFormatter.ofPattern(if (use24h) "HH:mm" else "h:mm a", locale)
+    return remember(use24h, locale, showSeconds) {
+        val pattern = when {
+            use24h && showSeconds -> "HH:mm:ss"
+            use24h -> "HH:mm"
+            showSeconds -> "h:mm:ss a"
+            else -> "h:mm a"
+        }
+        DateTimeFormatter.ofPattern(pattern, locale)
     }
+}
+
+enum class WidgetAestheticKind { ORIGINAL, MONOCHROME, GIRIH, SKETCH, LINE }
+
+data class ResolvedWidgetAesthetic(
+    val kind: WidgetAestheticKind,
+    val colorAccent: Boolean,
+    val accentColor: Color,
+    val sketch: Boolean,
+)
+
+@Composable
+internal fun resolveWidgetAesthetic(
+    effectiveSkin: WidgetSkin,
+    iconStyle: BuiltInIconStyle,
+    themeMode: ThemeMode,
+): ResolvedWidgetAesthetic {
+    val sysDark = isSystemInDarkTheme()
+    val dark = when (themeMode) {
+        ThemeMode.DARK -> true
+        ThemeMode.LIGHT -> false
+        ThemeMode.SYSTEM -> sysDark
+    }
+    val kind = when (effectiveSkin) {
+        WidgetSkin.MATCH_ICONS -> when (iconStyle) {
+            BuiltInIconStyle.ORIGINAL -> WidgetAestheticKind.ORIGINAL
+            BuiltInIconStyle.MONOCHROME -> WidgetAestheticKind.MONOCHROME
+            BuiltInIconStyle.GIRIH, BuiltInIconStyle.GIRIH_COLOR -> WidgetAestheticKind.GIRIH
+            BuiltInIconStyle.SKETCH, BuiltInIconStyle.SKETCH_COLOR -> WidgetAestheticKind.SKETCH
+            BuiltInIconStyle.LINE, BuiltInIconStyle.LINE_COLOR -> WidgetAestheticKind.LINE
+        }
+        WidgetSkin.CRISP -> WidgetAestheticKind.ORIGINAL
+        WidgetSkin.MONOCHROME -> WidgetAestheticKind.MONOCHROME
+        WidgetSkin.GIRIH -> WidgetAestheticKind.GIRIH
+        WidgetSkin.SKETCH_MATCH -> WidgetAestheticKind.SKETCH
+        WidgetSkin.LINE -> WidgetAestheticKind.LINE
+    }
+    val colorAccent = iconStyle.hasColorAccent && effectiveSkin == WidgetSkin.MATCH_ICONS
+    val accent = when {
+        !colorAccent -> MaterialTheme.colorScheme.onSurface
+        kind == WidgetAestheticKind.GIRIH -> if (dark) Color(0xFFD9B65E) else Color(0xFF8C6614)
+        kind == WidgetAestheticKind.SKETCH -> if (dark) Color(0xFFE07D63) else Color(0xFFAC4127)
+        kind == WidgetAestheticKind.LINE -> if (dark) Color(0xFF72B7FF) else Color(0xFF2160A8)
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    return ResolvedWidgetAesthetic(
+        kind = kind,
+        colorAccent = colorAccent,
+        accentColor = accent,
+        sketch = kind == WidgetAestheticKind.SKETCH,
+    )
 }
 
 @Composable
@@ -151,7 +220,7 @@ internal fun localizedPrayerName(id: PrayerSolarEngine.PrayerId): String = strin
 
 /**
  * Renders one grid-placed widget (built-in or system AppWidget) inside its `(spanCols × spanRows)`
- * home slot, honoring per-widget background, per-widget Sketch vs Crisp skin, and Edit Mode controls.
+ * home slot, honoring background opt-out, icon-pack aesthetic matching, and direct on-home editing.
  */
 @Composable
 fun GridWidgetCard(
@@ -164,10 +233,12 @@ fun GridWidgetCard(
     network: NetworkKind,
     reduceMotion: Boolean,
     editMode: Boolean,
+    selected: Boolean,
     appWidgetHost: AppWidgetHost?,
     appWidgetManager: AppWidgetManager?,
-    onOpenControls: () -> Unit,
+    onSelect: () -> Unit,
     onOpenSearchDrawer: () -> Unit,
+    onOpenCustomizeStudio: (tab: Int) -> Unit,
     onSaveQuickNote: (String) -> Unit,
     onRequestCalendarPermission: () -> Unit,
     onPickPhotoForWidget: (String) -> Unit,
@@ -185,19 +256,32 @@ fun GridWidgetCard(
         WidgetBgOverride.SOLID_CARD -> WidgetBackground.SOLID_CARD
     }
     val effectiveSkin = layout.widgetSkinOverrides[placement.id] ?: settings.widgetSkin
-    val sketch = effectiveSkin == WidgetSkin.SKETCH_MATCH
+    val aesthetic = resolveWidgetAesthetic(effectiveSkin, settings.iconStyle, settings.themeMode)
+    val sketch = aesthetic.sketch
+    val bgOptedOut = effectiveBg == WidgetBackground.TRANSPARENT
 
     val containerColor = when (effectiveBg) {
-        WidgetBackground.TRANSPARENT -> if (editMode) cs.surface.copy(alpha = 0.25f) else Color.Transparent
-        WidgetBackground.SOFT_SCRIM -> cs.surface.copy(alpha = 0.45f)
+        WidgetBackground.TRANSPARENT -> if (editMode && !selected) cs.surface.copy(alpha = 0.14f) else Color.Transparent
+        WidgetBackground.SOFT_SCRIM -> cs.surface.copy(alpha = 0.46f)
         WidgetBackground.SOLID_CARD -> cs.surface.copy(alpha = 0.94f)
     }
-    val crispBorder = when {
-        editMode && !sketch -> BorderStroke(1.2.dp, cs.onSurface.copy(alpha = 0.45f))
+    val borderStroke = when {
+        selected -> null // On-home resize frame handles selection highlight
+        editMode && !sketch -> BorderStroke(1.dp, cs.onSurface.copy(alpha = 0.35f))
+        bgOptedOut -> null
+        aesthetic.kind == WidgetAestheticKind.LINE -> BorderStroke(1.1.dp, aesthetic.accentColor.copy(alpha = 0.72f))
+        aesthetic.kind == WidgetAestheticKind.MONOCHROME -> BorderStroke(1.dp, cs.outline.copy(alpha = 0.36f))
+        aesthetic.kind == WidgetAestheticKind.GIRIH -> BorderStroke(1.dp, aesthetic.accentColor.copy(alpha = 0.45f))
         effectiveBg == WidgetBackground.SOLID_CARD && !sketch -> BorderStroke(1.dp, cs.outline.copy(alpha = 0.28f))
         else -> null
     }
-    val corner = RoundedCornerShape(DesignTokens.WidgetCorner)
+    val corner = RoundedCornerShape(
+        when (aesthetic.kind) {
+            WidgetAestheticKind.GIRIH -> 16.dp
+            WidgetAestheticKind.LINE -> 26.dp
+            else -> DesignTokens.WidgetCorner
+        },
+    )
 
     var editingNote by remember { mutableStateOf(false) }
     var noteDraft by remember(layout.quickNote) { mutableStateOf(layout.quickNote) }
@@ -205,46 +289,85 @@ fun GridWidgetCard(
     Surface(
         shape = corner,
         color = containerColor,
-        border = crispBorder,
+        border = borderStroke,
         modifier = modifier
             .fillMaxSize()
             .clip(corner)
             .drawBehind {
-                if (sketch) {
-                    with(SketchGraphics) {
-                        drawSketchRoundedFrame(
-                            color = cs.onSurface,
-                            cornerRadiusPx = DesignTokens.WidgetCorner.toPx(),
-                            alpha = if (editMode) 0.85f else 0.68f,
+                when {
+                    sketch && (!bgOptedOut || selected || editMode) -> {
+                        with(SketchGraphics) {
+                            drawSketchRoundedFrame(
+                                color = if (aesthetic.colorAccent) aesthetic.accentColor else cs.onSurface,
+                                cornerRadiusPx = DesignTokens.WidgetCorner.toPx(),
+                                alpha = if (selected) 0.85f else 0.68f,
+                            )
+                        }
+                    }
+                    sketch && bgOptedOut -> {
+                        // Opted out of background: minimal hand-inked corner drafting ticks only
+                        val tickColor = (if (aesthetic.colorAccent) aesthetic.accentColor else cs.onSurface).copy(alpha = 0.42f)
+                        val pad = 4.dp.toPx()
+                        val len = 10.dp.toPx()
+                        drawLine(tickColor, Offset(pad, pad), Offset(pad + len, pad), 1.2.dp.toPx(), StrokeCap.Round)
+                        drawLine(tickColor, Offset(pad, pad), Offset(pad, pad + len), 1.2.dp.toPx(), StrokeCap.Round)
+                        drawLine(tickColor, Offset(size.width - pad, size.height - pad), Offset(size.width - pad - len, size.height - pad), 1.2.dp.toPx(), StrokeCap.Round)
+                        drawLine(tickColor, Offset(size.width - pad, size.height - pad), Offset(size.width - pad, size.height - pad - len), 1.2.dp.toPx(), StrokeCap.Round)
+                    }
+                    aesthetic.kind == WidgetAestheticKind.GIRIH && !bgOptedOut -> {
+                        // Subtle chamfered inner girih corner brackets
+                        val gc = aesthetic.accentColor.copy(alpha = 0.42f)
+                        val p = 6.dp.toPx()
+                        val l = 10.dp.toPx()
+                        drawLine(gc, Offset(p, p + l), Offset(p + l, p), 1.1.dp.toPx(), StrokeCap.Round)
+                        drawLine(gc, Offset(size.width - p - l, p), Offset(size.width - p, p + l), 1.1.dp.toPx(), StrokeCap.Round)
+                        drawLine(gc, Offset(p, size.height - p - l), Offset(p + l, size.height - p), 1.1.dp.toPx(), StrokeCap.Round)
+                        drawLine(gc, Offset(size.width - p - l, size.height - p), Offset(size.width - p, size.height - p - l), 1.1.dp.toPx(), StrokeCap.Round)
+                    }
+                    aesthetic.kind == WidgetAestheticKind.LINE && bgOptedOut -> {
+                        // Subtle bottom hairline anchor when background is opted out
+                        drawLine(
+                            color = aesthetic.accentColor.copy(alpha = 0.28f),
+                            start = Offset(12.dp.toPx(), size.height - 2.dp.toPx()),
+                            end = Offset(size.width - 12.dp.toPx(), size.height - 2.dp.toPx()),
+                            strokeWidth = 1.dp.toPx(),
+                            cap = StrokeCap.Round,
                         )
                     }
                 }
             }
-            .combinedClickable(
-                onClick = {
-                    if (editMode) {
-                        onOpenControls()
-                    } else if (placement.kind == PlacementKind.BUILT_IN_WIDGET) {
-                        when (placement.key) {
-                            BuiltInWidgetKind.SEARCH_BAR.name -> onOpenSearchDrawer()
-                            BuiltInWidgetKind.QUICK_NOTE.name -> editingNote = true
-                            BuiltInWidgetKind.AGENDA.name -> onRequestCalendarPermission()
-                            BuiltInWidgetKind.PHOTOS.name -> onPickPhotoForWidget(placement.id)
-                        }
+            .clickable {
+                if (editMode || selected) {
+                    onSelect()
+                } else if (placement.kind == PlacementKind.BUILT_IN_WIDGET) {
+                    when (placement.key) {
+                        BuiltInWidgetKind.HERO_CLOCK.name -> onOpenCustomizeStudio(1)
+                        BuiltInWidgetKind.SEARCH_BAR.name -> onOpenSearchDrawer()
+                        BuiltInWidgetKind.QUICK_NOTE.name -> editingNote = true
+                        BuiltInWidgetKind.AGENDA.name -> onRequestCalendarPermission()
+                        BuiltInWidgetKind.PHOTOS.name -> onPickPhotoForWidget(placement.id)
                     }
-                },
-                onLongClick = onOpenControls,
-            ),
+                }
+            },
     ) {
-        Box(modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Box(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
             when (placement.kind) {
                 PlacementKind.BUILT_IN_WIDGET -> {
                     val kind = BuiltInWidgetKind.entries.firstOrNull { it.name == placement.key }
                     when (kind) {
+                        BuiltInWidgetKind.HERO_CLOCK -> HeroClockWidgetContent(
+                            now = now,
+                            today = today,
+                            settings = settings,
+                            aesthetic = aesthetic,
+                            compact = placement.spanCols <= 2,
+                            tall = placement.spanRows >= 2,
+                        )
+
                         BuiltInWidgetKind.ANALOG_CLOCK -> AnalogClockWidgetContent(
                             now = now,
                             style = settings.analogClockStyle,
-                            sketch = sketch,
+                            aesthetic = aesthetic,
                             compact = placement.spanCols <= 2,
                             timeFormatter = rememberClockFormatter(settings.clockTimeFormat),
                         )
@@ -253,20 +376,20 @@ fun GridWidgetCard(
                             today = today,
                             activeSystem = settings.calendarSystem,
                             layoutMode = settings.tripleCalendarLayout,
-                            sketch = sketch,
+                            aesthetic = aesthetic,
                         )
 
                         BuiltInWidgetKind.MOON_SUN -> MoonSunWidgetContent(
                             today = today,
                             cityId = settings.prayerCityId,
-                            sketch = sketch,
+                            aesthetic = aesthetic,
                             timeFormatter = rememberClockFormatter(settings.clockTimeFormat),
                         )
 
                         BuiltInWidgetKind.BATTERY -> BatteryWidgetContent(
                             battery = battery,
                             network = network,
-                            sketch = sketch,
+                            aesthetic = aesthetic,
                             compact = placement.spanCols <= 2,
                             motionScale = settings.motionScale,
                             reduceMotion = reduceMotion,
@@ -276,36 +399,36 @@ fun GridWidgetCard(
                             today = today,
                             now = now,
                             settings = settings,
-                            sketch = sketch,
+                            aesthetic = aesthetic,
                             timeFormatter = rememberClockFormatter(settings.clockTimeFormat),
                         )
 
                         BuiltInWidgetKind.WEATHER -> WeatherWidgetContent(
                             cityId = settings.prayerCityId,
                             tall = placement.spanRows >= 2,
-                            sketch = sketch,
+                            aesthetic = aesthetic,
                         )
 
                         BuiltInWidgetKind.AGENDA -> AgendaWidgetContent(
-                            sketch = sketch,
+                            aesthetic = aesthetic,
                             onGrantClick = onRequestCalendarPermission,
                         )
 
-                        BuiltInWidgetKind.SEARCH_BAR -> SearchBarWidgetContent(sketch = sketch)
+                        BuiltInWidgetKind.SEARCH_BAR -> SearchBarWidgetContent(aesthetic = aesthetic)
 
                         BuiltInWidgetKind.QUICK_NOTE -> QuickNoteWidgetContent(
                             note = layout.quickNote,
-                            sketch = sketch,
+                            aesthetic = aesthetic,
                         )
 
                         BuiltInWidgetKind.MEDIA -> MediaWidgetContent(
-                            sketch = sketch,
+                            aesthetic = aesthetic,
                             onOpenNotificationAccess = onOpenNotificationAccess,
                         )
 
                         BuiltInWidgetKind.PHOTOS -> PhotosWidgetContent(
                             uriString = layout.photoWidgetUris[placement.id],
-                            sketch = sketch,
+                            aesthetic = aesthetic,
                             onPickPhoto = { onPickPhotoForWidget(placement.id) },
                         )
 
@@ -342,23 +465,6 @@ fun GridWidgetCard(
 
                 else -> Unit
             }
-
-            if (editMode) {
-                Surface(
-                    shape = CircleShape,
-                    color = cs.onSurface,
-                    contentColor = cs.surface,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .clickable(onClick = onOpenControls),
-                ) {
-                    Text(
-                        text = "${placement.spanCols}×${placement.spanRows}",
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-                    )
-                }
-            }
         }
     }
 
@@ -387,110 +493,6 @@ fun GridWidgetCard(
             },
         )
     }
-}
-
-/**
- * Widget Controls Modal (Resize W×H, Background override, Skin override, Remove).
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun WidgetControlDialog(
-    placement: GridPlacement,
-    layout: HomeLayout,
-    maxCols: Int,
-    maxRows: Int,
-    onDismiss: () -> Unit,
-    onResize: (Int, Int) -> Unit,
-    onSetBgOverride: (WidgetBgOverride) -> Unit,
-    onSetSkinOverride: (WidgetSkin?) -> Unit,
-    onPickPhotoForWidget: (String) -> Unit,
-    onRemove: () -> Unit,
-) {
-    val currentBg = layout.widgetBgOverrides[placement.id] ?: WidgetBgOverride.INHERIT
-    val currentSkin = layout.widgetSkinOverrides[placement.id]
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.widget_controls_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text(
-                    text = stringResource(R.string.widget_resize_label, placement.spanCols, placement.spanRows),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.widget_width_short), style = MaterialTheme.typography.labelMedium)
-                    OutlinedButton(
-                        enabled = placement.spanCols > 1,
-                        onClick = { onResize(placement.spanCols - 1, placement.spanRows) },
-                    ) { Text("−") }
-                    OutlinedButton(
-                        enabled = placement.spanCols < maxCols,
-                        onClick = { onResize(placement.spanCols + 1, placement.spanRows) },
-                    ) { Text("+") }
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.widget_height_short), style = MaterialTheme.typography.labelMedium)
-                    OutlinedButton(
-                        enabled = placement.spanRows > 1,
-                        onClick = { onResize(placement.spanCols, placement.spanRows - 1) },
-                    ) { Text("−") }
-                    OutlinedButton(
-                        enabled = placement.spanRows < minOf(maxRows, 3),
-                        onClick = { onResize(placement.spanCols, placement.spanRows + 1) },
-                    ) { Text("+") }
-                }
-
-                Text(stringResource(R.string.settings_widget_bg), style = MaterialTheme.typography.titleSmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (bg in WidgetBgOverride.entries) {
-                        TauncherOptionPill(
-                            label = bg.label,
-                            selected = currentBg == bg,
-                            onClick = { onSetBgOverride(bg) },
-                        )
-                    }
-                }
-
-                if (placement.kind == PlacementKind.BUILT_IN_WIDGET) {
-                    Text(stringResource(R.string.settings_widget_skin), style = MaterialTheme.typography.titleSmall)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        TauncherOptionPill(
-                            label = stringResource(R.string.widget_bg_inherit),
-                            selected = currentSkin == null,
-                            onClick = { onSetSkinOverride(null) },
-                        )
-                        for (sk in WidgetSkin.entries) {
-                            TauncherOptionPill(
-                                label = sk.label,
-                                selected = currentSkin == sk,
-                                onClick = { onSetSkinOverride(sk) },
-                            )
-                        }
-                    }
-                    if (placement.key == BuiltInWidgetKind.PHOTOS.name) {
-                        OutlinedButton(
-                            onClick = {
-                                onDismiss()
-                                onPickPhotoForWidget(placement.id)
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Text(stringResource(R.string.widget_photos_pick))
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
-        },
-        dismissButton = {
-            TextButton(onClick = {
-                onRemove()
-                onDismiss()
-            }) { Text(stringResource(R.string.remove_from_home)) }
-        },
-    )
 }
 
 /**
@@ -531,7 +533,7 @@ fun WidgetPickerSheet(
                 val cols = kind.defaultCols.coerceAtMost(maxCols)
                 val rows = kind.defaultRows
                 val glyph = when (kind) {
-                    BuiltInWidgetKind.ANALOG_CLOCK -> TauncherGlyph.CLOCK
+                    BuiltInWidgetKind.HERO_CLOCK, BuiltInWidgetKind.ANALOG_CLOCK -> TauncherGlyph.CLOCK
                     BuiltInWidgetKind.TRIPLE_CALENDAR, BuiltInWidgetKind.AGENDA -> TauncherGlyph.CALENDAR
                     BuiltInWidgetKind.MOON_SUN, BuiltInWidgetKind.WEATHER -> TauncherGlyph.WEATHER
                     BuiltInWidgetKind.BATTERY -> TauncherGlyph.DISPLAY
@@ -590,15 +592,378 @@ fun WidgetPickerSheet(
 // --- Built-in Widget Content Renderers ---
 
 @Composable
+private fun AestheticFontFamily(aesthetic: ResolvedWidgetAesthetic): FontFamily = when (aesthetic.kind) {
+    WidgetAestheticKind.SKETCH -> FontFamily.Serif
+    WidgetAestheticKind.MONOCHROME -> FontFamily.SansSerif
+    else -> MaterialTheme.typography.bodyMedium.fontFamily ?: FontFamily.Default
+}
+
+@Composable
+private fun AestheticBadgeBox(
+    aesthetic: ResolvedWidgetAesthetic,
+    active: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    val accent = if (active && aesthetic.colorAccent) aesthetic.accentColor else cs.onSurface
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(width = 36.dp, height = 20.dp)
+            .drawBehind {
+                val w = size.width
+                val h = size.height
+                when (aesthetic.kind) {
+                    WidgetAestheticKind.GIRIH -> {
+                        val cut = 5.dp.toPx()
+                        val p = Path().apply {
+                            moveTo(cut, 0f)
+                            lineTo(w - cut, 0f)
+                            lineTo(w, cut)
+                            lineTo(w, h - cut)
+                            lineTo(w - cut, h)
+                            lineTo(cut, h)
+                            lineTo(0f, h - cut)
+                            lineTo(0f, cut)
+                            close()
+                        }
+                        if (active) {
+                            drawPath(p, color = accent.copy(alpha = 0.16f))
+                        }
+                        drawPath(p, color = accent.copy(alpha = if (active) 0.9f else 0.35f), style = Stroke(width = 1.1.dp.toPx()))
+                    }
+                    WidgetAestheticKind.SKETCH -> {
+                        drawRoundRect(
+                            color = accent.copy(alpha = if (active) 0.9f else 0.38f),
+                            cornerRadius = CornerRadius(4.dp.toPx()),
+                            style = Stroke(width = 1.2.dp.toPx()),
+                        )
+                        drawLine(
+                            color = accent.copy(alpha = 0.35f),
+                            start = Offset(2.dp.toPx(), h + 1.5.dp.toPx()),
+                            end = Offset(w - 2.dp.toPx(), h + 1.5.dp.toPx()),
+                            strokeWidth = 0.9.dp.toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                    }
+                    WidgetAestheticKind.LINE -> {
+                        drawRoundRect(
+                            color = accent.copy(alpha = if (active) 0.95f else 0.32f),
+                            cornerRadius = CornerRadius(h / 2f),
+                            style = Stroke(width = 1.dp.toPx()),
+                        )
+                    }
+                    WidgetAestheticKind.MONOCHROME -> {
+                        if (active) {
+                            drawRoundRect(color = accent, cornerRadius = CornerRadius(6.dp.toPx()))
+                        } else {
+                            drawRoundRect(
+                                color = accent.copy(alpha = 0.28f),
+                                cornerRadius = CornerRadius(6.dp.toPx()),
+                                style = Stroke(width = 1.dp.toPx()),
+                            )
+                        }
+                    }
+                    WidgetAestheticKind.ORIGINAL -> {
+                        drawRoundRect(
+                            color = accent.copy(alpha = if (active) 0.18f else 0.08f),
+                            cornerRadius = CornerRadius(6.dp.toPx()),
+                        )
+                    }
+                }
+            },
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun HeroClockWidgetContent(
+    now: LocalTime,
+    today: LocalDate,
+    settings: LauncherSettings,
+    aesthetic: ResolvedWidgetAesthetic,
+    compact: Boolean,
+    tall: Boolean,
+) {
+    val cs = MaterialTheme.colorScheme
+    val ink = cs.onSurface
+    val muted = cs.onSurfaceVariant
+    val accent = if (aesthetic.colorAccent) aesthetic.accentColor else ink
+    val locale = Locale.getDefault()
+    val timeFormatter = rememberClockFormatter(settings.clockTimeFormat, settings.showClockSeconds)
+    val timeText = now.format(timeFormatter)
+
+    val dateLabel = remember(settings.calendarSystem, today, locale) {
+        CalendarEngine.format(settings.calendarSystem, today, locale)
+    }
+    val tripleLabels = remember(settings.tripleCalendarStrip, today, locale) {
+        if (!settings.tripleCalendarStrip) emptyList()
+        else listOf(
+            CalendarEngine.format(CalendarSystem.GREGORIAN, today, locale),
+            CalendarEngine.format(CalendarSystem.HIJRI, today, locale),
+            CalendarEngine.format(CalendarSystem.BANGLA, today, locale),
+        )
+    }
+    val prayerText = remember(
+        settings.prayerTimesEnabled,
+        settings.prayerCityId,
+        settings.prayerMethod,
+        settings.hanafiAsr,
+        today,
+        now,
+    ) {
+        if (!settings.prayerTimesEnabled) null
+        else {
+            val city = PrayerSolarEngine.cityById(settings.prayerCityId)
+            val times = PrayerSolarEngine.compute(today, city, settings.prayerMethod, settings.hanafiAsr)
+            val (nextId, nextTime) = PrayerSolarEngine.nextPrayerId(times, now)
+            nextId to nextTime
+        }
+    }
+
+    val family = AestheticFontFamily(aesthetic)
+    val sizeMult = when (settings.clockScale) {
+        ClockSize.COMPACT -> 0.84f
+        ClockSize.MEDIUM -> 1.0f
+        ClockSize.LARGE -> 1.18f
+    }
+    val hAlign = when (settings.clockAlignment) {
+        ClockAlignment.START -> Alignment.Start
+        ClockAlignment.CENTER -> Alignment.CenterHorizontally
+        ClockAlignment.END -> Alignment.End
+    }
+    val txtAlign = when (settings.clockAlignment) {
+        ClockAlignment.START -> TextAlign.Start
+        ClockAlignment.CENTER -> TextAlign.Center
+        ClockAlignment.END -> TextAlign.End
+    }
+
+    val dateSummaryBlock: @Composable () -> Unit = {
+        if (settings.showClockDate) {
+            if (tripleLabels.isNotEmpty()) {
+                Text(
+                    text = tripleLabels.joinToString("  ·  "),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = family),
+                    color = muted,
+                    maxLines = if (tall) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = txtAlign,
+                )
+            } else {
+                Text(
+                    text = dateLabel,
+                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = family),
+                    color = muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = txtAlign,
+                )
+            }
+            if (prayerText != null) {
+                val pName = localizedPrayerName(prayerText.first)
+                val pTime = prayerText.second.format(rememberClockFormatter(settings.clockTimeFormat))
+                Text(
+                    text = "$pName $pTime",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = family),
+                    color = accent.copy(alpha = 0.85f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = txtAlign,
+                )
+            }
+        }
+    }
+
+    when (settings.clockStyle) {
+        ClockStyle.HERO -> {
+            val baseSp = (if (tall) 52f else if (compact) 32f else 42f) * sizeMult
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = hAlign,
+            ) {
+                Text(
+                    text = timeText,
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontSize = baseSp.sp,
+                        lineHeight = (baseSp * 1.02f).sp,
+                        fontWeight = if (aesthetic.sketch) FontWeight.Normal else FontWeight.Light,
+                        letterSpacing = (-1.5).sp,
+                        fontFamily = family,
+                    ),
+                    color = ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (settings.showClockDate) {
+                    Spacer(Modifier.height(2.dp))
+                    dateSummaryBlock()
+                }
+            }
+        }
+
+        ClockStyle.MONO -> {
+            val hh = now.hour.let {
+                if (settings.clockTimeFormat == ClockTimeFormat.H12) {
+                    val h12 = it % 12
+                    if (h12 == 0) "12" else h12.toString().padStart(2, '0')
+                } else {
+                    it.toString().padStart(2, '0')
+                }
+            }
+            val mm = now.minute.toString().padStart(2, '0')
+            val stackSp = (if (tall) 40f else 25f) * sizeMult
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = when (settings.clockAlignment) {
+                    ClockAlignment.START -> Arrangement.spacedBy(14.dp)
+                    ClockAlignment.CENTER -> Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)
+                    ClockAlignment.END -> Arrangement.spacedBy(14.dp, Alignment.End)
+                },
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = hh,
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            fontSize = stackSp.sp,
+                            lineHeight = (stackSp * 0.94f).sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = if (aesthetic.sketch) FontFamily.Serif else FontFamily.Monospace,
+                        ),
+                        color = ink,
+                    )
+                    Text(
+                        text = mm,
+                        style = MaterialTheme.typography.headlineLarge.copy(
+                            fontSize = stackSp.sp,
+                            lineHeight = (stackSp * 0.94f).sp,
+                            fontWeight = FontWeight.Light,
+                            fontFamily = if (aesthetic.sketch) FontFamily.Serif else FontFamily.Monospace,
+                        ),
+                        color = accent.copy(alpha = 0.88f),
+                    )
+                }
+                if (!compact && settings.showClockDate) {
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(if (tall) 56.dp else 36.dp)
+                            .background(accent.copy(alpha = 0.28f)),
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        dateSummaryBlock()
+                    }
+                }
+            }
+        }
+
+        ClockStyle.HALO -> {
+            val baseSp = (if (tall) 56f else if (compact) 34f else 46f) * sizeMult
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = hAlign,
+            ) {
+                Text(
+                    text = timeText,
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontSize = baseSp.sp,
+                        lineHeight = (baseSp * 1.02f).sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = family,
+                        drawStyle = Stroke(width = 3.2f),
+                    ),
+                    color = accent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (settings.showClockDate) {
+                    Spacer(Modifier.height(2.dp))
+                    dateSummaryBlock()
+                }
+            }
+        }
+
+        ClockStyle.PLATE -> {
+            val baseSp = (if (tall) 40f else if (compact) 26f else 34f) * sizeMult
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = timeText,
+                    style = MaterialTheme.typography.displaySmall.copy(
+                        fontSize = baseSp.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = family,
+                    ),
+                    color = ink,
+                    maxLines = 1,
+                )
+                if (!compact && settings.showClockDate) {
+                    Spacer(Modifier.width(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(1.2.dp)
+                            .height(34.dp)
+                            .background(accent.copy(alpha = 0.35f)),
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = dateLabel,
+                            style = MaterialTheme.typography.labelMedium.copy(fontFamily = family),
+                            color = ink.copy(alpha = 0.88f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.End,
+                        )
+                        if (tripleLabels.size >= 3) {
+                            Text(
+                                text = "${tripleLabels[1]} · ${tripleLabels[2]}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = family),
+                                color = muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.End,
+                            )
+                        } else if (prayerText != null) {
+                            val pName = localizedPrayerName(prayerText.first)
+                            val pTime = prayerText.second.format(rememberClockFormatter(settings.clockTimeFormat))
+                            Text(
+                                text = "$pName $pTime",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = accent.copy(alpha = 0.85f),
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun AnalogClockWidgetContent(
     now: LocalTime,
     style: AnalogClockStyle,
-    sketch: Boolean,
+    aesthetic: ResolvedWidgetAesthetic,
     compact: Boolean,
     timeFormatter: DateTimeFormatter,
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = if (aesthetic.colorAccent) aesthetic.accentColor else ink
+    val sketch = aesthetic.sketch
+    val family = AestheticFontFamily(aesthetic)
     val analogDesc = stringResource(R.string.widget_analog_cd, now.format(timeFormatter))
 
     Row(
@@ -613,12 +978,29 @@ private fun AnalogClockWidgetContent(
         ) {
             val r = size.minDimension / 2f - 3.dp.toPx()
             val c = Offset(size.width / 2f, size.height / 2f)
-            val strokeW = if (sketch) 1.5.dp.toPx() else 1.25.dp.toPx()
+            val strokeW = when (aesthetic.kind) {
+                WidgetAestheticKind.SKETCH -> 1.6.dp.toPx()
+                WidgetAestheticKind.LINE -> 1.0.dp.toPx()
+                else -> 1.3.dp.toPx()
+            }
 
-            if (sketch) {
-                with(SketchGraphics) { drawSketchCircle(ink, c, r, strokeW) }
-            } else {
-                drawCircle(color = ink, radius = r, center = c, style = Stroke(width = strokeW))
+            when (aesthetic.kind) {
+                WidgetAestheticKind.SKETCH -> {
+                    with(SketchGraphics) { drawSketchCircle(ink, c, r, strokeW) }
+                }
+                WidgetAestheticKind.GIRIH -> {
+                    val oct = Path()
+                    for (i in 0 until 8) {
+                        val a = Math.toRadians(22.5 + i * 45.0)
+                        val pt = Offset(c.x + (r * cos(a)).toFloat(), c.y + (r * sin(a)).toFloat())
+                        if (i == 0) oct.moveTo(pt.x, pt.y) else oct.lineTo(pt.x, pt.y)
+                    }
+                    oct.close()
+                    drawPath(oct, color = accent, style = Stroke(width = strokeW, join = StrokeJoin.Round))
+                }
+                else -> {
+                    drawCircle(color = accent, radius = r, center = c, style = Stroke(width = strokeW))
+                }
             }
 
             when (style) {
@@ -640,7 +1022,7 @@ private fun AnalogClockWidgetContent(
                     for (q in 0 until 4) {
                         val a = Math.toRadians(q * 90.0 - 90.0)
                         drawCircle(
-                            color = ink,
+                            color = accent,
                             radius = 2.dp.toPx(),
                             center = Offset(c.x + (r * 0.82f * cos(a)).toFloat(), c.y + (r * 0.82f * sin(a)).toFloat()),
                         )
@@ -666,19 +1048,19 @@ private fun AnalogClockWidgetContent(
                     }
                     sq1.close()
                     sq2.close()
-                    drawPath(sq1, color = ink.copy(alpha = 0.3f), style = Stroke(width = 0.9.dp.toPx()))
-                    drawPath(sq2, color = ink.copy(alpha = 0.3f), style = Stroke(width = 0.9.dp.toPx()))
+                    drawPath(sq1, color = accent.copy(alpha = 0.35f), style = Stroke(width = 0.9.dp.toPx()))
+                    drawPath(sq2, color = accent.copy(alpha = 0.35f), style = Stroke(width = 0.9.dp.toPx()))
                 }
 
                 AnalogClockStyle.ARC -> {
                     drawArc(
-                        color = ink.copy(alpha = 0.35f),
+                        color = accent.copy(alpha = 0.42f),
                         startAngle = -90f,
                         sweepAngle = (now.minute / 60f) * 360f,
                         useCenter = false,
                         topLeft = Offset(c.x - r * 0.84f, c.y - r * 0.84f),
                         size = Size(r * 1.68f, r * 1.68f),
-                        style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round),
+                        style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round),
                     )
                 }
             }
@@ -690,26 +1072,24 @@ private fun AnalogClockWidgetContent(
             if (sketch) {
                 with(SketchGraphics) {
                     drawSketchLine(ink, c, hrEnd, 2.3.dp.toPx())
-                    drawSketchLine(ink, c, minEnd, 1.5.dp.toPx())
+                    drawSketchLine(accent, c, minEnd, 1.5.dp.toPx())
                 }
             } else {
                 drawLine(ink, c, hrEnd, strokeWidth = 2.2.dp.toPx(), cap = StrokeCap.Round)
-                drawLine(ink, c, minEnd, strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(accent, c, minEnd, strokeWidth = 1.4.dp.toPx(), cap = StrokeCap.Round)
             }
-            drawCircle(color = ink, radius = 2.4.dp.toPx(), center = c)
+            drawCircle(color = accent, radius = 2.4.dp.toPx(), center = c)
         }
         if (!compact) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = now.format(timeFormatter),
-                    style = MaterialTheme.typography.headlineSmall.copy(
-                        fontFamily = if (sketch) FontFamily.Serif else FontFamily.Default,
-                    ),
+                    style = MaterialTheme.typography.headlineSmall.copy(fontFamily = family),
                     color = ink,
                 )
                 Text(
                     text = stringResource(R.string.widget_analog_subtitle, style.label),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = family),
                     color = muted,
                 )
             }
@@ -722,7 +1102,7 @@ private fun TripleCalendarWidgetContent(
     today: LocalDate,
     activeSystem: CalendarSystem,
     layoutMode: TripleCalendarLayout,
-    sketch: Boolean,
+    aesthetic: ResolvedWidgetAesthetic,
 ) {
     val locale = Locale.getDefault()
     val entries = remember(today, locale) {
@@ -732,17 +1112,38 @@ private fun TripleCalendarWidgetContent(
             Triple(CalendarSystem.BANGLA, CalendarEngine.format(CalendarSystem.BANGLA, today, locale), "BNG"),
         )
     }
-    val ink = MaterialTheme.colorScheme.onSurface
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val family = if (sketch) FontFamily.Serif else FontFamily.Default
+    val cs = MaterialTheme.colorScheme
+    val ink = cs.onSurface
+    val muted = cs.onSurfaceVariant
+    val accent = if (aesthetic.colorAccent) aesthetic.accentColor else ink
+    val family = AestheticFontFamily(aesthetic)
 
     when (layoutMode) {
         TripleCalendarLayout.ROWS -> {
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
-                for ((sys, text, tag) in entries) {
+                entries.forEachIndexed { idx, (sys, text, tag) ->
                     val active = sys == activeSystem
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(tag, style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace), color = muted)
+                    val badgeTextColor = when {
+                        active && aesthetic.kind == WidgetAestheticKind.MONOCHROME -> cs.surface
+                        active -> accent
+                        else -> muted
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        AestheticBadgeBox(aesthetic = aesthetic, active = active) {
+                            Text(
+                                text = tag,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.5.sp,
+                                    fontFamily = if (aesthetic.sketch) FontFamily.Serif else FontFamily.Monospace,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                ),
+                                color = badgeTextColor,
+                            )
+                        }
                         Text(
                             text = text,
                             style = MaterialTheme.typography.bodyMedium.copy(
@@ -752,18 +1153,65 @@ private fun TripleCalendarWidgetContent(
                             color = if (active) ink else muted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
                         )
+                    }
+                    if (idx < entries.lastIndex && (aesthetic.sketch || aesthetic.kind == WidgetAestheticKind.LINE)) {
+                        Canvas(modifier = Modifier.fillMaxWidth().height(1.dp)) {
+                            if (aesthetic.sketch) {
+                                with(SketchGraphics) {
+                                    drawSketchLine(ink.copy(alpha = 0.16f), Offset(0f, 0f), Offset(size.width, 0f), 0.9.dp.toPx())
+                                }
+                            } else {
+                                drawLine(
+                                    color = accent.copy(alpha = 0.16f),
+                                    start = Offset(0f, 0f),
+                                    end = Offset(size.width, 0f),
+                                    strokeWidth = 0.8.dp.toPx(),
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
 
         TripleCalendarLayout.COLUMNS -> {
-            Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                for ((sys, text, tag) in entries) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                entries.forEachIndexed { idx, (sys, text, tag) ->
                     val active = sys == activeSystem
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(tag, style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace), color = muted)
+                    val badgeTextColor = when {
+                        active && aesthetic.kind == WidgetAestheticKind.MONOCHROME -> cs.surface
+                        active -> accent
+                        else -> muted
+                    }
+                    if (idx > 0) {
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(32.dp)
+                                .background(accent.copy(alpha = if (aesthetic.kind == WidgetAestheticKind.LINE) 0.24f else 0.14f)),
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        AestheticBadgeBox(aesthetic = aesthetic, active = active) {
+                            Text(
+                                text = tag,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 9.5.sp,
+                                    fontFamily = if (aesthetic.sketch) FontFamily.Serif else FontFamily.Monospace,
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                ),
+                                color = badgeTextColor,
+                            )
+                        }
                         Text(
                             text = text,
                             style = MaterialTheme.typography.labelMedium.copy(
@@ -780,9 +1228,15 @@ private fun TripleCalendarWidgetContent(
         }
 
         TripleCalendarLayout.LINES -> {
+            val sep = when (aesthetic.kind) {
+                WidgetAestheticKind.GIRIH -> "  ✦  "
+                WidgetAestheticKind.SKETCH -> "  /  "
+                WidgetAestheticKind.LINE -> "  |  "
+                else -> "  ·  "
+            }
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
                 Text(
-                    text = entries.joinToString("  ·  ") { it.second },
+                    text = entries.joinToString(sep) { it.second },
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = family),
                     color = ink,
                     maxLines = 2,
@@ -797,7 +1251,7 @@ private fun TripleCalendarWidgetContent(
 private fun MoonSunWidgetContent(
     today: LocalDate,
     cityId: String,
-    sketch: Boolean,
+    aesthetic: ResolvedWidgetAesthetic,
     timeFormatter: DateTimeFormatter,
 ) {
     val moon = remember(today) { CalendarEngine.moonPhase(today) }
@@ -806,6 +1260,8 @@ private fun MoonSunWidgetContent(
     val moonPct = (moon.illumination * 100).roundToInt()
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = if (aesthetic.colorAccent) aesthetic.accentColor else ink
+    val family = AestheticFontFamily(aesthetic)
     val phaseName = stringResource(
         when (moon.phaseIndex) {
             0 -> R.string.moon_phase_0
@@ -827,14 +1283,14 @@ private fun MoonSunWidgetContent(
         Canvas(modifier = Modifier.size(38.dp)) {
             val r = size.minDimension / 2f - 2.dp.toPx()
             val c = Offset(size.width / 2f, size.height / 2f)
-            if (sketch) {
-                with(SketchGraphics) { drawSketchCircle(ink, c, r, 1.5.dp.toPx()) }
+            if (aesthetic.sketch) {
+                with(SketchGraphics) { drawSketchCircle(accent, c, r, 1.5.dp.toPx()) }
             } else {
-                drawCircle(color = ink, radius = r, center = c, style = Stroke(width = 1.3.dp.toPx()))
+                drawCircle(color = accent, radius = r, center = c, style = Stroke(width = 1.3.dp.toPx()))
             }
             val sweep = (moon.illumination.toFloat().coerceIn(0.05f, 1f)) * 360f
             drawArc(
-                color = ink,
+                color = accent,
                 startAngle = -90f,
                 sweepAngle = sweep,
                 useCenter = true,
@@ -845,16 +1301,14 @@ private fun MoonSunWidgetContent(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = "$phaseName · $moonPct%",
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = if (sketch) FontFamily.Serif else FontFamily.Default,
-                ),
+                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = family),
                 color = ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = "${city.name} · ☀ ${times.sunrise.format(timeFormatter)} → ${times.maghrib.format(timeFormatter)}",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = family),
                 color = muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -867,13 +1321,15 @@ private fun MoonSunWidgetContent(
 private fun BatteryWidgetContent(
     battery: BatteryState,
     network: NetworkKind,
-    sketch: Boolean,
+    aesthetic: ResolvedWidgetAesthetic,
     compact: Boolean,
     motionScale: Float,
     reduceMotion: Boolean,
 ) {
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = if (aesthetic.colorAccent) aesthetic.accentColor else ink
+    val family = AestheticFontFamily(aesthetic)
     val pulseMs = MotionTokens.durationMs(900, motionScale, reduceMotion)
     val boltAlpha = if (battery.charging && pulseMs > 0) {
         val transition = rememberInfiniteTransition(label = "chargePulse")
@@ -894,26 +1350,26 @@ private fun BatteryWidgetContent(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Canvas(modifier = Modifier.size(width = if (compact) 36.dp else 44.dp, height = 20.dp)) {
-            val stroke = if (sketch) 1.6.dp.toPx() else 1.3.dp.toPx()
+            val stroke = if (aesthetic.sketch) 1.6.dp.toPx() else 1.25.dp.toPx()
             val w = size.width - 4.dp.toPx()
             drawRoundRect(
-                color = ink,
+                color = accent,
                 topLeft = Offset(stroke / 2f, stroke / 2f),
                 size = Size(w - stroke, size.height - stroke),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()),
+                cornerRadius = CornerRadius(4.dp.toPx()),
                 style = Stroke(width = stroke),
             )
             val fillW = ((w - stroke * 4f) * (battery.percent.coerceIn(0, 100) / 100f)).coerceAtLeast(0f)
             if (fillW > 1f) {
                 drawRoundRect(
-                    color = ink,
+                    color = accent,
                     topLeft = Offset(stroke * 2f, stroke * 2f),
                     size = Size(fillW, size.height - stroke * 4f),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+                    cornerRadius = CornerRadius(2.dp.toPx()),
                 )
             }
             drawRect(
-                color = ink,
+                color = accent,
                 topLeft = Offset(w + 1.dp.toPx(), size.height * 0.3f),
                 size = Size(2.5.dp.toPx(), size.height * 0.4f),
             )
@@ -923,7 +1379,7 @@ private fun BatteryWidgetContent(
                 Text(
                     text = stringResource(R.string.battery_percent, battery.percent),
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = if (sketch) FontFamily.Monospace else FontFamily.Default,
+                        fontFamily = if (aesthetic.sketch) FontFamily.Serif else FontFamily.Monospace,
                     ),
                     color = ink,
                 )
@@ -932,7 +1388,7 @@ private fun BatteryWidgetContent(
                     Text(
                         text = "⚡",
                         style = MaterialTheme.typography.labelSmall,
-                        color = ink.copy(alpha = boltAlpha),
+                        color = accent.copy(alpha = boltAlpha),
                     )
                 }
             }
@@ -952,7 +1408,7 @@ private fun BatteryWidgetContent(
             }
             Text(
                 text = subText,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = family),
                 color = muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -966,7 +1422,7 @@ private fun PrayerQiblaWidgetContent(
     today: LocalDate,
     now: LocalTime,
     settings: LauncherSettings,
-    sketch: Boolean,
+    aesthetic: ResolvedWidgetAesthetic,
     timeFormatter: DateTimeFormatter,
 ) {
     val context = LocalContext.current
@@ -977,7 +1433,6 @@ private fun PrayerQiblaWidgetContent(
     val qibla = remember(city) { PrayerSolarEngine.qibla(city.latitude, city.longitude) }
     val (nextId, nextTime) = remember(times, now) { PrayerSolarEngine.nextPrayerId(times, now) }
 
-    // Live device compass rotation (zero permissions via SensorManager rotation vector)
     var azimuthDeg by remember { mutableFloatStateOf(0f) }
     DisposableEffect(context) {
         val sm = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
@@ -1010,6 +1465,8 @@ private fun PrayerQiblaWidgetContent(
     val qiblaDesc = stringResource(R.string.qibla_short, qiblaStr)
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = if (aesthetic.colorAccent) aesthetic.accentColor else ink
+    val family = AestheticFontFamily(aesthetic)
 
     Row(
         modifier = Modifier.fillMaxSize(),
@@ -1023,15 +1480,15 @@ private fun PrayerQiblaWidgetContent(
         ) {
             val r = size.minDimension / 2f - 2.dp.toPx()
             val c = Offset(size.width / 2f, size.height / 2f)
-            if (sketch) {
-                with(SketchGraphics) { drawSketchCircle(ink, c, r, 1.5.dp.toPx()) }
+            if (aesthetic.sketch) {
+                with(SketchGraphics) { drawSketchCircle(accent, c, r, 1.5.dp.toPx()) }
             } else {
-                drawCircle(color = ink, radius = r, center = c, style = Stroke(width = 1.2.dp.toPx()))
+                drawCircle(color = accent, radius = r, center = c, style = Stroke(width = 1.2.dp.toPx()))
             }
             val relDeg = qibla.bearingDegrees - azimuthDeg
             val rad = (relDeg - 90.0) * PI / 180.0
             drawLine(
-                color = ink,
+                color = accent,
                 start = c,
                 end = Offset(c.x + (r * 0.78f * cos(rad)).toFloat(), c.y + (r * 0.78f * sin(rad)).toFloat()),
                 strokeWidth = 2.dp.toPx(),
@@ -1041,16 +1498,14 @@ private fun PrayerQiblaWidgetContent(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = "${city.name} · $nextName ${nextTime.format(timeFormatter)} · $qiblaDesc",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = if (sketch) FontFamily.Serif else FontFamily.Default,
-                ),
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = family),
                 color = ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = "$fajrName ${times.fajr.format(timeFormatter)} · $dhuhrName ${times.dhuhr.format(timeFormatter)} · $asrName ${times.asr.format(timeFormatter)} · $maghribName ${times.maghrib.format(timeFormatter)} · $ishaName ${times.isha.format(timeFormatter)}",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = family),
                 color = muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1063,13 +1518,15 @@ private fun PrayerQiblaWidgetContent(
 private fun WeatherWidgetContent(
     cityId: String,
     tall: Boolean,
-    sketch: Boolean,
+    aesthetic: ResolvedWidgetAesthetic,
 ) {
     val context = LocalContext.current
     val city = remember(cityId) { PrayerSolarEngine.cityById(cityId) }
     var snapshot by remember(cityId) { mutableStateOf<WeatherSnapshot?>(WeatherRepository.loadCached(context)) }
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = if (aesthetic.colorAccent) aesthetic.accentColor else ink
+    val family = AestheticFontFamily(aesthetic)
 
     LaunchedEffect(cityId) {
         snapshot = withContext(Dispatchers.IO) {
@@ -1084,10 +1541,10 @@ private fun WeatherWidgetContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            TauncherIcon(TauncherGlyph.WEATHER, tint = ink, size = 22.dp)
+            TauncherIcon(TauncherGlyph.WEATHER, tint = accent, size = 22.dp)
             Column {
-                Text(city.name, style = MaterialTheme.typography.titleSmall, color = ink)
-                Text(stringResource(R.string.widget_weather_offline), style = MaterialTheme.typography.labelSmall, color = muted)
+                Text(city.name, style = MaterialTheme.typography.titleSmall.copy(fontFamily = family), color = ink)
+                Text(stringResource(R.string.widget_weather_offline), style = MaterialTheme.typography.labelSmall.copy(fontFamily = family), color = muted)
             }
         }
         return
@@ -1098,24 +1555,22 @@ private fun WeatherWidgetContent(
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "${snap.currentTempC}° · ${snap.cityName}",
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = if (sketch) FontFamily.Serif else FontFamily.Default,
-                ),
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = family),
                 color = ink,
                 modifier = Modifier.weight(1f),
             )
             Text(
                 text = "${WeatherRepository.conditionLabel(snap.weatherCode)} · ${ageMin}m",
-                style = MaterialTheme.typography.labelSmall,
-                color = muted,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = family),
+                color = accent.copy(alpha = 0.85f),
             )
         }
         if (snap.hourly.isNotEmpty()) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 for (h in snap.hourly) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(h.hourLabel, style = MaterialTheme.typography.labelSmall, color = muted)
-                        Text("${h.tempC}°", style = MaterialTheme.typography.labelMedium, color = ink)
+                        Text(h.hourLabel, style = MaterialTheme.typography.labelSmall.copy(fontFamily = family), color = muted)
+                        Text("${h.tempC}°", style = MaterialTheme.typography.labelMedium.copy(fontFamily = family), color = ink)
                     }
                 }
             }
@@ -1124,8 +1579,8 @@ private fun WeatherWidgetContent(
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 for (d in snap.daily.take(3)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(d.dayLabel, style = MaterialTheme.typography.labelSmall, color = muted)
-                        Text("${d.minC}° / ${d.maxC}°", style = MaterialTheme.typography.labelSmall, color = ink)
+                        Text(d.dayLabel, style = MaterialTheme.typography.labelSmall.copy(fontFamily = family), color = muted)
+                        Text("${d.minC}° / ${d.maxC}°", style = MaterialTheme.typography.labelSmall.copy(fontFamily = family), color = ink)
                     }
                 }
             }
@@ -1135,7 +1590,7 @@ private fun WeatherWidgetContent(
 
 @Composable
 private fun AgendaWidgetContent(
-    sketch: Boolean,
+    aesthetic: ResolvedWidgetAesthetic,
     onGrantClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1149,6 +1604,8 @@ private fun AgendaWidgetContent(
 
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = if (aesthetic.colorAccent) aesthetic.accentColor else ink
+    val family = AestheticFontFamily(aesthetic)
 
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
         if (!hasPerm) {
@@ -1157,30 +1614,28 @@ private fun AgendaWidgetContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                TauncherIcon(TauncherGlyph.CALENDAR, tint = ink, size = 20.dp)
+                TauncherIcon(TauncherGlyph.CALENDAR, tint = accent, size = 20.dp)
                 Column {
-                    Text(stringResource(R.string.widget_kind_agenda), style = MaterialTheme.typography.titleSmall, color = ink)
-                    Text(stringResource(R.string.widget_agenda_grant), style = MaterialTheme.typography.labelSmall, color = muted)
+                    Text(stringResource(R.string.widget_kind_agenda), style = MaterialTheme.typography.titleSmall.copy(fontFamily = family), color = ink)
+                    Text(stringResource(R.string.widget_agenda_grant), style = MaterialTheme.typography.labelSmall.copy(fontFamily = family), color = muted)
                 }
             }
         } else if (events.isEmpty()) {
-            Text(stringResource(R.string.widget_agenda_empty), style = MaterialTheme.typography.bodySmall, color = muted)
+            Text(stringResource(R.string.widget_agenda_empty), style = MaterialTheme.typography.bodySmall.copy(fontFamily = family), color = muted)
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (ev in events) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(
                             text = ev.title,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = if (sketch) FontFamily.Serif else FontFamily.Default,
-                            ),
+                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = family),
                             color = ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text(ev.timeLabel, style = MaterialTheme.typography.labelSmall, color = muted)
+                        Text(ev.timeLabel, style = MaterialTheme.typography.labelSmall.copy(fontFamily = family), color = accent.copy(alpha = 0.85f))
                     }
                 }
             }
@@ -1189,40 +1644,40 @@ private fun AgendaWidgetContent(
 }
 
 @Composable
-private fun SearchBarWidgetContent(sketch: Boolean) {
+private fun SearchBarWidgetContent(aesthetic: ResolvedWidgetAesthetic) {
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = if (aesthetic.colorAccent) aesthetic.accentColor else ink
+    val family = AestheticFontFamily(aesthetic)
     Row(
         modifier = Modifier.fillMaxSize(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        TauncherIcon(TauncherGlyph.SEARCH, tint = ink, size = 18.dp)
+        TauncherIcon(TauncherGlyph.SEARCH, tint = accent, size = 18.dp)
         Text(
             text = stringResource(R.string.search_apps),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontFamily = if (sketch) FontFamily.Serif else FontFamily.Default,
-            ),
+            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = family),
             color = muted,
         )
     }
 }
 
 @Composable
-private fun QuickNoteWidgetContent(note: String, sketch: Boolean) {
+private fun QuickNoteWidgetContent(note: String, aesthetic: ResolvedWidgetAesthetic) {
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = if (aesthetic.colorAccent) aesthetic.accentColor else ink
+    val family = AestheticFontFamily(aesthetic)
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TauncherIcon(TauncherGlyph.NOTE, tint = muted, size = 14.dp)
-            Text(stringResource(R.string.widget_kind_note), style = MaterialTheme.typography.labelSmall, color = muted)
+            TauncherIcon(TauncherGlyph.NOTE, tint = accent, size = 14.dp)
+            Text(stringResource(R.string.widget_kind_note), style = MaterialTheme.typography.labelSmall.copy(fontFamily = family), color = muted)
         }
         Spacer(Modifier.height(2.dp))
         Text(
             text = note.ifBlank { stringResource(R.string.widget_note_empty) },
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontFamily = if (sketch) FontFamily.Serif else FontFamily.Default,
-            ),
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = family),
             color = if (note.isBlank()) muted else ink,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -1232,12 +1687,14 @@ private fun QuickNoteWidgetContent(note: String, sketch: Boolean) {
 
 @Composable
 private fun MediaWidgetContent(
-    sketch: Boolean,
+    aesthetic: ResolvedWidgetAesthetic,
     onOpenNotificationAccess: () -> Unit,
 ) {
     val context = LocalContext.current
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = if (aesthetic.colorAccent) aesthetic.accentColor else ink
+    val family = AestheticFontFamily(aesthetic)
     val hasAccess = remember { NotificationBadgeStore.isListenerEnabled(context) }
 
     var activeController by remember { mutableStateOf<MediaController?>(null) }
@@ -1276,18 +1733,16 @@ private fun MediaWidgetContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            TauncherIcon(TauncherGlyph.MEDIA, tint = ink, size = 20.dp)
+            TauncherIcon(TauncherGlyph.MEDIA, tint = accent, size = 20.dp)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.widget_kind_media),
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontFamily = if (sketch) FontFamily.Serif else FontFamily.Default,
-                    ),
+                    style = MaterialTheme.typography.titleSmall.copy(fontFamily = family),
                     color = ink,
                 )
                 Text(
                     text = stringResource(R.string.widget_media_grant),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = family),
                     color = muted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1303,20 +1758,18 @@ private fun MediaWidgetContent(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        TauncherIcon(TauncherGlyph.MEDIA, tint = ink, size = 20.dp)
+        TauncherIcon(TauncherGlyph.MEDIA, tint = accent, size = 20.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = trackTitle.ifBlank { stringResource(R.string.widget_kind_media) },
-                style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = if (sketch) FontFamily.Serif else FontFamily.Default,
-                ),
+                style = MaterialTheme.typography.titleSmall.copy(fontFamily = family),
                 color = ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = trackArtist.ifBlank { stringResource(R.string.widget_media_hint) },
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = family),
                 color = muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1335,7 +1788,7 @@ private fun MediaWidgetContent(
                 }
                 Surface(
                     shape = CircleShape,
-                    color = ink,
+                    color = accent,
                     contentColor = MaterialTheme.colorScheme.surface,
                     modifier = Modifier.clickable {
                         runCatching {
@@ -1367,12 +1820,14 @@ private fun MediaWidgetContent(
 @Composable
 private fun PhotosWidgetContent(
     uriString: String?,
-    sketch: Boolean,
+    aesthetic: ResolvedWidgetAesthetic,
     onPickPhoto: () -> Unit,
 ) {
     val context = LocalContext.current
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = if (aesthetic.colorAccent) aesthetic.accentColor else ink
+    val family = AestheticFontFamily(aesthetic)
     var bitmap by remember(uriString) { mutableStateOf<ImageBitmap?>(null) }
 
     LaunchedEffect(uriString) {
@@ -1401,13 +1856,11 @@ private fun PhotosWidgetContent(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            TauncherIcon(TauncherGlyph.WALLPAPER, tint = ink, size = 22.dp)
+            TauncherIcon(TauncherGlyph.WALLPAPER, tint = accent, size = 22.dp)
             Spacer(Modifier.height(6.dp))
             Text(
                 text = stringResource(R.string.widget_photos_pick),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = if (sketch) FontFamily.Serif else FontFamily.Default,
-                ),
+                style = MaterialTheme.typography.labelSmall.copy(fontFamily = family),
                 color = muted,
             )
         }

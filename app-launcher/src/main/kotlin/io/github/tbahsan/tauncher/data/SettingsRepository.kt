@@ -11,6 +11,8 @@ import io.github.tbahsan.tauncher.theming.AnalogClockStyle
 import io.github.tbahsan.tauncher.theming.BadgeStyle
 import io.github.tbahsan.tauncher.theming.BuiltInIconStyle
 import io.github.tbahsan.tauncher.theming.CalendarSystem
+import io.github.tbahsan.tauncher.theming.ClockAlignment
+import io.github.tbahsan.tauncher.theming.ClockSize
 import io.github.tbahsan.tauncher.theming.ClockStyle
 import io.github.tbahsan.tauncher.theming.ClockTimeFormat
 import io.github.tbahsan.tauncher.theming.DoubleTapAction
@@ -60,14 +62,20 @@ class SettingsRepository(private val context: Context) {
             iconStyle = enumPref(prefs[Keys.ICON_STYLE], BuiltInIconStyle.entries, BuiltInIconStyle.ORIGINAL),
             iconPackPackage = prefs[Keys.ICON_PACK_PACKAGE],
             clockStyle = enumPref(prefs[Keys.CLOCK_STYLE], ClockStyle.entries, ClockStyle.HERO),
+            showHomeClock = prefs[Keys.SHOW_HOME_CLOCK] ?: true,
+            clockAlignment = enumPref(prefs[Keys.CLOCK_ALIGNMENT], ClockAlignment.entries, ClockAlignment.START),
+            clockScale = enumPref(prefs[Keys.CLOCK_SCALE], ClockSize.entries, ClockSize.MEDIUM),
+            showClockDate = prefs[Keys.SHOW_CLOCK_DATE] ?: true,
+            showClockSeconds = prefs[Keys.SHOW_CLOCK_SECONDS] ?: false,
             analogClockStyle = enumPref(prefs[Keys.ANALOG_CLOCK_STYLE], AnalogClockStyle.entries, AnalogClockStyle.INDEX),
             fontChoice = enumPref(prefs[Keys.FONT_CHOICE], FontChoice.entries, FontChoice.SANS),
             customFontPath = prefs[Keys.CUSTOM_FONT_PATH],
             showStatusStrip = prefs[Keys.SHOW_STATUS_STRIP] ?: true,
+            showStatusSim = prefs[Keys.SHOW_STATUS_SIM] ?: true,
             showStatusClock = prefs[Keys.SHOW_STATUS_CLOCK] ?: false,
             showStatusNetworkSpeed = prefs[Keys.SHOW_STATUS_NETWORK_SPEED] ?: false,
             showWidgets = prefs[Keys.SHOW_WIDGETS] ?: true,
-            widgetSkin = enumPref(prefs[Keys.WIDGET_SKIN], WidgetSkin.entries, WidgetSkin.CRISP),
+            widgetSkin = enumPref(prefs[Keys.WIDGET_SKIN], WidgetSkin.entries, WidgetSkin.MATCH_ICONS),
             widgetBackground = enumPref(prefs[Keys.WIDGET_BACKGROUND], WidgetBackground.entries, WidgetBackground.TRANSPARENT),
             tripleCalendarLayout = enumPref(prefs[Keys.TRIPLE_CALENDAR_LAYOUT], TripleCalendarLayout.entries, TripleCalendarLayout.ROWS),
             calendarSystem = enumPref(prefs[Keys.CALENDAR_SYSTEM], CalendarSystem.entries, CalendarSystem.GREGORIAN),
@@ -125,11 +133,17 @@ class SettingsRepository(private val context: Context) {
             val pack = settings.iconPackPackage
             if (pack == null) prefs.remove(Keys.ICON_PACK_PACKAGE) else prefs[Keys.ICON_PACK_PACKAGE] = pack
             prefs[Keys.CLOCK_STYLE] = settings.clockStyle.name
+            prefs[Keys.SHOW_HOME_CLOCK] = settings.showHomeClock
+            prefs[Keys.CLOCK_ALIGNMENT] = settings.clockAlignment.name
+            prefs[Keys.CLOCK_SCALE] = settings.clockScale.name
+            prefs[Keys.SHOW_CLOCK_DATE] = settings.showClockDate
+            prefs[Keys.SHOW_CLOCK_SECONDS] = settings.showClockSeconds
             prefs[Keys.ANALOG_CLOCK_STYLE] = settings.analogClockStyle.name
             prefs[Keys.FONT_CHOICE] = settings.fontChoice.name
             val fontPath = settings.customFontPath
             if (fontPath == null) prefs.remove(Keys.CUSTOM_FONT_PATH) else prefs[Keys.CUSTOM_FONT_PATH] = fontPath
             prefs[Keys.SHOW_STATUS_STRIP] = settings.showStatusStrip
+            prefs[Keys.SHOW_STATUS_SIM] = settings.showStatusSim
             prefs[Keys.SHOW_STATUS_CLOCK] = settings.showStatusClock
             prefs[Keys.SHOW_STATUS_NETWORK_SPEED] = settings.showStatusNetworkSpeed
             prefs[Keys.SHOW_WIDGETS] = settings.showWidgets
@@ -218,10 +232,16 @@ class SettingsRepository(private val context: Context) {
         val ICON_STYLE = stringPreferencesKey("icon_style")
         val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
+        val SHOW_HOME_CLOCK = booleanPreferencesKey("show_home_clock")
+        val CLOCK_ALIGNMENT = stringPreferencesKey("clock_alignment")
+        val CLOCK_SCALE = stringPreferencesKey("clock_scale")
+        val SHOW_CLOCK_DATE = booleanPreferencesKey("show_clock_date")
+        val SHOW_CLOCK_SECONDS = booleanPreferencesKey("show_clock_seconds")
         val ANALOG_CLOCK_STYLE = stringPreferencesKey("analog_clock_style")
         val FONT_CHOICE = stringPreferencesKey("font_choice")
         val CUSTOM_FONT_PATH = stringPreferencesKey("custom_font_path")
         val SHOW_STATUS_STRIP = booleanPreferencesKey("show_status_strip")
+        val SHOW_STATUS_SIM = booleanPreferencesKey("show_status_sim")
         val SHOW_STATUS_CLOCK = booleanPreferencesKey("show_status_clock")
         val SHOW_STATUS_NETWORK_SPEED = booleanPreferencesKey("show_status_network_speed")
         val SHOW_WIDGETS = booleanPreferencesKey("show_widgets")

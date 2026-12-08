@@ -38,25 +38,37 @@ data class LauncherSettings(
     val iconStyle: BuiltInIconStyle = BuiltInIconStyle.ORIGINAL,
     /** External ADW/Nova icon pack package (null = use built-in [iconStyle]). */
     val iconPackPackage: String? = null,
-    /** Clock Studio style variant (2 normal + 2 statement, §11). */
+    /** Clock Studio style variant (Editorial / Stacked / Outline / Minimal Split). */
     val clockStyle: ClockStyle = ClockStyle.HERO,
+    /** Whether the home clock is shown (also removable directly from the Home grid). */
+    val showHomeClock: Boolean = true,
+    /** Horizontal alignment of the Home clock content. */
+    val clockAlignment: ClockAlignment = ClockAlignment.START,
+    /** Visual size scale of the Home clock numerals. */
+    val clockScale: ClockSize = ClockSize.MEDIUM,
+    /** Show date / triple-calendar / prayer summary line inside Home clock. */
+    val showClockDate: Boolean = true,
+    /** Show live seconds inside Home clock. */
+    val showClockSeconds: Boolean = false,
     /** Analog dial style for the Analog Clock widget (§11). */
     val analogClockStyle: AnalogClockStyle = AnalogClockStyle.INDEX,
     /** Bundled typeface choice for launcher chrome (§11), or SAF user font. */
     val fontChoice: FontChoice = FontChoice.SANS,
     /** App-private path to a user-selected .ttf/.otf font (SAF delegation, §2 row 28). */
     val customFontPath: String? = null,
-    /** Slim strip at the top of the home screen: network type + battery %. */
+    /** Slim strip at the top of the home screen: dual-SIM bars + network type + battery %. */
     val showStatusStrip: Boolean = true,
+    /** Show dual-SIM network bars & carrier names on the left of the topbar. */
+    val showStatusSim: Boolean = true,
     /** Include compact time inside the top status strip. */
     val showStatusClock: Boolean = false,
     /** Include live device-wide ↑↓ network speed inside the top status strip (Tier 0 TrafficStats). */
     val showStatusNetworkSpeed: Boolean = false,
     /** Show the home grid widgets (built-in & system AppWidgets). */
     val showWidgets: Boolean = true,
-    /** Drawn-widget ink skin: Crisp (default) or Sketch match (§2 row 21). */
-    val widgetSkin: WidgetSkin = WidgetSkin.CRISP,
-    /** Global widget background: Transparent (default), Soft scrim, or Solid card (§2 row 23). */
+    /** Drawn-widget ink skin: Match Icons (default), Crisp, Monochrome, Girih, Sketch, or Line. */
+    val widgetSkin: WidgetSkin = WidgetSkin.MATCH_ICONS,
+    /** Global widget background: Transparent / Off (default opt-out), Soft scrim, or Solid card. */
     val widgetBackground: WidgetBackground = WidgetBackground.TRANSPARENT,
     /** Layout variant for the Triple Calendar widget (Rows / Columns / Lines). */
     val tripleCalendarLayout: TripleCalendarLayout = TripleCalendarLayout.ROWS,
@@ -183,10 +195,22 @@ enum class IconSize(val label: String, val homeDp: Int, val drawerDp: Int) {
 }
 
 enum class ClockStyle(val label: String) {
-    HERO("Hero"),
-    MONO("Mono"),
-    HALO("Halo"),
-    PLATE("Plate"),
+    HERO("Editorial"),
+    MONO("Stacked"),
+    HALO("Outline"),
+    PLATE("Split"),
+}
+
+enum class ClockAlignment(val label: String) {
+    START("Left"),
+    CENTER("Center"),
+    END("Right"),
+}
+
+enum class ClockSize(val label: String) {
+    COMPACT("Compact"),
+    MEDIUM("Medium"),
+    LARGE("Large"),
 }
 
 enum class FontChoice(val label: String) {
@@ -204,24 +228,29 @@ enum class AnalogClockStyle(val label: String) {
 }
 
 enum class WidgetSkin(val label: String) {
+    MATCH_ICONS("Match icons"),
     CRISP("Crisp"),
+    MONOCHROME("Monochrome"),
+    GIRIH("Girih"),
     SKETCH_MATCH("Sketch"),
+    LINE("Line"),
 }
 
 enum class WidgetBackground(val label: String) {
-    TRANSPARENT("Transparent"),
+    TRANSPARENT("Off (No bg)"),
     SOFT_SCRIM("Soft scrim"),
     SOLID_CARD("Solid card"),
 }
 
 enum class WidgetBgOverride(val label: String) {
     INHERIT("Inherit"),
-    TRANSPARENT("None"),
+    TRANSPARENT("No bg"),
     SOFT_SCRIM("Soft"),
     SOLID_CARD("Solid"),
 }
 
 enum class BuiltInWidgetKind(val label: String, val defaultCols: Int, val defaultRows: Int) {
+    HERO_CLOCK("Home clock", 4, 1),
     ANALOG_CLOCK("Analog clock", 4, 1),
     TRIPLE_CALENDAR("Triple calendar", 4, 1),
     MOON_SUN("Moon & sun", 4, 1),

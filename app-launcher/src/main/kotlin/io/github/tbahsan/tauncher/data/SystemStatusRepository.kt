@@ -1,33 +1,31 @@
 package io.github.tbahsan.tauncher.data
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.BatteryManager
+import android.telephony.SignalStrength
+import android.telephony.SubscriptionManager
+import android.telephony.TelephonyCallback
+import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Live system status for the home-screen strip: battery + network type.
+ * Live system status for the home-screen topbar: battery, network type, and dual-SIM signal + names.
  *
- * Permission policy (PROJECT.md §9): this is the first Tier-1 feature.
- * ACCESS_NETWORK_STATE is a benign normal permission — no prompt, no special
- * access. Battery needs nothing at all: the system's sticky
- * ACTION_BATTERY_CHANGED broadcast is free and instant.
- *
- * Both sources are event-driven (broadcast receiver + network callback) —
- * no polling timers, launcher-grade battery citizenship. The receiver and
- * callback live for the process lifetime; the launcher process IS the home
- * app, which is exactly how system launchers behave.
- *
- * The status read never throws: a launcher must not die over a battery
- * reading, so every Android-side call is guarded and degrades to Offline/0.
+ * Battery & network are event-driven (sticky broadcast + network callback).
+ * Dual-SIM signal & carrier names use SubscriptionManager + per-subscription TelephonyCallback
+ * when READ_PHONE_STATE is granted, degrading gracefully if revoked or absent.
  */
 class SystemStatusRepository(private val context: Context) {
 
@@ -36,6 +34,12 @@ class SystemStatusRepository(private val context: Context) {
 
     private val _network = MutableStateFlow(readNetworkKind())
     val network: StateFlow<NetworkKind> = _network.asStateFlow()
+
+    private val _hasPhonePermission = MutableStateFlow(hasPhonePerm())
+    val hasPhonePermission: StateFlow<Boolean> = _hasPhonePermission.asStateFlow()
+
+    private val _simSlots = MutableStateFlow<List<SimSlotStatus>>(emptyList())
+    val simSlots: StateFlow<List<SimSlotStatus>> = _simSlots.asStateFlow()
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(recvContext: Context?, intent: Intent) {
@@ -51,25 +55,122 @@ class SystemStatusRepository(private val context: Context) {
     }
 
     private var networkRegistered = false
+    private val subCallbacks = mutableListOf<Pair<TelephonyManager, TelephonyCallback>>()
+    private var subscriptionsListener: SubscriptionManager.OnSubscriptionsChangedListener? = null
 
     init {
-        // Sticky system broadcast: the receiver tracks changes from here on.
         ContextCompat.registerReceiver(
             context,
             batteryReceiver,
             IntentFilter(Intent.ACTION_BATTERY_CHANGED),
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
-        // Event-driven network updates — no timer, no polling. Guarded:
-        // if a device ever revokes the permission, the strip stays Offline.
         networkRegistered = runCatching {
             val cm = context.getSystemService(ConnectivityManager::class.java) ?: return@runCatching false
             cm.registerDefaultNetworkCallback(networkCallback)
             true
         }.getOrDefault(false)
+
+        registerSubscriptionsListener()
+        refreshSimStatus()
     }
 
-    /** Release receiver and network callback when the ViewModel clears. */
+    fun refreshSimStatus() {
+        val granted = hasPhonePerm()
+        _hasPhonePermission.value = granted
+        clearTelephonyCallbacks()
+        if (!granted) {
+            _simSlots.value = emptyList()
+            return
+        }
+        syncSimSubscriptions()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun registerSubscriptionsListener() {
+        val sm = context.getSystemService(SubscriptionManager::class.java) ?: return
+        val listener = object : SubscriptionManager.OnSubscriptionsChangedListener() {
+            override fun onSubscriptionsChanged() {
+                if (hasPhonePerm()) {
+                    syncSimSubscriptions()
+                }
+            }
+        }
+        runCatching {
+            sm.addOnSubscriptionsChangedListener(context.mainExecutor, listener)
+            subscriptionsListener = listener
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun syncSimSubscriptions() {
+        val sm = context.getSystemService(SubscriptionManager::class.java)
+        val baseTm = context.getSystemService(TelephonyManager::class.java)
+        if (sm == null || baseTm == null) {
+            _simSlots.value = emptyList()
+            return
+        }
+
+        val subs = runCatching { sm.activeSubscriptionInfoList }.getOrNull()
+            .orEmpty()
+            .sortedBy { it.simSlotIndex }
+            .take(2)
+
+        if (subs.isEmpty()) {
+            _simSlots.value = emptyList()
+            return
+        }
+
+        val initial = subs.map { info ->
+            val subTm = runCatching { baseTm.createForSubscriptionId(info.subscriptionId) }.getOrNull()
+            val level = SimStatusHelper.clampSignalLevel(
+                runCatching { subTm?.signalStrength?.level ?: 0 }.getOrDefault(0),
+            )
+            val name = SimStatusHelper.resolveCarrierName(
+                displayName = info.displayName,
+                carrierName = info.carrierName,
+                networkOperatorName = runCatching { subTm?.networkOperatorName }.getOrNull(),
+                slotIndex = info.simSlotIndex,
+            )
+            if (subTm != null) {
+                val cb = object : TelephonyCallback(), TelephonyCallback.SignalStrengthsListener {
+                    override fun onSignalStrengthsChanged(signalStrength: SignalStrength) {
+                        val updatedLevel = SimStatusHelper.clampSignalLevel(signalStrength.level)
+                        _simSlots.value = _simSlots.value.map { slot ->
+                            if (slot.subscriptionId == info.subscriptionId) slot.copy(signalLevel = updatedLevel) else slot
+                        }
+                    }
+                }
+                val ok = runCatching {
+                    subTm.registerTelephonyCallback(context.mainExecutor, cb)
+                    true
+                }.getOrDefault(false)
+                if (ok) {
+                    subCallbacks += subTm to cb
+                }
+            }
+            SimSlotStatus(
+                slotIndex = info.simSlotIndex,
+                subscriptionId = info.subscriptionId,
+                carrierName = name,
+                signalLevel = level,
+            )
+        }
+        _simSlots.value = initial
+    }
+
+    private fun clearTelephonyCallbacks() {
+        for ((tm, cb) in subCallbacks) {
+            runCatching { tm.unregisterTelephonyCallback(cb) }
+        }
+        subCallbacks.clear()
+    }
+
+    private fun hasPhonePerm(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /** Release receivers and callbacks when the ViewModel clears. */
     fun close() {
         runCatching { context.unregisterReceiver(batteryReceiver) }
         if (networkRegistered) {
@@ -78,6 +179,14 @@ class SystemStatusRepository(private val context: Context) {
                     ?.unregisterNetworkCallback(networkCallback)
             }
             networkRegistered = false
+        }
+        clearTelephonyCallbacks()
+        subscriptionsListener?.let { listener ->
+            runCatching {
+                context.getSystemService(SubscriptionManager::class.java)
+                    ?.removeOnSubscriptionsChangedListener(listener)
+            }
+            subscriptionsListener = null
         }
     }
 

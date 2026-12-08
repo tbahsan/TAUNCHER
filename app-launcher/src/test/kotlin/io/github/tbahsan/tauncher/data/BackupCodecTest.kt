@@ -3,6 +3,8 @@ package io.github.tbahsan.tauncher.data
 import io.github.tbahsan.tauncher.theming.AnalogClockStyle
 import io.github.tbahsan.tauncher.theming.BuiltInWidgetKind
 import io.github.tbahsan.tauncher.theming.CalendarSystem
+import io.github.tbahsan.tauncher.theming.ClockAlignment
+import io.github.tbahsan.tauncher.theming.ClockSize
 import io.github.tbahsan.tauncher.theming.ClockStyle
 import io.github.tbahsan.tauncher.theming.ClockTimeFormat
 import io.github.tbahsan.tauncher.theming.DoubleTapAction
@@ -43,9 +45,15 @@ class BackupCodecTest {
                 iconShape = IconShape.Squircle,
                 iconSize = IconSize.LARGE,
                 clockStyle = ClockStyle.PLATE,
+                showHomeClock = false,
+                clockAlignment = ClockAlignment.CENTER,
+                clockScale = ClockSize.LARGE,
+                showClockDate = false,
+                showClockSeconds = true,
                 analogClockStyle = AnalogClockStyle.GIRIH,
                 fontChoice = FontChoice.SERIF,
                 showStatusStrip = false,
+                showStatusSim = false,
                 showWidgets = true,
                 widgetSkin = WidgetSkin.SKETCH_MATCH,
                 widgetBackground = WidgetBackground.SOFT_SCRIM,

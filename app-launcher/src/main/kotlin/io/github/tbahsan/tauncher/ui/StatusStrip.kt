@@ -1,11 +1,15 @@
-package io.github.tbahsan.tauncher.ui
+﻿package io.github.tbahsan.tauncher.ui
 
 import android.net.TrafficStats
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,32 +29,43 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tbahsan.tauncher.R
 import io.github.tbahsan.tauncher.data.BatteryState
 import io.github.tbahsan.tauncher.data.NetworkKind
+import io.github.tbahsan.tauncher.data.SimSlotStatus
 import io.github.tbahsan.tauncher.theming.ClockTimeFormat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import java.time.LocalTime
 
 /**
- * Slim top-right home status strip: optional time · network type · optional ↑↓ live speed ·
- * battery glyph · percent (PROJECT.md §9 — Tier 0/1 only).
+ * Full-width architectural home topbar:
+ * - Left: Dual-SIM network signal bars + carrier names (or 1-tap permission prompt if ungranted)
+ * - Right: optional time Â· network type Â· optional â†‘â†“ live speed Â· battery glyph Â· percent
  */
 @Composable
 fun StatusStrip(
     battery: StateFlow<BatteryState>,
     network: StateFlow<NetworkKind>,
+    simSlots: StateFlow<List<SimSlotStatus>>,
+    hasPhonePermission: StateFlow<Boolean>,
+    showSimStatus: Boolean = true,
     showClock: Boolean = false,
     showNetworkSpeed: Boolean = false,
     clockTimeFormat: ClockTimeFormat = ClockTimeFormat.SYSTEM,
     inkOverride: Color? = null,
+    onRequestPhonePermission: () -> Unit = {},
+    onOpenControlCenter: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val bat by battery.collectAsStateWithLifecycle()
     val net by network.collectAsStateWithLifecycle()
+    val sims by simSlots.collectAsStateWithLifecycle()
+    val phonePerm by hasPhonePermission.collectAsStateWithLifecycle()
     val ink = inkOverride ?: MaterialTheme.colorScheme.onSurface
     val timeFormatter = rememberClockFormatter(clockTimeFormat)
 
@@ -70,7 +85,7 @@ fun StatusStrip(
             val upKb = ((tx - lastTx).coerceAtLeast(0L) / 2048L)
             lastRx = rx
             lastTx = tx
-            speedLabel = "↓${formatRate(downKb)} ↑${formatRate(upKb)}"
+            speedLabel = "â†“${formatRate(downKb)} â†‘${formatRate(upKb)}"
         }
     }
 
@@ -88,41 +103,138 @@ fun StatusStrip(
 
     Row(
         modifier = modifier
+            .fillMaxWidth()
             .semantics(mergeDescendants = true) { contentDescription = cd }
             .padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (showClock) {
+        // Left: Dual-SIM network bars + SIM carrier names
+        if (showSimStatus) {
+            if (!phonePerm) {
+                Row(
+                    modifier = Modifier
+                        .clickable(onClick = onRequestPhonePermission)
+                        .padding(vertical = 4.dp, horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SignalBarsGlyph(level = 2, ink = ink.copy(alpha = 0.55f))
+                    Text(
+                        text = stringResource(R.string.status_sim_enable),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = ink.copy(alpha = 0.72f),
+                        maxLines = 1,
+                    )
+                }
+            } else {
+                val shown = sims.take(2)
+                Row(
+                    modifier = Modifier
+                        .clickable(onClick = onOpenControlCenter)
+                        .padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (shown.isEmpty()) {
+                        for (i in 0 until 2) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text("SIM ${i + 1}", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.55f), maxLines = 1)
+                                SignalBarsGlyph(level = 0, ink = ink.copy(alpha = 0.45f))
+                                Text("—", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.55f), maxLines = 1)
+                            }
+                            if (i == 0) Text("·", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.35f))
+                        }
+                    } else {
+                        for ((index, sim) in shown.withIndex()) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "SIM ${sim.slotIndex + 1}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = ink.copy(alpha = 0.55f),
+                                    maxLines = 1,
+                                )
+                                SignalBarsGlyph(level = sim.signalLevel, ink = ink)
+                                Text(
+                                    text = sim.carrierName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = ink.copy(alpha = 0.94f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.widthIn(max = 84.dp),
+                                )
+                            }
+                            if (index < shown.lastIndex) {
+                                Text("·", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.35f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.weight(1f))
+
+        // Right: Clock Â· Network Â· Speed Â· Battery
+        Row(
+            modifier = Modifier.clickable(onClick = onOpenControlCenter),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (showClock) {
+                Text(
+                    text = LocalTime.now().format(timeFormatter),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ink,
+                )
+                Text("Â·", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.5f))
+            }
             Text(
-                text = LocalTime.now().format(timeFormatter),
+                text = netLabel,
                 style = MaterialTheme.typography.labelMedium,
                 color = ink,
             )
-            Text("·", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.5f))
-        }
-        Text(
-            text = netLabel,
-            style = MaterialTheme.typography.labelMedium,
-            color = ink,
-        )
-        if (showNetworkSpeed && speedLabel.isNotEmpty()) {
+            if (showNetworkSpeed && speedLabel.isNotEmpty()) {
+                Text(
+                    text = speedLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ink.copy(alpha = 0.78f),
+                )
+            }
+            Text("Â·", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.5f))
+            BatteryGlyph(percent = bat.percent, ink = ink)
+            if (bat.charging) {
+                ChargeBolt(ink = ink)
+            }
             Text(
-                text = speedLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = ink.copy(alpha = 0.78f),
+                text = pctLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = ink,
             )
         }
-        Text("·", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.5f))
-        BatteryGlyph(percent = bat.percent, ink = ink)
-        if (bat.charging) {
-            ChargeBolt(ink = ink)
+    }
+}
+
+@Composable
+private fun SignalBarsGlyph(level: Int, ink: Color) {
+    val clamped = level.coerceIn(0, 4)
+    Canvas(modifier = Modifier.size(width = 14.dp, height = 10.dp)) {
+        val barCount = 4
+        val gap = 1.4.dp.toPx()
+        val barWidth = (size.width - gap * (barCount - 1)) / barCount
+        for (i in 0 until barCount) {
+            val frac = (i + 1) / barCount.toFloat()
+            val h = (size.height * (0.30f + 0.70f * frac))
+            val x = i * (barWidth + gap)
+            val y = size.height - h
+            val active = (i + 1) <= clamped
+            drawRoundRect(
+                color = ink.copy(alpha = if (active) 0.95f else 0.24f),
+                topLeft = Offset(x, y),
+                size = Size(barWidth, h),
+                cornerRadius = CornerRadius(1.dp.toPx(), 1.dp.toPx()),
+            )
         }
-        Text(
-            text = pctLabel,
-            style = MaterialTheme.typography.labelMedium,
-            color = ink,
-        )
     }
 }
 

@@ -246,7 +246,10 @@ object HomeOrderLogic {
         return Triple(maxOf(pageCount, 1), 0, 0)
     }
 
-    /** Move an existing placement to `(targetPage, targetCol, targetRow)` if free; otherwise swaps 1×1 items or leaves unchanged. */
+    /**
+     * Move an existing placement to `(targetPage, targetCol, targetRow)` if free;
+     * swaps 1×1 items, or relocates colliding 1×1 apps when dragging a widget anywhere.
+     */
     fun movePlacement(
         placements: List<GridPlacement>,
         id: String,
@@ -280,6 +283,27 @@ object HomeOrderLogic {
                 }
             }
         }
+        // If dragging a widget onto cells occupied only by 1x1 apps, shift those apps to nearest free slots.
+        if (moving.kind == PlacementKind.BUILT_IN_WIDGET || moving.kind == PlacementKind.HOST_WIDGET) {
+            val colliding = placements.filter { other ->
+                other.id != id && other.page == targetPage &&
+                    clampedCol < other.col + other.spanCols && clampedCol + moving.spanCols > other.col &&
+                    clampedRow < other.row + other.spanRows && clampedRow + moving.spanRows > other.row
+            }
+            if (colliding.isNotEmpty() && colliding.all { it.kind == PlacementKind.APP && it.spanCols == 1 && it.spanRows == 1 }) {
+                val maxPages = maxOf(placements.maxOfOrNull { it.page } ?: 0, targetPage) + 2
+                val collidingIds = colliding.map { it.id }.toSet()
+                val working = placements.filterNot { it.id in collidingIds }.map {
+                    if (it.id == id) it.copy(page = targetPage, col = clampedCol, row = clampedRow) else it
+                }.toMutableList()
+                for (appItem in colliding) {
+                    val (fp, fc, fr) = findFirstFreeSlot(working, 1, 1, gridCols, gridRows, maxPages, startPage = targetPage)
+                    if (fp >= maxPages) return placements
+                    working += appItem.copy(page = fp, col = fc, row = fr)
+                }
+                return working
+            }
+        }
         return placements
     }
 
@@ -297,6 +321,25 @@ object HomeOrderLogic {
         val h = newSpanRows.coerceIn(1, gridRows)
         val c = target.col.coerceIn(0, (gridCols - w).coerceAtLeast(0))
         val r = target.row.coerceIn(0, (gridRows - h).coerceAtLeast(0))
+        return resizePlacementFromEdge(placements, id, c, r, w, h, gridCols, gridRows)
+    }
+
+    /** Resize from any edge handle (changing col/row as well as spanCols/spanRows). */
+    fun resizePlacementFromEdge(
+        placements: List<GridPlacement>,
+        id: String,
+        newCol: Int,
+        newRow: Int,
+        newSpanCols: Int,
+        newSpanRows: Int,
+        gridCols: Int,
+        gridRows: Int,
+    ): List<GridPlacement> {
+        val target = placements.firstOrNull { it.id == id } ?: return placements
+        val w = newSpanCols.coerceIn(1, gridCols)
+        val h = newSpanRows.coerceIn(1, gridRows)
+        val c = newCol.coerceIn(0, (gridCols - w).coerceAtLeast(0))
+        val r = newRow.coerceIn(0, (gridRows - h).coerceAtLeast(0))
         if (!canPlace(placements, target.page, c, r, w, h, gridCols, gridRows, ignoreId = id)) {
             return placements
         }
@@ -305,7 +348,7 @@ object HomeOrderLogic {
         }
     }
 
-    /** Build clean curated Page 0 placements (Clock/Calendar widget + up to 4 essential apps on bottom row). */
+    /** Build clean curated Page 0 placements (Movable Home Clock + Triple Calendar + up to 4 essential apps on bottom row). */
     fun seedCuratedHome(
         availablePackages: List<String>,
         gridCols: Int = 4,
@@ -313,16 +356,26 @@ object HomeOrderLogic {
     ): List<GridPlacement> {
         val out = mutableListOf<GridPlacement>()
         out += GridPlacement(
-            id = "w_cal_0",
+            id = "w_clock_0",
             kind = PlacementKind.BUILT_IN_WIDGET,
-            key = BuiltInWidgetKind.TRIPLE_CALENDAR.name,
+            key = BuiltInWidgetKind.HERO_CLOCK.name,
             page = 0,
             col = 0,
             row = 0,
             spanCols = gridCols.coerceAtLeast(2),
             spanRows = 1,
         )
-        val rowForApps = (gridRows - 1).coerceAtLeast(1)
+        out += GridPlacement(
+            id = "w_cal_0",
+            kind = PlacementKind.BUILT_IN_WIDGET,
+            key = BuiltInWidgetKind.TRIPLE_CALENDAR.name,
+            page = 0,
+            col = 0,
+            row = 1,
+            spanCols = gridCols.coerceAtLeast(2),
+            spanRows = 1,
+        )
+        val rowForApps = (gridRows - 1).coerceAtLeast(2)
         val picks = availablePackages.take(gridCols.coerceAtMost(4))
         picks.forEachIndexed { idx, pkg ->
             out += GridPlacement(

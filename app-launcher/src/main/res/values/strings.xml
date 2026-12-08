@@ -341,4 +341,20 @@
     <string name="widget_kind_photos">Photo frame</string>
     <string name="widget_media_grant">Tap to enable Media &amp; Notification access</string>
     <string name="widget_photos_pick">Tap to pick a photo</string>
+
+    <!-- v0.5.0 polish -->
+    <string name="status_sim_enable">Enable SIM</string>
+    <string name="settings_status_sim">Dual-SIM bars in topbar</string>
+    <string name="settings_show_home_clock">Home clock</string>
+    <string name="settings_clock_align">Clock alignment</string>
+    <string name="settings_clock_size">Clock size</string>
+    <string name="settings_clock_date">Show date &amp; prayer line</string>
+    <string name="settings_clock_seconds">Show seconds</string>
+    <string name="settings_widget_bg_enable">Widget card background</string>
+    <string name="widget_bg_off_short">Bg: Off</string>
+    <string name="widget_bg_soft_short">Bg: Soft</string>
+    <string name="widget_bg_solid_short">Bg: Solid</string>
+    <string name="cc_lock_short">Lock</string>
+    <string name="cc_girih_short">Girih</string>
+    <string name="cc_all_apps_short">All apps</string>
 </resources>

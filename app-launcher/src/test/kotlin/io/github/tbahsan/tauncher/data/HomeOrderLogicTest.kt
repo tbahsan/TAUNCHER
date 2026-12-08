@@ -186,21 +186,34 @@ class HomeOrderLogicTest {
     @Test
     fun sparseGridPlacementMoveResizeAndCuratedSeedWork() {
         val curated = HomeOrderLogic.seedCuratedHome(listOf("a", "b", "c", "d", "e"), gridCols = 4, gridRows = 5)
-        // 1 calendar widget (4x1) + 4 apps on bottom row
-        assertEquals(5, curated.size)
+        // 1 Home clock (4x1) + 1 calendar widget (4x1) + 4 apps on bottom row
+        assertEquals(6, curated.size)
         val firstApp = curated.first { it.kind == PlacementKind.APP }
         assertEquals(4, firstApp.row)
 
-        // Move app 'a' to empty slot (0, 2)
-        val moved = HomeOrderLogic.movePlacement(curated, firstApp.id, 0, 0, 2, gridCols = 4, gridRows = 5)
+        // Move app 'a' to empty slot (3, 2)
+        val moved = HomeOrderLogic.movePlacement(curated, firstApp.id, 0, 3, 2, gridCols = 4, gridRows = 5)
         val movedA = moved.first { it.id == firstApp.id }
+        assertEquals(3, movedA.col)
         assertEquals(2, movedA.row)
 
-        // Resize calendar widget from 4x1 to 2x2
+        // Resize calendar widget from 4x1 (row 1) to 2x2 (row 1..2)
         val resized = HomeOrderLogic.resizePlacement(moved, "w_cal_0", 2, 2, gridCols = 4, gridRows = 5)
         val cal = resized.first { it.id == "w_cal_0" }
         assertEquals(2, cal.spanCols)
         assertEquals(2, cal.spanRows)
+
+        // Resize from left edge (col 0..2 -> col 1..2, spanCols 1)
+        val edgeResized = HomeOrderLogic.resizePlacementFromEdge(resized, "w_cal_0", 1, 1, 1, 2, gridCols = 4, gridRows = 5)
+        val calEdge = edgeResized.first { it.id == "w_cal_0" }
+        assertEquals(1, calEdge.col)
+        assertEquals(1, calEdge.spanCols)
+
+        // Dragging a 4x1 widget onto a row occupied by 1x1 apps relocates those apps cleanly
+        val pushed = HomeOrderLogic.movePlacement(curated, "w_cal_0", 0, 0, 4, gridCols = 4, gridRows = 5)
+        val pushedCal = pushed.first { it.id == "w_cal_0" }
+        assertEquals(4, pushedCal.row)
+        assertTrue(pushed.filter { it.kind == PlacementKind.APP }.all { it.row != 4 })
     }
 
     @Test

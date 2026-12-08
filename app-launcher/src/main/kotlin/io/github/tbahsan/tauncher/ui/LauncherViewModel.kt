@@ -27,10 +27,12 @@ import io.github.tbahsan.tauncher.data.NetworkKind
 import io.github.tbahsan.tauncher.data.PackDrawableOption
 import io.github.tbahsan.tauncher.data.PlacementKind
 import io.github.tbahsan.tauncher.data.SettingsRepository
+import io.github.tbahsan.tauncher.data.SimSlotStatus
 import io.github.tbahsan.tauncher.data.SystemStatusRepository
 import io.github.tbahsan.tauncher.data.TauncherBackup
 import io.github.tbahsan.tauncher.service.NotificationBadgeStore
 import io.github.tbahsan.tauncher.service.NotificationPreview
+import io.github.tbahsan.tauncher.theming.BuiltInWidgetKind
 import io.github.tbahsan.tauncher.theming.LauncherSettings
 import io.github.tbahsan.tauncher.theming.ThemeMode
 import io.github.tbahsan.tauncher.theming.WidgetBgOverride
@@ -202,8 +204,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     val battery: StateFlow<BatteryState> = statusRepository.battery
     val network: StateFlow<NetworkKind> = statusRepository.network
+    val simSlots: StateFlow<List<SimSlotStatus>> = statusRepository.simSlots
+    val hasPhonePermission: StateFlow<Boolean> = statusRepository.hasPhonePermission
     val notificationCounts: StateFlow<Map<String, Int>> = NotificationBadgeStore.counts
     val notificationPreviews: StateFlow<Map<String, NotificationPreview>> = NotificationBadgeStore.previews
+
+    fun refreshSimStatus() {
+        statusRepository.refreshSimStatus()
+    }
 
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -245,7 +253,31 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         iconPackRepository.listPackDrawables(packPackage)
 
     fun saveSettings(updated: LauncherSettings) {
-        viewModelScope.launch { settingsRepository.save(updated) }
+        val prev = settings.value
+        viewModelScope.launch {
+            settingsRepository.save(updated)
+            if (prev.showHomeClock != updated.showHomeClock) {
+                val base = effectivePlacements.value
+                val hasClock = base.any { it.kind == PlacementKind.BUILT_IN_WIDGET && it.key == BuiltInWidgetKind.HERO_CLOCK.name }
+                if (updated.showHomeClock && !hasClock) {
+                    if (!layout.value.custom && layout.value.placements.isEmpty()) {
+                        homeLayoutRepository.setPlacements(base)
+                    }
+                    homeLayoutRepository.addPlacement(
+                        kind = PlacementKind.BUILT_IN_WIDGET,
+                        key = BuiltInWidgetKind.HERO_CLOCK.name,
+                        spanCols = updated.gridColumns.coerceAtLeast(2),
+                        spanRows = 1,
+                        gridCols = updated.gridColumns,
+                        gridRows = updated.gridRows,
+                        preferredPage = 0,
+                    )
+                } else if (!updated.showHomeClock && hasClock) {
+                    val filtered = base.filterNot { it.kind == PlacementKind.BUILT_IN_WIDGET && it.key == BuiltInWidgetKind.HERO_CLOCK.name }
+                    homeLayoutRepository.setPlacements(filtered)
+                }
+            }
+        }
     }
 
     fun setWallpaperUri(uri: String?) {
@@ -281,6 +313,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 gridRows = s.gridRows,
                 preferredPage = preferredPage,
             )
+            if (kindName == BuiltInWidgetKind.HERO_CLOCK.name && !s.showHomeClock) {
+                settingsRepository.save(s.copy(showHomeClock = true))
+            }
         }
     }
 
@@ -291,20 +326,30 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { homeLayoutRepository.setPlacements(next) }
     }
 
-    fun resizePlacement(id: String, spanCols: Int, spanRows: Int) {
+    fun resizePlacement(id: String, col: Int, row: Int, spanCols: Int, spanRows: Int) {
         val s = settings.value
         val base = effectivePlacements.value
-        val next = HomeOrderLogic.resizePlacement(base, id, spanCols, spanRows, s.gridColumns, s.gridRows)
+        val next = HomeOrderLogic.resizePlacementFromEdge(base, id, col, row, spanCols, spanRows, s.gridColumns, s.gridRows)
         viewModelScope.launch { homeLayoutRepository.setPlacements(next) }
     }
 
     fun removePlacement(id: String) {
         viewModelScope.launch {
+            val base = effectivePlacements.value
+            val target = base.firstOrNull { it.id == id }
             if (!layout.value.custom && layout.value.placements.isEmpty()) {
-                val filtered = effectivePlacements.value.filterNot { it.id == id }
+                val filtered = base.filterNot { it.id == id }
                 homeLayoutRepository.setPlacements(filtered)
             } else {
                 homeLayoutRepository.removePlacement(id)
+            }
+            if (target?.kind == PlacementKind.BUILT_IN_WIDGET && target.key == BuiltInWidgetKind.HERO_CLOCK.name) {
+                val remainingClocks = base.count {
+                    it.id != id && it.kind == PlacementKind.BUILT_IN_WIDGET && it.key == BuiltInWidgetKind.HERO_CLOCK.name
+                }
+                if (remainingClocks == 0 && settings.value.showHomeClock) {
+                    settingsRepository.save(settings.value.copy(showHomeClock = false))
+                }
             }
         }
     }

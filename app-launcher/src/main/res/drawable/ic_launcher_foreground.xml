@@ -1,8 +1,7 @@
 <!--
-    Placeholder app icon: a 4-dot grid (a nod to "app grid").
-    Replace with real branding in Phase 5. Adaptive icons keep the inner
-    72x72dp of this 108x108dp canvas visible — the mask (circle, squircle,
-    ...) is applied by the launcher/system.
+    Tauncher icon matching our GitHub Pages mark (docs/index.html):
+    eight-point Girih star (concentric rotated squares) in #F5F5F2 on #090909,
+    proportioned cleanly inside Android's 66dp adaptive-icon safe zone.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
@@ -10,15 +9,17 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M32,40a8,8 0 1,0 16,0a8,8 0 1,0 -16,0Z" />
+        android:fillColor="#00000000"
+        android:pathData="M54,24 L84,54 L54,84 L24,54 Z"
+        android:strokeWidth="5.2"
+        android:strokeColor="#FFF5F5F2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M60,40a8,8 0 1,0 16,0a8,8 0 1,0 -16,0Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M32,68a8,8 0 1,0 16,0a8,8 0 1,0 -16,0Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M60,68a8,8 0 1,0 16,0a8,8 0 1,0 -16,0Z" />
+        android:fillColor="#00000000"
+        android:pathData="M32.8,32.8 H75.2 V75.2 H32.8 Z"
+        android:strokeWidth="5.2"
+        android:strokeColor="#FFF5F5F2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
 </vector>

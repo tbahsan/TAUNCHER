@@ -46,6 +46,8 @@ import io.github.tbahsan.tauncher.theming.AnalogClockStyle
 import io.github.tbahsan.tauncher.theming.BadgeStyle
 import io.github.tbahsan.tauncher.theming.BuiltInIconStyle
 import io.github.tbahsan.tauncher.theming.CalendarSystem
+import io.github.tbahsan.tauncher.theming.ClockAlignment
+import io.github.tbahsan.tauncher.theming.ClockSize
 import io.github.tbahsan.tauncher.theming.ClockStyle
 import io.github.tbahsan.tauncher.theming.ClockTimeFormat
 import io.github.tbahsan.tauncher.theming.DesignTokens
@@ -319,15 +321,52 @@ private fun ClockWidgetStudioTab(
     onSave: (LauncherSettings) -> Unit,
     onRequestLocationPermission: () -> Unit,
 ) {
-    StudioSection(stringResource(R.string.settings_clock_style)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (style in ClockStyle.entries) {
-                TauncherOptionPill(
-    label = style.label,
-    selected = settings.clockStyle == style,
-    onClick = { onSave(settings.copy(clockStyle = style)) },
-)
+    StudioSwitchRow(stringResource(R.string.settings_show_home_clock), settings.showHomeClock) {
+        onSave(settings.copy(showHomeClock = it))
+    }
+
+    if (settings.showHomeClock) {
+        StudioSection(stringResource(R.string.settings_clock_style)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (style in ClockStyle.entries) {
+                    TauncherOptionPill(
+                        label = style.label,
+                        selected = settings.clockStyle == style,
+                        onClick = { onSave(settings.copy(clockStyle = style)) },
+                    )
+                }
             }
+        }
+
+        StudioSection(stringResource(R.string.settings_clock_align)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (al in ClockAlignment.entries) {
+                    TauncherOptionPill(
+                        label = al.label,
+                        selected = settings.clockAlignment == al,
+                        onClick = { onSave(settings.copy(clockAlignment = al)) },
+                    )
+                }
+            }
+        }
+
+        StudioSection(stringResource(R.string.settings_clock_size)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (sz in ClockSize.entries) {
+                    TauncherOptionPill(
+                        label = sz.label,
+                        selected = settings.clockScale == sz,
+                        onClick = { onSave(settings.copy(clockScale = sz)) },
+                    )
+                }
+            }
+        }
+
+        StudioSwitchRow(stringResource(R.string.settings_clock_date), settings.showClockDate) {
+            onSave(settings.copy(showClockDate = it))
+        }
+        StudioSwitchRow(stringResource(R.string.settings_clock_seconds), settings.showClockSeconds) {
+            onSave(settings.copy(showClockSeconds = it))
         }
     }
 
@@ -335,10 +374,10 @@ private fun ClockWidgetStudioTab(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (fmt in ClockTimeFormat.entries) {
                 TauncherOptionPill(
-    label = fmt.label,
-    selected = settings.clockTimeFormat == fmt,
-    onClick = { onSave(settings.copy(clockTimeFormat = fmt)) },
-)
+                    label = fmt.label,
+                    selected = settings.clockTimeFormat == fmt,
+                    onClick = { onSave(settings.copy(clockTimeFormat = fmt)) },
+                )
             }
         }
     }
@@ -352,21 +391,31 @@ private fun ClockWidgetStudioTab(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (sk in WidgetSkin.entries) {
                     TauncherOptionPill(
-    label = sk.label,
-    selected = settings.widgetSkin == sk,
-    onClick = { onSave(settings.copy(widgetSkin = sk)) },
-)
+                        label = sk.label,
+                        selected = settings.widgetSkin == sk,
+                        onClick = { onSave(settings.copy(widgetSkin = sk)) },
+                    )
                 }
             }
         }
-        StudioSection(stringResource(R.string.settings_widget_bg)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (bg in WidgetBackground.entries) {
-                    TauncherOptionPill(
-    label = bg.label,
-    selected = settings.widgetBackground == bg,
-    onClick = { onSave(settings.copy(widgetBackground = bg)) },
-)
+        val bgEnabled = settings.widgetBackground != WidgetBackground.TRANSPARENT
+        StudioSwitchRow(stringResource(R.string.settings_widget_bg_enable), bgEnabled) { enabled ->
+            onSave(
+                settings.copy(
+                    widgetBackground = if (enabled) WidgetBackground.SOFT_SCRIM else WidgetBackground.TRANSPARENT,
+                ),
+            )
+        }
+        if (bgEnabled) {
+            StudioSection(stringResource(R.string.settings_widget_bg)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (bg in WidgetBackground.entries) {
+                        TauncherOptionPill(
+                            label = bg.label,
+                            selected = settings.widgetBackground == bg,
+                            onClick = { onSave(settings.copy(widgetBackground = bg)) },
+                        )
+                    }
                 }
             }
         }
@@ -374,10 +423,10 @@ private fun ClockWidgetStudioTab(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (st in AnalogClockStyle.entries) {
                     TauncherOptionPill(
-    label = st.label,
-    selected = settings.analogClockStyle == st,
-    onClick = { onSave(settings.copy(analogClockStyle = st)) },
-)
+                        label = st.label,
+                        selected = settings.analogClockStyle == st,
+                        onClick = { onSave(settings.copy(analogClockStyle = st)) },
+                    )
                 }
             }
         }
@@ -385,10 +434,10 @@ private fun ClockWidgetStudioTab(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (l in TripleCalendarLayout.entries) {
                     TauncherOptionPill(
-    label = l.label,
-    selected = settings.tripleCalendarLayout == l,
-    onClick = { onSave(settings.copy(tripleCalendarLayout = l)) },
-)
+                        label = l.label,
+                        selected = settings.tripleCalendarLayout == l,
+                        onClick = { onSave(settings.copy(tripleCalendarLayout = l)) },
+                    )
                 }
             }
         }
@@ -398,10 +447,10 @@ private fun ClockWidgetStudioTab(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (sys in CalendarSystem.entries) {
                 TauncherOptionPill(
-    label = sys.label,
-    selected = settings.calendarSystem == sys,
-    onClick = { onSave(settings.copy(calendarSystem = sys)) },
-)
+                    label = sys.label,
+                    selected = settings.calendarSystem == sys,
+                    onClick = { onSave(settings.copy(calendarSystem = sys)) },
+                )
             }
         }
     }
@@ -413,6 +462,9 @@ private fun ClockWidgetStudioTab(
         onSave(settings.copy(showStatusStrip = it))
     }
     if (settings.showStatusStrip) {
+        StudioSwitchRow(stringResource(R.string.settings_status_sim), settings.showStatusSim) {
+            onSave(settings.copy(showStatusSim = it))
+        }
         StudioSwitchRow(stringResource(R.string.settings_status_clock), settings.showStatusClock) {
             onSave(settings.copy(showStatusClock = it))
         }
