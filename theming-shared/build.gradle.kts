@@ -14,7 +14,7 @@ android {
     compileSdkMinor = 2
     defaultConfig {
         // Same floor as the launcher: no version juggling inside the ecosystem.
-        minSdk = 34
+        minSdk = 28
     }
 
     compileOptions {
