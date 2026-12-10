@@ -236,12 +236,13 @@ private fun StudioTabPill(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
 private data class StudioPreset(
     val labelRes: Int,
     val apply: (LauncherSettings) -> LauncherSettings,
 )
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 private fun ThemeStudioTab(
     settings: LauncherSettings,
     onSave: (LauncherSettings) -> Unit,
