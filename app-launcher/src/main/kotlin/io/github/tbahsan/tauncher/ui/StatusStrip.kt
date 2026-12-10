@@ -1,4 +1,4 @@
-﻿package io.github.tbahsan.tauncher.ui
+package io.github.tbahsan.tauncher.ui
 
 import android.net.TrafficStats
 import androidx.compose.foundation.Canvas
@@ -118,11 +118,11 @@ fun StatusStrip(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SignalBarsGlyph(level = 2, ink = ink.copy(alpha = 0.55f))
+                    SignalBarsGlyph(level = 2, ink = ink.copy(alpha = 0.62f))
                     Text(
                         text = stringResource(R.string.status_sim_enable),
                         style = MaterialTheme.typography.labelSmall,
-                        color = ink.copy(alpha = 0.72f),
+                        color = ink.copy(alpha = 0.82f),
                         maxLines = 1,
                     )
                 }
@@ -138,11 +138,11 @@ fun StatusStrip(
                     if (shown.isEmpty()) {
                         for (i in 0 until 2) {
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("SIM ${i + 1}", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.55f), maxLines = 1)
-                                SignalBarsGlyph(level = 0, ink = ink.copy(alpha = 0.45f))
-                                Text("—", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.55f), maxLines = 1)
+                                Text("SIM ${i + 1}", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.68f), maxLines = 1)
+                                SignalBarsGlyph(level = 0, ink = ink.copy(alpha = 0.5f))
+                                Text("—", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.68f), maxLines = 1)
                             }
-                            if (i == 0) Text("·", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.35f))
+                            if (i == 0) Text("·", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.45f))
                         }
                     } else {
                         for ((index, sim) in shown.withIndex()) {
@@ -150,7 +150,7 @@ fun StatusStrip(
                                 Text(
                                     text = "SIM ${sim.slotIndex + 1}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = ink.copy(alpha = 0.55f),
+                                    color = ink.copy(alpha = 0.68f),
                                     maxLines = 1,
                                 )
                                 SignalBarsGlyph(level = sim.signalLevel, ink = ink)
@@ -165,7 +165,7 @@ fun StatusStrip(
                                 )
                             }
                             if (index < shown.lastIndex) {
-                                Text("·", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.35f))
+                                Text("·", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.45f))
                             }
                         }
                     }
@@ -187,7 +187,7 @@ fun StatusStrip(
                     style = MaterialTheme.typography.labelMedium,
                     color = ink,
                 )
-                Text("Â·", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.5f))
+                Text("·", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.55f))
             }
             Text(
                 text = netLabel,
@@ -198,10 +198,10 @@ fun StatusStrip(
                 Text(
                     text = speedLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = ink.copy(alpha = 0.78f),
+                    color = ink.copy(alpha = 0.84f),
                 )
             }
-            Text("Â·", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.5f))
+            Text("·", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.55f))
             BatteryGlyph(percent = bat.percent, ink = ink)
             if (bat.charging) {
                 ChargeBolt(ink = ink)

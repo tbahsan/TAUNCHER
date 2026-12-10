@@ -178,7 +178,7 @@ fun CustomizeStudioSheet(
                     }
                 }
 
-                HorizontalDivider(color = cs.outline.copy(alpha = 0.16f))
+                HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.7f))
 
                 // Scrollable live controls
                 Column(
@@ -212,7 +212,8 @@ private fun StudioTabPill(
     val cs = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = if (selected) cs.onSurface else cs.surfaceVariant.copy(alpha = 0.5f),
+        color = if (selected) cs.primary else cs.surfaceContainerHigh,
+        border = BorderStroke(1.dp, if (selected) cs.primary.copy(alpha = 0.6f) else cs.outlineVariant.copy(alpha = 0.6f)),
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick),
@@ -222,12 +223,12 @@ private fun StudioTabPill(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            TauncherIcon(glyph, tint = if (selected) cs.surface else cs.onSurface, size = 14.dp)
+            TauncherIcon(glyph, tint = if (selected) cs.onPrimary else cs.onSurface, size = 14.dp)
             Spacer(Modifier.width(5.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = if (selected) cs.surface else cs.onSurface,
+                color = if (selected) cs.onPrimary else cs.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -237,11 +238,42 @@ private fun StudioTabPill(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+private data class StudioPreset(
+    val labelRes: Int,
+    val apply: (LauncherSettings) -> LauncherSettings,
+)
 private fun ThemeStudioTab(
     settings: LauncherSettings,
     onSave: (LauncherSettings) -> Unit,
     onPickWallpaper: () -> Unit,
 ) {
+    val presets = listOf(
+        StudioPreset(R.string.preset_noir_glass) {
+            it.copy(themeMode = ThemeMode.DARK, geometryEnabled = true, girihPattern = GirihPattern.LATTICE, girihWeight = GirihWeight.SUBTLE, frostedGlass = true, widgetSkin = WidgetSkin.MATCH_ICONS, widgetBackground = WidgetBackground.TRANSPARENT, fontChoice = FontChoice.SANS, clockStyle = ClockStyle.HERO, clockAlignment = ClockAlignment.START, clockScale = ClockSize.MEDIUM, wallpaperSource = WallpaperSource.BUNDLED_GIRIH, autoWallpaperScrim = true, materialYouEnabled = false)
+        },
+        StudioPreset(R.string.preset_solar_paper) {
+            it.copy(themeMode = ThemeMode.LIGHT, geometryEnabled = false, girihPattern = GirihPattern.LATTICE, girihWeight = GirihWeight.OFF, frostedGlass = false, widgetSkin = WidgetSkin.CRISP, widgetBackground = WidgetBackground.SOFT_SCRIM, fontChoice = FontChoice.SERIF, clockStyle = ClockStyle.PLATE, clockAlignment = ClockAlignment.START, clockScale = ClockSize.MEDIUM, wallpaperSource = WallpaperSource.BUNDLED_GIRIH, autoWallpaperScrim = true, materialYouEnabled = false)
+        },
+        StudioPreset(R.string.preset_graphite_frost) {
+            it.copy(themeMode = ThemeMode.DARK, geometryEnabled = true, girihPattern = GirihPattern.KHATAM, girihWeight = GirihWeight.SUBTLE, frostedGlass = true, widgetSkin = WidgetSkin.MATCH_ICONS, widgetBackground = WidgetBackground.SOFT_SCRIM, fontChoice = FontChoice.SANS, clockStyle = ClockStyle.MONO, clockAlignment = ClockAlignment.START, clockScale = ClockSize.MEDIUM, wallpaperSource = WallpaperSource.BUNDLED_GIRIH, autoWallpaperScrim = true, materialYouEnabled = false)
+        },
+        StudioPreset(R.string.preset_oled_arch) {
+            it.copy(themeMode = ThemeMode.DARK, geometryEnabled = true, girihPattern = GirihPattern.MIHRAB, girihWeight = GirihWeight.SUBTLE, frostedGlass = true, widgetSkin = WidgetSkin.MONOCHROME, widgetBackground = WidgetBackground.TRANSPARENT, fontChoice = FontChoice.SANS, clockStyle = ClockStyle.HERO, clockAlignment = ClockAlignment.START, clockScale = ClockSize.LARGE, wallpaperSource = WallpaperSource.BUNDLED_GIRIH, autoWallpaperScrim = true, materialYouEnabled = false)
+        },
+    )
+
+    StudioSection(stringResource(R.string.studio_presets)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            presets.forEach { preset ->
+                TauncherOptionPill(
+                    label = stringResource(preset.labelRes),
+                    selected = false,
+                    onClick = { onSave(preset.apply(settings)) },
+                )
+            }
+        }
+    }
+
     StudioSection(stringResource(R.string.settings_theme)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (mode in ThemeMode.entries) {

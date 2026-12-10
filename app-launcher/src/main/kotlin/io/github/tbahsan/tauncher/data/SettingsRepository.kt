@@ -90,6 +90,7 @@ class SettingsRepository(private val context: Context) {
             autoWallpaperScrim = prefs[Keys.AUTO_WALLPAPER_SCRIM] ?: true,
             syncLockWallpaper = prefs[Keys.SYNC_LOCK_WALLPAPER] ?: false,
             frostedGlass = prefs[Keys.FROSTED_GLASS] ?: true,
+            materialYouEnabled = prefs[Keys.MATERIAL_YOU_ENABLED] ?: false,
             drawerSort = enumPref(prefs[Keys.DRAWER_SORT], DrawerSort.entries, DrawerSort.ALPHABETICAL),
             showDrawerIndexRail = prefs[Keys.SHOW_DRAWER_INDEX_RAIL] ?: true,
             drawerAutoFocusSearch = prefs[Keys.DRAWER_AUTO_FOCUS_SEARCH] ?: false,
@@ -163,6 +164,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.AUTO_WALLPAPER_SCRIM] = settings.autoWallpaperScrim
             prefs[Keys.SYNC_LOCK_WALLPAPER] = settings.syncLockWallpaper
             prefs[Keys.FROSTED_GLASS] = settings.frostedGlass
+            prefs[Keys.MATERIAL_YOU_ENABLED] = settings.materialYouEnabled
             prefs[Keys.DRAWER_SORT] = settings.drawerSort.name
             prefs[Keys.SHOW_DRAWER_INDEX_RAIL] = settings.showDrawerIndexRail
             prefs[Keys.DRAWER_AUTO_FOCUS_SEARCH] = settings.drawerAutoFocusSearch
@@ -260,6 +262,7 @@ class SettingsRepository(private val context: Context) {
         val AUTO_WALLPAPER_SCRIM = booleanPreferencesKey("auto_wallpaper_scrim")
         val SYNC_LOCK_WALLPAPER = booleanPreferencesKey("sync_lock_wallpaper")
         val FROSTED_GLASS = booleanPreferencesKey("frosted_glass")
+        val MATERIAL_YOU_ENABLED = booleanPreferencesKey("material_you_enabled")
         val DRAWER_SORT = stringPreferencesKey("drawer_sort")
         val SHOW_DRAWER_INDEX_RAIL = booleanPreferencesKey("show_drawer_index_rail")
         val DRAWER_AUTO_FOCUS_SEARCH = booleanPreferencesKey("drawer_auto_focus_search")

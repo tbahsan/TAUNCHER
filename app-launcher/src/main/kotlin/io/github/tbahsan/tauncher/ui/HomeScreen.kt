@@ -603,7 +603,7 @@ fun HomeScreen(
                     Modifier
                         .fillMaxSize()
                         .padding(horizontal = 10.dp, vertical = 6.dp)
-                        .border(1.dp, colorScheme.outline.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
+                        .border(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f), RoundedCornerShape(24.dp))
                 } else {
                     Modifier.fillMaxSize()
                 }
@@ -644,7 +644,7 @@ fun HomeScreen(
                                             .offset(x = cellW * c + cellW / 2 - 2.dp, y = cellH * r + cellH / 2 - 2.dp)
                                             .size(4.dp)
                                             .clip(CircleShape)
-                                            .background(colorScheme.onSurface.copy(alpha = 0.2f)),
+                                            .background(colorScheme.onSurfaceVariant.copy(alpha = 0.35f)),
                                     )
                                 }
                             }
@@ -966,7 +966,7 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .size(if (active) 8.dp else 5.dp)
                                         .clip(CircleShape)
-                                        .background(colorScheme.onSurface.copy(alpha = if (active) 0.9f else 0.3f)),
+                                        .background(if (active) colorScheme.onSurface else colorScheme.onSurfaceVariant.copy(alpha = 0.45f)),
                                 )
                             }
                         }
@@ -975,8 +975,8 @@ fun HomeScreen(
                     if (settings.showAllAppsButton) {
                         Surface(
                             shape = CircleShape,
-                            color = colorScheme.surface.copy(alpha = 0.72f),
-                            border = BorderStroke(1.dp, colorScheme.outline.copy(alpha = DesignTokens.HairlineAlpha)),
+                            color = colorScheme.surfaceContainerHigh.copy(alpha = if (settings.frostedGlass) DesignTokens.FrostedSurfaceAlpha else 0.96f),
+                            border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f)),
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .clickable { onOpenDrawer(false) },
@@ -993,8 +993,8 @@ fun HomeScreen(
                     if (settings.showDock && settings.dockSearchBar) {
                         Surface(
                             shape = RoundedCornerShape(18.dp),
-                            color = colorScheme.surface.copy(alpha = 0.75f),
-                            border = BorderStroke(1.dp, colorScheme.outline.copy(alpha = DesignTokens.HairlineAlpha)),
+                            color = colorScheme.surfaceContainerHigh.copy(alpha = if (settings.frostedGlass) DesignTokens.FrostedSurfaceAlpha else 0.96f),
+                            border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f)),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
@@ -1018,8 +1018,8 @@ fun HomeScreen(
                     if (settings.showDock && liveDockSlots.isNotEmpty()) {
                         Surface(
                             shape = RoundedCornerShape(DesignTokens.DockCorner),
-                            color = colorScheme.surface.copy(alpha = if (settings.frostedGlass) DesignTokens.FrostedSurfaceAlpha else 0.92f),
-                            border = BorderStroke(1.dp, colorScheme.outline.copy(alpha = DesignTokens.HairlineAlpha)),
+                            color = colorScheme.surfaceContainerHigh.copy(alpha = if (settings.frostedGlass) DesignTokens.FrostedSurfaceAlpha else 0.96f),
+                            border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f)),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .onGloballyPositioned { coords ->
@@ -1147,9 +1147,9 @@ fun HomeScreen(
         if (activeDrag?.movedBeyondSlop == true && activeDrag?.sourceKind != DragSource.DRAWER_APP) {
             Surface(
                 shape = CircleShape,
-                color = if (removeZoneArmed) colorScheme.onSurface else colorScheme.surface.copy(alpha = 0.88f),
-                contentColor = if (removeZoneArmed) colorScheme.surface else colorScheme.onSurface,
-                border = BorderStroke(1.dp, colorScheme.outline.copy(alpha = 0.35f)),
+                color = if (removeZoneArmed) colorScheme.errorContainer else colorScheme.surfaceContainerHigh.copy(alpha = if (settings.frostedGlass) 0.94f else 0.98f),
+                contentColor = if (removeZoneArmed) colorScheme.onErrorContainer else colorScheme.onSurface,
+                border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f)),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
@@ -1161,7 +1161,7 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    TauncherIcon(TauncherGlyph.TRASH, tint = if (removeZoneArmed) colorScheme.surface else colorScheme.onSurface, size = 15.dp)
+                    TauncherIcon(TauncherGlyph.TRASH, tint = if (removeZoneArmed) colorScheme.onErrorContainer else colorScheme.onSurface, size = 15.dp)
                     Text(stringResource(R.string.release_to_remove), style = MaterialTheme.typography.labelMedium)
                 }
             }
@@ -1173,7 +1173,7 @@ fun HomeScreen(
         if (dragState != null && rootAt != null) {
             val dragScale by animateFloatAsState(
                 targetValue = 1.18f,
-                animationSpec = tween(durationMillis = liftMs),
+                animationSpec = if (liftMs == 0) tween(0) else spring(dampingRatio = 0.72f, stiffness = 520f),
                 label = "dragLift",
             )
             val half = with(density) { (iconDp / 2).toPx() }
@@ -1198,8 +1198,8 @@ fun HomeScreen(
                     dragState.placement != null -> {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = colorScheme.surface.copy(alpha = 0.85f),
-                            border = BorderStroke(1.dp, colorScheme.onSurface),
+                            color = colorScheme.surfaceContainerHigh,
+                            border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f)),
                         ) {
                             Box(modifier = Modifier.padding(12.dp)) {
                                 TauncherIcon(TauncherGlyph.WIDGETS, tint = colorScheme.onSurface, size = 24.dp)
@@ -1223,7 +1223,7 @@ fun HomeScreen(
                 if (pageCount > 1) {
                     Surface(
                         shape = CircleShape,
-                        color = colorScheme.surface.copy(alpha = 0.86f),
+                        color = colorScheme.surfaceContainerHigh.copy(alpha = if (settings.frostedGlass) 0.9f else 0.96f),
                         modifier = Modifier.clickable { onSetPageCount(pageCount - 1) },
                     ) {
                         Text(stringResource(R.string.edit_remove_page), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
@@ -1237,7 +1237,7 @@ fun HomeScreen(
                 if (pageCount < 8) {
                     Surface(
                         shape = CircleShape,
-                        color = colorScheme.surface.copy(alpha = 0.86f),
+                        color = colorScheme.surfaceContainerHigh.copy(alpha = if (settings.frostedGlass) 0.9f else 0.96f),
                         modifier = Modifier.clickable { onSetPageCount(pageCount + 1) },
                     ) {
                         Text(stringResource(R.string.edit_add_page), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
@@ -1247,8 +1247,8 @@ fun HomeScreen(
 
             Surface(
                 shape = RoundedCornerShape(26.dp),
-                color = colorScheme.surface.copy(alpha = if (settings.frostedGlass) DesignTokens.StudioSurfaceAlpha else 0.95f),
-                border = BorderStroke(1.dp, colorScheme.outline.copy(alpha = DesignTokens.HairlineAlpha)),
+                color = colorScheme.surface.copy(alpha = if (settings.frostedGlass) DesignTokens.StudioSurfaceAlpha else 0.97f),
+                border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f)),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
@@ -1532,8 +1532,8 @@ private fun WidgetOnHomeResizeOverlay(
 
     Surface(
         shape = CircleShape,
-        color = cs.surface.copy(alpha = if (settings.frostedGlass) 0.90f else 0.97f),
-        border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.35f)),
+        color = cs.surface.copy(alpha = if (settings.frostedGlass) DesignTokens.StudioSurfaceAlpha else 0.97f),
+        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.7f)),
         shadowElevation = 6.dp,
         modifier = Modifier
             .offset(x = 4.dp, y = toolbarY)
@@ -1696,8 +1696,8 @@ private fun FolderPreviewIcon(
     val miniSize = (size - 12.dp) / 2f
     Surface(
         shape = RoundedCornerShape(DesignTokens.IconCorner),
-        color = cs.surface.copy(alpha = 0.78f),
-        border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.35f)),
+        color = cs.surfaceContainerHigh,
+        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.6f)),
         modifier = Modifier.size(size),
     ) {
         Column(
@@ -1742,14 +1742,14 @@ private fun HomeFolderOverlay(
     LaunchedEffect(folder.id) { entered = true }
     val animFrac by animateFloatAsState(
         targetValue = if (entered) 1f else 0f,
-        animationSpec = tween(durationMillis = folderAnimMs),
+        animationSpec = if (folderAnimMs == 0) tween(0) else spring(dampingRatio = 0.82f, stiffness = 380f),
         label = "folderEnter",
     )
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(cs.background.copy(alpha = 0.45f * animFrac))
+            .background(cs.scrim.copy(alpha = 0.38f * animFrac))
             .clickable(onClick = onDismiss),
         contentAlignment = Alignment.Center,
     ) {

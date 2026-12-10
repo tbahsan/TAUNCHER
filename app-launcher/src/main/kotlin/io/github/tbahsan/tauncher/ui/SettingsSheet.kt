@@ -225,6 +225,45 @@ fun SettingsSheet(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_material_you),
+                        checked = settings.materialYouEnabled,
+                        onChange = { onSave(settings.copy(materialYouEnabled = it)) },
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_material_you_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            HorizontalDivider()
+
+            Section(stringResource(R.string.settings_support_title)) {
+                Text(
+                    text = stringResource(R.string.settings_support_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(R.string.settings_donate_trc20_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = "TSfCz3WpHhA9EXYTkt3BhrnwGaKGcGSjcs",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(onClick = {
+                    val clipboard = context.getSystemService(ClipboardManager::class.java)
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("USDT TRC20", "TSfCz3WpHhA9EXYTkt3BhrnwGaKGcGSjcs"))
+                    Toast.makeText(context, context.getString(R.string.settings_donate_copied), Toast.LENGTH_SHORT).show()
+                }) {
+                    Text(stringResource(R.string.settings_donate_copy))
+                }
             }
         }
     }

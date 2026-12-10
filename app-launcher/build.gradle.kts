@@ -12,10 +12,10 @@ android {
 
     defaultConfig {
         applicationId = "io.github.tbahsan.tauncher"
-        minSdk = 34 // Android 14+ — the project's hard requirement
+        minSdk = 28 // lowered to support Android 9 (API 28)
         targetSdk = 36 // conservative until the launcher is stable; bump later
-        versionCode = 11
-        versionName = "0.5.0"
+        versionCode = 12
+        versionName = "0.6.0"
     }
 
     signingConfigs {

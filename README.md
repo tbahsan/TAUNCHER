@@ -53,6 +53,12 @@ Run all JVM golden tests (no device needed):
 ./gradlew :theming-shared:testDebugUnitTest :app-launcher:testDebugUnitTest
 ```
 
+## Support development (optional)
+
+Tauncher is free and open source (GPL-3.0). No ads, no tracking, no data collection. Donations are optional and never unlock features.
+
+- **USDT (TRC20):** TSfCz3WpHhA9EXYTkt3BhrnwGaKGcGSjcs
+
 ## Using a build
 
 1. Install the launcher APK (`adb install app-launcher-debug.apk`, or sideload).

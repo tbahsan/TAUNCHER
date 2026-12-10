@@ -98,6 +98,7 @@ object BackupCodec {
             append("    \"autoWallpaperScrim\": ").append(s.autoWallpaperScrim).append(",\n")
             append("    \"syncLockWallpaper\": ").append(s.syncLockWallpaper).append(",\n")
             append("    \"frostedGlass\": ").append(s.frostedGlass).append(",\n")
+            append("    \"materialYouEnabled\": ").append(s.materialYouEnabled).append(",\n")
             append("    \"drawerSort\": ").append(jsonStr(s.drawerSort.name)).append(",\n")
             append("    \"showDrawerIndexRail\": ").append(s.showDrawerIndexRail).append(",\n")
             append("    \"drawerAutoFocusSearch\": ").append(s.drawerAutoFocusSearch).append(",\n")
@@ -200,6 +201,7 @@ object BackupCodec {
             autoWallpaperScrim = (sMap["autoWallpaperScrim"] as? Boolean) ?: defaults.autoWallpaperScrim,
             syncLockWallpaper = (sMap["syncLockWallpaper"] as? Boolean) ?: defaults.syncLockWallpaper,
             frostedGlass = (sMap["frostedGlass"] as? Boolean) ?: defaults.frostedGlass,
+            materialYouEnabled = (sMap["materialYouEnabled"] as? Boolean) ?: defaults.materialYouEnabled,
             drawerSort = enumOrDefault(sMap["drawerSort"], DrawerSort.entries, defaults.drawerSort),
             showDrawerIndexRail = (sMap["showDrawerIndexRail"] as? Boolean) ?: defaults.showDrawerIndexRail,
             drawerAutoFocusSearch = (sMap["drawerAutoFocusSearch"] as? Boolean) ?: defaults.drawerAutoFocusSearch,

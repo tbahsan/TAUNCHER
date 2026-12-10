@@ -96,6 +96,8 @@ data class LauncherSettings(
     val syncLockWallpaper: Boolean = false,
     /** Enable Android 14+ backdrop blur + frosted monochrome glass overlays. */
     val frostedGlass: Boolean = true,
+    /** Opt-in Material You dynamic accent colors (off by default; monochrome+girih remains default). */
+    val materialYouEnabled: Boolean = false,
     /** Drawer sort mode (A–Z, Recent install, or Local Most-used). */
     val drawerSort: DrawerSort = DrawerSort.ALPHABETICAL,
     /** Show the A–Z scrubber rail in the alphabetical app drawer (§2 row 16). */

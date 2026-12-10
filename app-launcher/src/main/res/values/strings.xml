@@ -225,7 +225,19 @@
 
     <string name="settings_about_title">About Tauncher</string>
     <string name="settings_about_version">Version %1$s</string>
-    <string name="settings_about_summary">GPL-3.0 open source · Zero internet · Zero telemetry</string>
+    <string name="settings_about_summary">GPL-3.0 open source · Zero internet · Zero telemetry · No ads, no tracking, no data collection</string>
+    <string name="settings_material_you">Material You colors (opt-in)</string>
+    <string name="settings_material_you_note">Uses Android dynamic colors for accents only. Off by default; Tauncher’s monochrome + girih identity stays the base.</string>
+    <string name="settings_support_title">Support development (optional)</string>
+    <string name="settings_support_note">Tauncher is free and open source. Donations are optional and never unlock features.</string>
+    <string name="settings_donate_trc20_label">USDT (TRC20)</string>
+    <string name="settings_donate_copy">Copy address</string>
+    <string name="settings_donate_copied">Donation address copied</string>
+    <string name="studio_presets">Premium presets</string>
+    <string name="preset_noir_glass">Noir Glass</string>
+    <string name="preset_solar_paper">Solar Paper</string>
+    <string name="preset_graphite_frost">Graphite Frost</string>
+    <string name="preset_oled_arch">OLED Arch</string>
 
     <string name="widget_analog_cd">Analog clock, %1$s</string>
     <string name="moon_phase_0">New Moon</string>

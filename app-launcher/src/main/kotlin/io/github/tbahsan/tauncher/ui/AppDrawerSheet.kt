@@ -320,7 +320,7 @@ fun AppDrawerOverlay(
                     modifier = Modifier
                         .size(width = 40.dp, height = 4.dp)
                         .clip(CircleShape)
-                        .background(cs.onSurface.copy(alpha = 0.25f)),
+                        .background(cs.onSurfaceVariant.copy(alpha = 0.45f)),
                 )
             }
 
@@ -333,7 +333,7 @@ fun AppDrawerOverlay(
             if (mathAnswer != null) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = cs.onSurface.copy(alpha = 0.12f),
+                    color = cs.outlineVariant.copy(alpha = 0.7f),
                     border = BorderStroke(1.dp, cs.outline.copy(alpha = DesignTokens.HairlineAlpha)),
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 ) {
