@@ -40,6 +40,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -258,6 +259,14 @@ fun AppDrawerOverlay(
                 .fillMaxWidth()
                 .focusRequester(searchFocusRequester),
             label = { Text(stringResource(R.string.search_apps)) },
+            leadingIcon = { TauncherIcon(TauncherGlyph.SEARCH, tint = cs.onSurfaceVariant, size = 16.dp) },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = cs.surfaceContainerHigh.copy(alpha = DesignTokens.StudioSurfaceAlpha),
+                unfocusedContainerColor = cs.surfaceContainerHigh.copy(alpha = DesignTokens.StudioSurfaceAlpha),
+                focusedBorderColor = cs.primary,
+                unfocusedBorderColor = cs.outlineVariant,
+                cursorColor = cs.primary,
+            ),
             singleLine = true,
             shape = RoundedCornerShape(18.dp),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -320,7 +329,7 @@ fun AppDrawerOverlay(
                     modifier = Modifier
                         .size(width = 40.dp, height = 4.dp)
                         .clip(CircleShape)
-                        .background(cs.onSurfaceVariant.copy(alpha = 0.45f)),
+                        .background(cs.onSurfaceVariant),
                 )
             }
 
@@ -333,8 +342,8 @@ fun AppDrawerOverlay(
             if (mathAnswer != null) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
-                    color = cs.outlineVariant.copy(alpha = 0.7f),
-                    border = BorderStroke(1.dp, cs.outline.copy(alpha = DesignTokens.HairlineAlpha)),
+                    color = cs.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, cs.outlineVariant),
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 ) {
                     Row(
@@ -358,7 +367,7 @@ fun AppDrawerOverlay(
                 Text(
                     text = stringResource(R.string.drawer_suggested_heading),
                     style = MaterialTheme.typography.labelSmall,
-                    color = cs.onSurfaceVariant,
+                    color = cs.onSurface,
                     modifier = Modifier.padding(bottom = 6.dp),
                 )
                 LazyRow(
@@ -583,7 +592,7 @@ fun AppDrawerOverlay(
                                     text = entry.key.toString(),
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                     fontWeight = if (scrubbedLetter == entry.key) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (scrubbedLetter == entry.key) cs.onSurface else cs.onSurfaceVariant,
+                                    color = cs.onSurface,
                                 )
                             }
                         }

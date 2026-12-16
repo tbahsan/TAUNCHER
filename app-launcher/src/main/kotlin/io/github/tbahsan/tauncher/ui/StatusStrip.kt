@@ -118,11 +118,11 @@ fun StatusStrip(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SignalBarsGlyph(level = 2, ink = ink.copy(alpha = 0.62f))
+                    SignalBarsGlyph(level = 2, ink = ink)
                     Text(
                         text = stringResource(R.string.status_sim_enable),
                         style = MaterialTheme.typography.labelSmall,
-                        color = ink.copy(alpha = 0.82f),
+                        color = ink,
                         maxLines = 1,
                     )
                 }
@@ -138,11 +138,11 @@ fun StatusStrip(
                     if (shown.isEmpty()) {
                         for (i in 0 until 2) {
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("SIM ${i + 1}", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.68f), maxLines = 1)
-                                SignalBarsGlyph(level = 0, ink = ink.copy(alpha = 0.5f))
-                                Text("—", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.68f), maxLines = 1)
+                                Text("SIM ${i + 1}", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.88f), maxLines = 1)
+                                SignalBarsGlyph(level = 0, ink = ink)
+                                Text("—", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.88f), maxLines = 1)
                             }
-                            if (i == 0) Text("·", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.45f))
+                            if (i == 0) Text("·", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.75f))
                         }
                     } else {
                         for ((index, sim) in shown.withIndex()) {
@@ -150,7 +150,7 @@ fun StatusStrip(
                                 Text(
                                     text = "SIM ${sim.slotIndex + 1}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = ink.copy(alpha = 0.68f),
+                                    color = ink.copy(alpha = 0.88f),
                                     maxLines = 1,
                                 )
                                 SignalBarsGlyph(level = sim.signalLevel, ink = ink)
@@ -165,7 +165,7 @@ fun StatusStrip(
                                 )
                             }
                             if (index < shown.lastIndex) {
-                                Text("·", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.45f))
+                                Text("·", style = MaterialTheme.typography.labelSmall, color = ink.copy(alpha = 0.75f))
                             }
                         }
                     }
@@ -187,7 +187,7 @@ fun StatusStrip(
                     style = MaterialTheme.typography.labelMedium,
                     color = ink,
                 )
-                Text("·", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.55f))
+                Text("·", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.75f))
             }
             Text(
                 text = netLabel,
@@ -198,10 +198,10 @@ fun StatusStrip(
                 Text(
                     text = speedLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = ink.copy(alpha = 0.84f),
+                    color = ink.copy(alpha = 0.9f),
                 )
             }
-            Text("·", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.55f))
+            Text("·", style = MaterialTheme.typography.labelMedium, color = ink.copy(alpha = 0.75f))
             BatteryGlyph(percent = bat.percent, ink = ink)
             if (bat.charging) {
                 ChargeBolt(ink = ink)
@@ -229,7 +229,7 @@ private fun SignalBarsGlyph(level: Int, ink: Color) {
             val y = size.height - h
             val active = (i + 1) <= clamped
             drawRoundRect(
-                color = ink.copy(alpha = if (active) 0.95f else 0.24f),
+                color = ink.copy(alpha = if (active) 1f else 0.45f),
                 topLeft = Offset(x, y),
                 size = Size(barWidth, h),
                 cornerRadius = CornerRadius(1.dp.toPx(), 1.dp.toPx()),

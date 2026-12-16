@@ -372,9 +372,9 @@ fun TauncherOptionPill(
     leadingGlyph: TauncherGlyph? = null,
 ) {
     val cs = MaterialTheme.colorScheme
-    val bg = if (selected) cs.onSurface else cs.surfaceVariant.copy(alpha = 0.52f)
+    val bg = if (selected) cs.onSurface else cs.surfaceContainerHigh
     val fg = if (selected) cs.surface else cs.onSurface
-    val border = if (selected) null else BorderStroke(1.dp, cs.outline.copy(alpha = DesignTokens.HairlineAlpha))
+    val border = if (selected) null else BorderStroke(1.dp, cs.outlineVariant)
 
     Surface(
         shape = RoundedCornerShape(14.dp),

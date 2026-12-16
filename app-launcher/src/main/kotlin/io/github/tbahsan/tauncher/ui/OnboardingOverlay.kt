@@ -126,7 +126,7 @@ fun OnboardingOverlay(
                                 modifier = Modifier
                                     .size(width = if (i == step) 22.dp else 8.dp, height = 6.dp)
                                     .clip(CircleShape)
-                                    .background(cs.onSurface.copy(alpha = if (i == step) 0.9f else 0.25f)),
+                                    .background(if (i == step) cs.onSurface else cs.outlineVariant),
                             )
                         }
                     }
@@ -235,8 +235,8 @@ fun OnboardingOverlay(
                                     val chosen = app.packageName in selectedPkgs
                                     Surface(
                                         shape = RoundedCornerShape(14.dp),
-                                        color = if (chosen) cs.onSurface.copy(alpha = 0.14f) else cs.surfaceVariant.copy(alpha = 0.35f),
-                                        border = if (chosen) BorderStroke(1.2.dp, cs.onSurface) else null,
+                                        color = if (chosen) cs.onSurface else cs.surfaceContainerHigh,
+                                        border = if (chosen) BorderStroke(1.2.dp, cs.onSurface) else BorderStroke(1.dp, cs.outlineVariant),
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(14.dp))
                                             .clickable {
@@ -252,6 +252,7 @@ fun OnboardingOverlay(
                                             Text(
                                                 text = app.label,
                                                 style = MaterialTheme.typography.labelSmall,
+                                                color = if (chosen) cs.surface else cs.onSurface,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                             )

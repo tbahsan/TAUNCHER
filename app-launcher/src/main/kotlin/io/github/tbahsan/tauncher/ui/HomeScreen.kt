@@ -603,7 +603,7 @@ fun HomeScreen(
                     Modifier
                         .fillMaxSize()
                         .padding(horizontal = 10.dp, vertical = 6.dp)
-                        .border(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f), RoundedCornerShape(24.dp))
+                        .border(1.dp, colorScheme.outlineVariant, RoundedCornerShape(24.dp))
                 } else {
                     Modifier.fillMaxSize()
                 }
@@ -644,7 +644,7 @@ fun HomeScreen(
                                             .offset(x = cellW * c + cellW / 2 - 2.dp, y = cellH * r + cellH / 2 - 2.dp)
                                             .size(4.dp)
                                             .clip(CircleShape)
-                                            .background(colorScheme.onSurfaceVariant.copy(alpha = 0.35f)),
+                                            .background(colorScheme.onSurfaceVariant),
                                     )
                                 }
                             }
@@ -661,8 +661,8 @@ fun HomeScreen(
                                         .offset(x = cellW * hc + 4.dp, y = cellH * hr + 4.dp)
                                         .size(width = cellW * spanC - 8.dp, height = cellH * spanR - 8.dp)
                                         .border(
-                                            width = if (isMerge) 2.dp else 1.2.dp,
-                                            color = colorScheme.onSurface.copy(alpha = if (isMerge) 0.9f else 0.45f),
+                                            width = if (isMerge) 2.dp else 1.5.dp,
+                                            color = if (isMerge) colorScheme.onSurface else colorScheme.primary,
                                             shape = RoundedCornerShape(if (isMerge) 22.dp else 16.dp),
                                         ),
                                 )
@@ -966,7 +966,7 @@ fun HomeScreen(
                                     modifier = Modifier
                                         .size(if (active) 8.dp else 5.dp)
                                         .clip(CircleShape)
-                                        .background(if (active) colorScheme.onSurface else colorScheme.onSurfaceVariant.copy(alpha = 0.45f)),
+                                        .background(if (active) colorScheme.onSurface else colorScheme.onSurfaceVariant),
                                 )
                             }
                         }
@@ -976,7 +976,7 @@ fun HomeScreen(
                         Surface(
                             shape = CircleShape,
                             color = colorScheme.surfaceContainerHigh.copy(alpha = if (settings.frostedGlass) DesignTokens.FrostedSurfaceAlpha else 0.96f),
-                            border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                            border = BorderStroke(1.dp, colorScheme.outlineVariant),
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .clickable { onOpenDrawer(false) },
@@ -994,7 +994,7 @@ fun HomeScreen(
                         Surface(
                             shape = RoundedCornerShape(18.dp),
                             color = colorScheme.surfaceContainerHigh.copy(alpha = if (settings.frostedGlass) DesignTokens.FrostedSurfaceAlpha else 0.96f),
-                            border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                            border = BorderStroke(1.dp, colorScheme.outlineVariant),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(18.dp))
@@ -1019,7 +1019,7 @@ fun HomeScreen(
                         Surface(
                             shape = RoundedCornerShape(DesignTokens.DockCorner),
                             color = colorScheme.surfaceContainerHigh.copy(alpha = if (settings.frostedGlass) DesignTokens.FrostedSurfaceAlpha else 0.96f),
-                            border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                            border = BorderStroke(1.dp, colorScheme.outlineVariant),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .onGloballyPositioned { coords ->
@@ -1149,7 +1149,7 @@ fun HomeScreen(
                 shape = CircleShape,
                 color = if (removeZoneArmed) colorScheme.errorContainer else colorScheme.surfaceContainerHigh.copy(alpha = if (settings.frostedGlass) 0.94f else 0.98f),
                 contentColor = if (removeZoneArmed) colorScheme.onErrorContainer else colorScheme.onSurface,
-                border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                border = BorderStroke(1.dp, colorScheme.outlineVariant),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
@@ -1199,7 +1199,7 @@ fun HomeScreen(
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = colorScheme.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                            border = BorderStroke(1.dp, colorScheme.outlineVariant),
                         ) {
                             Box(modifier = Modifier.padding(12.dp)) {
                                 TauncherIcon(TauncherGlyph.WIDGETS, tint = colorScheme.onSurface, size = 24.dp)
@@ -1223,21 +1223,28 @@ fun HomeScreen(
                 if (pageCount > 1) {
                     Surface(
                         shape = CircleShape,
-                        color = colorScheme.surfaceContainerHigh.copy(alpha = if (settings.frostedGlass) 0.9f else 0.96f),
+                        color = colorScheme.surfaceContainerHigh,
                         modifier = Modifier.clickable { onSetPageCount(pageCount - 1) },
                     ) {
                         Text(stringResource(R.string.edit_remove_page), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
                     }
                 }
-                Text(
-                    text = "${pagerState.currentPage + 1} / $pageCount",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colorScheme.onSurface,
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, colorScheme.outlineVariant),
+                ) {
+                    Text(
+                        text = "${pagerState.currentPage + 1} / $pageCount",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
                 if (pageCount < 8) {
                     Surface(
                         shape = CircleShape,
-                        color = colorScheme.surfaceContainerHigh.copy(alpha = if (settings.frostedGlass) 0.9f else 0.96f),
+                        color = colorScheme.surfaceContainerHigh,
                         modifier = Modifier.clickable { onSetPageCount(pageCount + 1) },
                     ) {
                         Text(stringResource(R.string.edit_add_page), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
@@ -1248,7 +1255,7 @@ fun HomeScreen(
             Surface(
                 shape = RoundedCornerShape(26.dp),
                 color = colorScheme.surface.copy(alpha = if (settings.frostedGlass) DesignTokens.StudioSurfaceAlpha else 0.97f),
-                border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                border = BorderStroke(1.dp, colorScheme.outlineVariant),
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
@@ -1533,7 +1540,7 @@ private fun WidgetOnHomeResizeOverlay(
     Surface(
         shape = CircleShape,
         color = cs.surface.copy(alpha = if (settings.frostedGlass) DesignTokens.StudioSurfaceAlpha else 0.97f),
-        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.7f)),
+        border = BorderStroke(1.dp, cs.outlineVariant),
         shadowElevation = 6.dp,
         modifier = Modifier
             .offset(x = 4.dp, y = toolbarY)
@@ -1546,7 +1553,7 @@ private fun WidgetOnHomeResizeOverlay(
         ) {
             Surface(
                 shape = CircleShape,
-                color = cs.surfaceVariant.copy(alpha = 0.7f),
+                color = cs.surfaceContainerHigh,
                 modifier = Modifier.clip(CircleShape).clickable(onClick = onCycleBg),
             ) {
                 Text(
@@ -1559,7 +1566,7 @@ private fun WidgetOnHomeResizeOverlay(
             if (placement.kind == PlacementKind.BUILT_IN_WIDGET) {
                 Surface(
                     shape = CircleShape,
-                    color = cs.surfaceVariant.copy(alpha = 0.7f),
+                    color = cs.surfaceContainerHigh,
                     modifier = Modifier.clip(CircleShape).clickable(onClick = onCycleSkin),
                 ) {
                     Text(
@@ -1697,7 +1704,7 @@ private fun FolderPreviewIcon(
     Surface(
         shape = RoundedCornerShape(DesignTokens.IconCorner),
         color = cs.surfaceContainerHigh,
-        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.6f)),
+        border = BorderStroke(1.dp, cs.outlineVariant),
         modifier = Modifier.size(size),
     ) {
         Column(
@@ -1756,7 +1763,7 @@ private fun HomeFolderOverlay(
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = cs.surface.copy(alpha = if (frosted) DesignTokens.StudioSurfaceAlpha else 0.96f),
-            border = BorderStroke(1.dp, cs.outline.copy(alpha = DesignTokens.HairlineAlpha)),
+            border = BorderStroke(1.dp, cs.outlineVariant),
             modifier = Modifier
                 .fillMaxWidth(0.86f)
                 .graphicsLayer {

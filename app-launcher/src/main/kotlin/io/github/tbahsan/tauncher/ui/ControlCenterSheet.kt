@@ -141,8 +141,8 @@ fun ControlCenterOverlay(
         if (settings.hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     }
 
-    val surfaceAlpha = if (settings.frostedGlass) DesignTokens.StudioSurfaceAlpha else 0.97f
-    val scrimAlpha = if (settings.frostedGlass) 0.34f else 0.46f
+    val surfaceAlpha = if (settings.frostedGlass) 0.96f else 0.97f
+    val scrimAlpha = 0.46f
     val reduceMotion = remember(context) {
         runCatching {
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
@@ -188,7 +188,7 @@ fun ControlCenterOverlay(
         Surface(
             shape = RoundedCornerShape(30.dp),
             color = cs.surface.copy(alpha = surfaceAlpha),
-            border = BorderStroke(1.dp, cs.outline.copy(alpha = DesignTokens.HairlineAlpha)),
+            border = BorderStroke(1.dp, cs.outlineVariant),
             shadowElevation = 18.dp,
             modifier = Modifier
                 .fillMaxWidth()
@@ -235,7 +235,7 @@ fun ControlCenterOverlay(
                         Surface(
                             shape = CircleShape,
                             color = cs.surfaceContainerHigh,
-                            border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.6f)),
+                            border = BorderStroke(1.dp, cs.outlineVariant),
                             modifier = Modifier.clip(CircleShape).clickable {
                                 tick()
                                 onDismiss()
@@ -420,7 +420,7 @@ fun ControlCenterOverlay(
                             .width(36.dp)
                             .height(4.dp)
                             .clip(CircleShape)
-                            .background(cs.onSurfaceVariant.copy(alpha = 0.45f)),
+                            .background(cs.outline),
                     )
                 }
             }
@@ -437,7 +437,7 @@ private fun BentoHeaderIconButton(
     Surface(
         shape = CircleShape,
         color = cs.surfaceContainerHigh,
-        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.6f)),
+        border = BorderStroke(1.dp, cs.outlineVariant),
         modifier = Modifier
             .size(34.dp)
             .clip(CircleShape)
@@ -472,7 +472,7 @@ private fun BentoActionCircle(
         Surface(
             shape = CircleShape,
             color = circleBg,
-            border = BorderStroke(1.dp, if (active) cs.primary.copy(alpha = 0.6f) else cs.outlineVariant.copy(alpha = 0.6f)),
+            border = BorderStroke(1.dp, if (active) cs.primary else cs.outlineVariant),
             modifier = Modifier.size(46.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -504,7 +504,7 @@ private fun SlimSliderRow(
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = cs.surfaceContainerHigh,
-        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.6f)),
+        border = BorderStroke(1.dp, cs.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
@@ -526,7 +526,7 @@ private fun SlimSliderRow(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(clamped)
-                    .background(cs.primary.copy(alpha = 0.18f)),
+                    .background(cs.primaryContainer),
             )
             Row(
                 modifier = Modifier
@@ -570,7 +570,7 @@ private fun BentoCompactPill(
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = bg,
-        border = BorderStroke(1.dp, if (active) cs.primary.copy(alpha = 0.6f) else cs.outlineVariant.copy(alpha = 0.6f)),
+        border = BorderStroke(1.dp, if (active) cs.primary else cs.outlineVariant),
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),

@@ -117,7 +117,7 @@ fun AppContextPopover(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(cs.background.copy(alpha = 0.28f))
+            .background(cs.scrim.copy(alpha = 0.32f))
             .clickable(onClick = onDismiss),
     ) {
         val maxW = with(density) { maxWidth.toPx() }
@@ -140,8 +140,8 @@ fun AppContextPopover(
 
         Surface(
             shape = RoundedCornerShape(DesignTokens.PopoverCorner),
-            color = cs.surface.copy(alpha = if (frosted) DesignTokens.StudioSurfaceAlpha else 0.96f),
-            border = BorderStroke(1.dp, cs.outline.copy(alpha = DesignTokens.HairlineAlpha)),
+            color = cs.surface.copy(alpha = 0.96f),
+            border = BorderStroke(1.dp, cs.outlineVariant),
             shadowElevation = 10.dp,
             modifier = Modifier
                 .width(268.dp)
@@ -182,7 +182,7 @@ fun AppContextPopover(
                 if (notificationPreview != null) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = cs.surfaceVariant.copy(alpha = 0.55f),
+                        color = cs.surfaceContainerHigh,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
@@ -230,7 +230,7 @@ fun AppContextPopover(
                     PopoverRow(TauncherGlyph.PLUS, stringResource(R.string.folder_new)) { creatingNewFolder = true }
                 } else {
                     if (shortcuts.isNotEmpty()) {
-                        HorizontalDivider(color = cs.outline.copy(alpha = 0.16f))
+                        HorizontalDivider(color = cs.outlineVariant)
                         for ((sc, drawable) in shortcuts) {
                             Row(
                                 modifier = Modifier
@@ -245,7 +245,7 @@ fun AppContextPopover(
                                     val bmp = remember(drawable) { drawable.toBitmap().asImageBitmap() }
                                     Image(bmp, contentDescription = null, modifier = Modifier.size(18.dp).clip(CircleShape))
                                 } else {
-                                    TauncherIcon(TauncherGlyph.COMPASS, tint = cs.onSurfaceVariant, size = 16.dp)
+                                    TauncherIcon(TauncherGlyph.COMPASS, tint = cs.onSurface, size = 16.dp)
                                 }
                                 Text(
                                     text = sc.label,
@@ -257,7 +257,7 @@ fun AppContextPopover(
                         }
                     }
 
-                    HorizontalDivider(color = cs.outline.copy(alpha = 0.16f))
+                    HorizontalDivider(color = cs.outlineVariant)
                     if (!isHidden) {
                         PopoverRow(
                             glyph = if (onHome) TauncherGlyph.MINUS else TauncherGlyph.PLUS,
@@ -293,7 +293,7 @@ private fun PopoverIconBtn(glyph: TauncherGlyph, cd: String, onClick: () -> Unit
     val cs = MaterialTheme.colorScheme
     Surface(
         shape = CircleShape,
-        color = cs.surfaceVariant.copy(alpha = 0.65f),
+        color = cs.surfaceContainerHigh,
         modifier = Modifier
             .size(30.dp)
             .clip(CircleShape)
@@ -317,7 +317,7 @@ private fun PopoverRow(glyph: TauncherGlyph, label: String, onClick: () -> Unit)
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        TauncherIcon(glyph, tint = cs.onSurfaceVariant, size = 16.dp)
+        TauncherIcon(glyph, tint = cs.onSurface, size = 16.dp)
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,

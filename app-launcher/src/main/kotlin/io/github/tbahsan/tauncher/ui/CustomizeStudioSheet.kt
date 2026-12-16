@@ -111,7 +111,7 @@ fun CustomizeStudioSheet(
         Surface(
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             color = cs.surface.copy(alpha = surfaceAlpha),
-            border = BorderStroke(1.dp, cs.outline.copy(alpha = DesignTokens.HairlineAlpha)),
+            border = BorderStroke(1.dp, cs.outlineVariant),
             modifier = Modifier
                 .fillMaxWidth()
                 .fillMaxHeight(0.50f)
@@ -178,7 +178,7 @@ fun CustomizeStudioSheet(
                     }
                 }
 
-                HorizontalDivider(color = cs.outlineVariant.copy(alpha = 0.7f))
+                HorizontalDivider(color = cs.outlineVariant)
 
                 // Scrollable live controls
                 Column(
@@ -213,7 +213,7 @@ private fun StudioTabPill(
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = if (selected) cs.primary else cs.surfaceContainerHigh,
-        border = BorderStroke(1.dp, if (selected) cs.primary.copy(alpha = 0.6f) else cs.outlineVariant.copy(alpha = 0.6f)),
+        border = BorderStroke(1.dp, if (selected) cs.primary else cs.outlineVariant),
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick),
@@ -786,18 +786,18 @@ private fun StudioStepper(value: Int, range: IntRange, onChange: (Int) -> Unit) 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = if (value > range.first) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier.clickable(enabled = value > range.first) { onChange(value - 1) },
         ) {
-            Text("−", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+            Text("−", style = MaterialTheme.typography.titleMedium, color = if (value > range.first) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
         }
         Text(value.toString(), style = MaterialTheme.typography.titleMedium)
         Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = if (value < range.last) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceContainerLow,
             modifier = Modifier.clickable(enabled = value < range.last) { onChange(value + 1) },
         ) {
-            Text("+", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+            Text("+", style = MaterialTheme.typography.titleMedium, color = if (value < range.last) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
         }
     }
 }
