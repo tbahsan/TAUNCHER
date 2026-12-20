@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tauncher — the open-source Android launcher drawn with geometry</title>
-<meta name="description" content="Tauncher is a lightweight, fully open-source launcher for Android 14+. Zero permissions, an offline Gregorian/Hijri/Bangla calendar engine, girih geometry, and an icon-pack ecosystem. GPL-3.0, built for GitHub Releases and F-Droid.">
+<meta name="description" content="Tauncher is a lightweight, fully open-source launcher for Android 9+ (API 28+), with its own icon pack for Android 14+. Near-zero permissions, an offline Gregorian/Hijri/Bangla calendar engine, girih geometry, and an icon-pack ecosystem. GPL-3.0, built for GitHub Releases and F-Droid.">
 <meta name="theme-color" content="#090909">
 <meta property="og:title" content="Tauncher — open-source Android launcher">
-<meta property="og:description" content="Zero permissions. Offline triple-calendar engine. Islamic-inspired girih geometry. GPL-3.0.">
+<meta property="og:description" content="Near-zero permissions. Offline triple-calendar engine. Islamic-inspired girih geometry. GPL-3.0.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tbahsan.github.io/TAUNCHER/">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='24' fill='%23090909'/%3E%3Cg stroke='%23F5F5F2' stroke-width='6' fill='none'%3E%3Cpath d='M54 20 L88 54 L54 88 L20 54 Z'/%3E%3Cpath d='M30 30 H78 V78 H30 Z'/%3E%3C/g%3E%3C/svg%3E">
@@ -283,20 +283,20 @@
     <div class="reveal in">
       <p class="eyebrow">
         <svg width="9" height="9" viewBox="0 0 108 108" aria-hidden="true"><g stroke="#8f8f8a" stroke-width="10" fill="none"><path d="M54 20 L88 54 L54 88 L20 54 Z"/><path d="M30 30 H78 V78 H30 Z"/></g></svg>
-        Open source · Android 14+ · Zero runtime permissions
+        Open source · Android 9+ · Near-zero permissions
       </p>
       <h1>A launcher drawn<br><em>with geometry.</em></h1>
       <p class="lede">
-        Tauncher is a lightweight, fully open-source Android launcher.
+        Tauncher is a lightweight, fully open-source Android launcher for Android 9+.
         Islamic-inspired girih geometry, an offline calendar engine that speaks
         Gregorian, Hijri and Bangla — original-color app icons, achromatic chrome,
-        and zero runtime permissions: no internet, no tracking, no prompts.
+        and near-zero permissions: no tracking, no ads, no prompts unless you opt in.
       </p>
       <div class="cta">
         <a class="btn btn-primary" href="https://github.com/tbahsan/TAUNCHER/releases">Get the APK</a>
         <a class="btn btn-ghost" href="https://github.com/tbahsan/TAUNCHER">View source</a>
       </div>
-      <p class="cta-note">v0.3.0 · GPL-3.0 · Home folders, app shortcuts, opt-in badges &amp; double-tap lock, 5 locales &amp; R8 release builds</p>
+      <p class="cta-note">v0.8.0 · GPL-3.0 · Ranked search, configurable gestures, custom web shortcuts, widget drag &amp; resize, live Customize Studio, 5 locales &amp; signed R8 release builds</p>
     </div>
 
     <!-- Phone stage: soft glow, rotating girih rosette, floating mockup.
@@ -468,7 +468,7 @@
           </svg>
         </div>
         <h3>Near-zero permissions</h3>
-        <p>No internet, no storage, no location, no runtime prompts. Only benign install-time <code>ACCESS_NETWORK_STATE</code> powers the status strip, enforced by PROJECT.md §9.</p>
+        <p>No storage, contacts, SMS or analytics permissions. Optional runtime grants are requested only when you enable the feature that uses them — calendar agenda, GPS prayer region, SIM status strip — and <code>INTERNET</code> is used only while a weather widget is placed (PROJECT.md §9).</p>
       </div>
       <div class="card feature-card reveal" style="--d:0.06s">
         <span class="f-num">02</span>
@@ -518,7 +518,7 @@
           </svg>
         </div>
         <h3>Deep customization</h3>
-        <p>Grid density, icon shapes, labels, fonts, theme mode, calendar system, wallpaper layers, hidden apps with PIN — chrome stays achromatic, following the system, because taste is yours.</p>
+        <p>Grid density, icon shapes, labels, fonts, theme mode, calendar system, wallpaper layers, hidden apps with PIN, opt-in Material You accent, gestures and a live-preview Customize Studio — chrome stays achromatic by default, because taste is yours.</p>
       </div>
     </div>
   </section>
@@ -529,13 +529,13 @@
     <div class="trust-grid">
       <div class="reveal">
         <span class="zero-word">0</span>
-        <p class="trust-sub">runtime permissions. Only benign <code>ACCESS_NETWORK_STATE</code> is declared for the status strip — governed by PROJECT.md §9.</p>
+        <p class="trust-sub">runtime permissions by default. Optional grants — calendar, coarse location, phone state, internet — are requested only when you enable the feature that uses them (PROJECT.md §9).</p>
       </div>
       <ul class="trust-list reveal" style="--d:0.08s">
-        <li>Internet access</li>
+        <li>Unrequested network access</li>
         <li>Analytics or tracking</li>
         <li>Ads, of any kind</li>
-        <li>Location</li>
+        <li>Location without opting in</li>
         <li>Contacts or SMS</li>
         <li>Storage permission</li>
         <li>Background services</li>
@@ -544,7 +544,7 @@
     <p class="trust-dist reveal">
       Backup is manual, through the system file picker — your settings and wallpaper travel
       as one small JSON file you own. Distribution is GitHub Releases and F-Droid only:
-      every APK is built from source, in the open, by CI.
+      every APK is built from source, in the open, by CI, and release builds are signed.
     </p>
   </section>
 
@@ -556,9 +556,10 @@
       <div class="card reveal">
         <h3>Tauncher Launcher</h3>
         <p style="font-size: 0.87rem; color: var(--ink-soft); line-height: 1.6; margin-bottom: 20px;">
-          The launcher itself — home pages, searchable drawer, settings, the
-          golden-tested calendar engine, and the girih layers. One APK,
-          no permissions beyond what you grant.
+          The launcher itself — home pages, ranked instant search, configurable
+          gestures, settings &amp; live-preview Customize Studio, the golden-tested
+          calendar engine, widgets and the girih layers. One APK, with permissions
+          requested only for optional features you enable.
         </p>
         <a class="btn btn-primary" href="https://github.com/tbahsan/TAUNCHER/releases">Download APK</a>
       </div>
@@ -572,7 +573,7 @@
       </div>
     </div>
     <ol class="steps">
-      <li class="reveal"><span class="step-num">01</span><p>Grab the latest debug APK from the <a href="https://github.com/tbahsan/TAUNCHER/actions">Actions run</a> (Artifacts → <code>debug-apks</code>) — or from <a href="https://github.com/tbahsan/TAUNCHER/releases">Releases</a> once version tags exist.</p></li>
+      <li class="reveal"><span class="step-num">01</span><p>Download the signed release APK from <a href="https://github.com/tbahsan/TAUNCHER/releases">Releases</a> — <code>app-launcher-release.apk</code> for the launcher and <code>iconpack-release.apk</code> for the icon pack — or grab a debug APK from the latest <a href="https://github.com/tbahsan/TAUNCHER/actions">Actions run</a>.</p></li>
       <li class="reveal" style="--d:0.05s"><span class="step-num">02</span><p>Transfer it to your phone and install — allow your file manager or <code>adb</code> to install unknown apps.</p></li>
       <li class="reveal" style="--d:0.1s"><span class="step-num">03</span><p>Press Home → choose <strong>Tauncher</strong> → <em>Always</em>.</p></li>
       <li class="reveal" style="--d:0.15s"><span class="step-num">04</span><p><strong>Long-press empty home space</strong> to open settings.</p></li>
@@ -582,7 +583,7 @@
   <!-- ================= STATUS ================= -->
   <section id="status">
     <div class="sec-head reveal"><span class="sec-num">05</span><span class="sec-line"></span><span class="sec-label">Status</span></div>
-    <h2 class="reveal">Phase 4 + R8 release — <em>ready to test.</em></h2>
+    <h2 class="reveal">Shipped through v0.8.0 — <em>signed and tested.</em></h2>
     <p class="section-sub reveal">
       A solo, full-time project by <strong style="color: var(--ink); font-weight: 600;">Tasneem Bin Ahsan</strong> — in the open.
       The decision log records every choice,
@@ -590,13 +591,13 @@
     </p>
     <div class="status-cols">
       <div class="card reveal">
-        <h3>Working (v0.3.0)</h3>
+        <h3>Working (v0.8.0)</h3>
         <ul>
-          <li>Multi-page drag &amp; drop home, folders, floating dock, swipe-up drawer with auto-focus search, A–Z rail &amp; quick actions</li>
-          <li>Long-press context menus on Home, Dock &amp; Drawer with live Android App Shortcuts &amp; opt-in monochrome notification badges</li>
-          <li>Built-in widget stack + per-widget bg overrides + Android AppWidgetHost &amp; lock-screen widgets</li>
-          <li>4 girih patterns, 5 icon shapes, 4 digital (12/24h) &amp; 4 analog clocks, double-tap home actions (incl. opt-in lock service)</li>
-          <li>Locale-aware Gregorian/Hijri/Bangla calendars + localized opt-in Prayer &amp; Qibla (4 methods), 5 locales (<code>en</code>/<code>bn</code>/<code>ar</code>/<code>in</code>/<code>es</code>) &amp; R8 CI</li>
+          <li>Multi-page drag &amp; drop home, folders, floating dock, swipe-up drawer with ranked instant search, recent-search chips, custom web shortcuts &amp; A–Z rail</li>
+          <li>Configurable gestures — swipe-down action, double-tap actions (incl. opt-in lock service) and per-icon swipe-up actions; smart organization &amp; PIN-gated hidden apps</li>
+          <li>Built-in widget stack + drag &amp; resize + per-widget background overrides + on-home controls + Android AppWidgetHost &amp; lock-screen widgets</li>
+          <li>Icon pack ecosystem, 5 icon shapes / 3 sizes, 4 girih patterns, 4 digital (12/24h) &amp; 4 analog clocks, opt-in Material You accent &amp; control-center contrast</li>
+          <li>Locale-aware Gregorian/Hijri/Bangla calendars + opt-in Prayer &amp; Qibla (4 methods), live-preview Customize Studio, 5 locales (<code>en</code>/<code>bn</code>/<code>ar</code>/<code>in</code>/<code>es</code>) &amp; signed R8 release CI</li>
         </ul>
       </div>
       <div class="card reveal" style="--d:0.08s">
@@ -606,7 +607,7 @@
           <li>Umm al-Qura Hijri lookup table (exact crescent dates)</li>
           <li>Optional weather forecast widget flavor (Open-Meteo)</li>
           <li>Macrobenchmarks, TalkBack &amp; 200% font-scale pass</li>
-          <li>Signed release keystore + F-Droid submission MR</li>
+          <li>Planned: local-only suggestions, foldable/tablet adaptive layouts, inline calculator &amp; unit converter, settings search, Google Play listing</li>
         </ul>
       </div>
     </div>
