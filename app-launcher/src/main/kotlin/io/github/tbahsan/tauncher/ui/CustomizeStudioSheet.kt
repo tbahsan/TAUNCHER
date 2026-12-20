@@ -19,9 +19,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -29,6 +31,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,6 +45,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.tbahsan.tauncher.R
 import io.github.tbahsan.tauncher.data.InstalledIconPack
+import io.github.tbahsan.tauncher.data.WebShortcut
+import io.github.tbahsan.tauncher.data.WebShortcuts
 import io.github.tbahsan.tauncher.theming.AnalogClockStyle
 import io.github.tbahsan.tauncher.theming.BadgeStyle
 import io.github.tbahsan.tauncher.theming.BuiltInIconStyle
@@ -59,6 +64,7 @@ import io.github.tbahsan.tauncher.theming.GirihPattern
 import io.github.tbahsan.tauncher.theming.GirihWeight
 import io.github.tbahsan.tauncher.theming.IconShape
 import io.github.tbahsan.tauncher.theming.IconSize
+import io.github.tbahsan.tauncher.theming.IconSwipeAction
 import io.github.tbahsan.tauncher.theming.LauncherSettings
 import io.github.tbahsan.tauncher.theming.PageMotionEffect
 import io.github.tbahsan.tauncher.theming.PrayerMethod
@@ -80,15 +86,19 @@ import io.github.tbahsan.tauncher.theming.calendar.PrayerSolarEngine
 fun CustomizeStudioSheet(
     settings: LauncherSettings,
     iconPacks: List<InstalledIconPack>,
+    webShortcuts: List<WebShortcut> = WebShortcut.DEFAULTS,
     initialTab: Int = 0,
     onDismiss: () -> Unit,
     onSave: (LauncherSettings) -> Unit,
+    onAddWebShortcut: (name: String, url: String) -> Unit = { _, _ -> },
+    onUpdateWebShortcut: (id: String, name: String, url: String) -> Unit = { _, _, _ -> },
+    onRemoveWebShortcut: (id: String) -> Unit = {},
     onPickWallpaper: () -> Unit,
     onPickCustomFont: () -> Unit,
     onRequestLocationPermission: () -> Unit,
     onOpenAdvancedSettings: () -> Unit,
 ) {
-    var activeTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 3)) }
+    var activeTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 4)) }
     val cs = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
 
@@ -157,12 +167,12 @@ fun CustomizeStudioSheet(
                     }
                 }
 
-                // 4 bespoke icon tabs
+                // 5 bespoke icon tabs
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     StudioTabPill(TauncherGlyph.WALLPAPER, stringResource(R.string.studio_tab_theme), activeTab == 0, Modifier.weight(1f)) {
                         tick(); activeTab = 0
@@ -175,6 +185,9 @@ fun CustomizeStudioSheet(
                     }
                     StudioTabPill(TauncherGlyph.MOTION, stringResource(R.string.studio_tab_motion), activeTab == 3, Modifier.weight(1f)) {
                         tick(); activeTab = 3
+                    }
+                    StudioTabPill(TauncherGlyph.COMPASS, stringResource(R.string.studio_tab_shortcuts), activeTab == 4, Modifier.weight(1f)) {
+                        tick(); activeTab = 4
                     }
                 }
 
@@ -194,6 +207,12 @@ fun CustomizeStudioSheet(
                         1 -> ClockWidgetStudioTab(settings, onSave = { tick(); onSave(it) }, onRequestLocationPermission = onRequestLocationPermission)
                         2 -> IconsGridStudioTab(settings, iconPacks, onSave = { tick(); onSave(it) }, onPickCustomFont = onPickCustomFont)
                         3 -> MotionGesturesStudioTab(settings, onSave = { tick(); onSave(it) })
+                        4 -> ShortcutsStudioTab(
+                            shortcuts = webShortcuts,
+                            onAdd = { n, u -> tick(); onAddWebShortcut(n, u) },
+                            onUpdate = { id, n, u -> tick(); onUpdateWebShortcut(id, n, u) },
+                            onRemove = { id -> tick(); onRemoveWebShortcut(id) },
+                        )
                     }
                 }
             }
@@ -672,6 +691,18 @@ private fun MotionGesturesStudioTab(
         }
     }
 
+    StudioSection(stringResource(R.string.settings_icon_swipe)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (act in IconSwipeAction.entries) {
+                TauncherOptionPill(
+                    label = act.label,
+                    selected = settings.iconSwipeAction == act,
+                    onClick = { onSave(settings.copy(iconSwipeAction = act)) },
+                )
+            }
+        }
+    }
+
     StudioSection(stringResource(R.string.settings_badge_style)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (bs in BadgeStyle.entries) {
@@ -758,6 +789,139 @@ private fun MotionGesturesStudioTab(
 )
             }
         }
+    }
+}
+
+@Composable
+private fun ShortcutsStudioTab(
+    shortcuts: List<WebShortcut>,
+    onAdd: (name: String, url: String) -> Unit,
+    onUpdate: (id: String, name: String, url: String) -> Unit,
+    onRemove: (id: String) -> Unit,
+) {
+    val cs = MaterialTheme.colorScheme
+    var filterQuery by remember { mutableStateOf("") }
+    var dialogOpen by remember { mutableStateOf(false) }
+    var editingShortcut by remember { mutableStateOf<WebShortcut?>(null) }
+    var draftName by remember { mutableStateOf("") }
+    var draftUrl by remember { mutableStateOf("") }
+
+    val shown = remember(filterQuery, shortcuts) { WebShortcuts.search(filterQuery, shortcuts) }
+
+    Text(
+        text = stringResource(R.string.web_shortcuts_disclosure),
+        style = MaterialTheme.typography.bodySmall,
+        color = cs.onSurfaceVariant,
+    )
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            value = filterQuery,
+            onValueChange = { filterQuery = it },
+            label = { Text(stringResource(R.string.web_shortcuts_search)) },
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedButton(onClick = {
+            editingShortcut = null
+            draftName = ""
+            draftUrl = ""
+            dialogOpen = true
+        }) {
+            Text(stringResource(R.string.web_shortcuts_add))
+        }
+    }
+
+    if (shown.isEmpty()) {
+        Text(
+            text = stringResource(R.string.web_shortcuts_empty),
+            style = MaterialTheme.typography.bodySmall,
+            color = cs.onSurfaceVariant,
+        )
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (sc in shown) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = cs.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, cs.outlineVariant),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(sc.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(sc.openUrl, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        TextButton(onClick = {
+                            editingShortcut = sc
+                            draftName = sc.name
+                            draftUrl = sc.url
+                            dialogOpen = true
+                        }) {
+                            Text(stringResource(R.string.app_edit_action))
+                        }
+                        TextButton(onClick = { onRemove(sc.id) }) {
+                            Text(stringResource(R.string.web_shortcuts_delete))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (dialogOpen) {
+        val valid = draftName.trim().isNotEmpty() && WebShortcut.isPlausibleUrl(draftUrl)
+        val showUrlError = draftUrl.isNotBlank() && !WebShortcut.isPlausibleUrl(draftUrl)
+        AlertDialog(
+            onDismissRequest = { dialogOpen = false },
+            title = {
+                Text(stringResource(if (editingShortcut == null) R.string.web_shortcuts_dialog_add else R.string.web_shortcuts_dialog_edit))
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = draftName,
+                        onValueChange = { draftName = it },
+                        label = { Text(stringResource(R.string.web_shortcuts_name_label)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = draftUrl,
+                        onValueChange = { draftUrl = it },
+                        label = { Text(stringResource(R.string.web_shortcuts_url_label)) },
+                        isError = showUrlError,
+                        supportingText = if (showUrlError) {
+                            { Text(stringResource(R.string.web_shortcuts_url_error)) }
+                        } else null,
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = valid,
+                    onClick = {
+                        val existing = editingShortcut
+                        if (existing == null) onAdd(draftName, draftUrl)
+                        else onUpdate(existing.id, draftName, draftUrl)
+                        dialogOpen = false
+                    },
+                ) { Text(stringResource(R.string.save)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { dialogOpen = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
     }
 }
 

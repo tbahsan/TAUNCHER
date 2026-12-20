@@ -13,11 +13,14 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.tbahsan.tauncher.R
+import io.github.tbahsan.tauncher.data.AppCategory
 import io.github.tbahsan.tauncher.data.AppInfo
 import io.github.tbahsan.tauncher.data.AppRepository
 import io.github.tbahsan.tauncher.data.BackupCodec
 import io.github.tbahsan.tauncher.data.BatteryState
 import io.github.tbahsan.tauncher.data.GridPlacement
+import io.github.tbahsan.tauncher.data.WebShortcut
+import io.github.tbahsan.tauncher.data.WebShortcuts
 import io.github.tbahsan.tauncher.data.HomeLayout
 import io.github.tbahsan.tauncher.data.HomeLayoutRepository
 import io.github.tbahsan.tauncher.data.HomeOrderLogic
@@ -79,6 +82,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val layout: StateFlow<HomeLayout> = homeLayoutRepository.layout
         .stateIn(viewModelScope, SharingStarted.Eagerly, HomeLayout.AUTO)
 
+    /** Web shortcuts exposed from HomeLayout for UI customization. */
+    val webShortcuts: StateFlow<List<WebShortcut>> = layout.map { it.webShortcuts }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, WebShortcut.DEFAULTS)
+
+    /** Recent searches exposed from HomeLayout for UI customization. */
+    val recentSearches: StateFlow<List<String>> = layout.map { it.recentSearches }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     val apps: StateFlow<List<AppInfo>> = combine(
         _rawApps,
         settings,
@@ -97,7 +108,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             darkTheme = dark,
             customLabels = lay.customLabels,
             customIcons = lay.customIcons,
-        )
+        ).map { app ->
+            val overrideCat = lay.categoryOverrides[app.packageName]
+            if (overrideCat != null && overrideCat != AppCategory.ALL) app.copy(category = overrideCat)
+            else app
+        }
     }
         .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -516,6 +531,57 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun unhideApp(pkg: String) {
         viewModelScope.launch { homeLayoutRepository.unhideApp(pkg) }
+    }
+
+    fun unhideAll() {
+        viewModelScope.launch { homeLayoutRepository.unhideAll() }
+    }
+
+    fun setCategoryOverride(pkg: String, category: AppCategory?) {
+        viewModelScope.launch { homeLayoutRepository.setCategoryOverride(pkg, category) }
+    }
+
+    fun pushRecentSearch(query: String) {
+        viewModelScope.launch { homeLayoutRepository.pushRecentSearch(query) }
+    }
+
+    fun clearRecentSearches() {
+        viewModelScope.launch { homeLayoutRepository.clearRecentSearches() }
+    }
+
+    fun addWebShortcut(name: String, url: String) {
+        val cleanName = name.trim()
+        val cleanUrl = url.trim()
+        if (cleanName.isEmpty() || !WebShortcut.isPlausibleUrl(cleanUrl)) return
+        val next = WebShortcuts.add(
+            layout.value.webShortcuts,
+            WebShortcut(id = WebShortcut.newId(cleanName), name = cleanName, url = cleanUrl),
+        )
+        viewModelScope.launch { homeLayoutRepository.saveWebShortcuts(next) }
+    }
+
+    fun updateWebShortcut(id: String, name: String, url: String) {
+        val cleanName = name.trim()
+        val cleanUrl = url.trim()
+        if (cleanName.isEmpty() || !WebShortcut.isPlausibleUrl(cleanUrl)) return
+        val next = WebShortcuts.rename(layout.value.webShortcuts, id, cleanName, cleanUrl)
+        viewModelScope.launch { homeLayoutRepository.saveWebShortcuts(next) }
+    }
+
+    fun removeWebShortcut(id: String) {
+        val next = WebShortcuts.remove(layout.value.webShortcuts, id)
+        viewModelScope.launch { homeLayoutRepository.saveWebShortcuts(next) }
+    }
+
+    fun openWebShortcut(context: Context, shortcut: WebShortcut) {
+        val openUrl = shortcut.openUrl
+        if (openUrl.isEmpty()) return
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(openUrl)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }.onFailure {
+            Toast.makeText(context, context.getString(R.string.cant_open_link), Toast.LENGTH_SHORT).show()
+        }
     }
 
     fun setHiddenPin(pin: String?) {

@@ -14,8 +14,10 @@ import io.github.tbahsan.tauncher.theming.GirihPattern
 import io.github.tbahsan.tauncher.theming.GirihWeight
 import io.github.tbahsan.tauncher.theming.IconShape
 import io.github.tbahsan.tauncher.theming.IconSize
+import io.github.tbahsan.tauncher.theming.IconSwipeAction
 import io.github.tbahsan.tauncher.theming.LauncherSettings
 import io.github.tbahsan.tauncher.theming.PrayerMethod
+import io.github.tbahsan.tauncher.theming.SwipeDownAction
 import io.github.tbahsan.tauncher.theming.ThemeMode
 import io.github.tbahsan.tauncher.theming.WidgetBackground
 import io.github.tbahsan.tauncher.theming.WidgetBgOverride
@@ -68,7 +70,12 @@ class BackupCodecTest {
                 showDrawerIndexRail = false,
                 drawerAutoFocusSearch = true,
                 notificationBadgesEnabled = true,
-                doubleTapAction = DoubleTapAction.LOCK_SCREEN,
+                swipeDownAction = SwipeDownAction.NONE,
+                doubleTapAction = DoubleTapAction.DRAWER_SEARCH,
+                iconSwipeAction = IconSwipeAction.APP_INFO,
+                drawerCategoryGroups = true,
+                oneHandedMode = true,
+                controlCenterContrastMode = true,
                 clockTimeFormat = ClockTimeFormat.H12,
                 motionScale = 1.5f,
                 showAllAppsButton = true,
@@ -91,6 +98,11 @@ class BackupCodecTest {
                 pageCount = 3,
                 customLabels = mapOf("org.mozilla.firefox" to "Browser"),
                 quickNote = "Test note",
+                webShortcuts = listOf(
+                    WebShortcut("web_docs", "Docs", "https://example.com/docs", 12345L),
+                ),
+                recentSearches = listOf("fire", "calc"),
+                categoryOverrides = mapOf("org.mozilla.firefox" to AppCategory.PRODUCTIVITY),
             ),
         )
 
@@ -113,14 +125,45 @@ class BackupCodecTest {
               "settings": {
                 "themeMode": "FUTURE_MODE",
                 "girihPattern": "UNKNOWN_PATTERN",
+                "swipeDownAction": "FUTURE_SWIPE",
+                "doubleTapAction": "FUTURE_TAP",
+                "iconSwipeAction": "FUTURE_ICON_SWIPE",
                 "gridColumns": 99
               },
-              "layout": { "custom": false }
+              "layout": {
+                "custom": false,
+                "categoryOverrides": {
+                  "com.good": "MEDIA",
+                  "com.bad": "NO_SUCH_CAT",
+                  "com.all": "ALL"
+                }
+              }
             }
         """.trimIndent()
         val decoded = BackupCodec.decode(futureEnum).getOrThrow()
         assertEquals(ThemeMode.SYSTEM, decoded.settings.themeMode)
         assertEquals(GirihPattern.LATTICE, decoded.settings.girihPattern)
+        assertEquals(SwipeDownAction.CONTROL_CENTER, decoded.settings.swipeDownAction)
+        assertEquals(DoubleTapAction.NONE, decoded.settings.doubleTapAction)
+        assertEquals(IconSwipeAction.POPUP, decoded.settings.iconSwipeAction)
+        assertEquals(false, decoded.settings.drawerCategoryGroups)
+        assertEquals(false, decoded.settings.oneHandedMode)
+        assertEquals(false, decoded.settings.controlCenterContrastMode)
         assertEquals(6, decoded.settings.gridColumns)
+        assertEquals(WebShortcut.DEFAULTS, decoded.layout.webShortcuts)
+        assertEquals(mapOf("com.good" to AppCategory.MEDIA), decoded.layout.categoryOverrides)
+    }
+
+    @Test
+    fun preservesExplicitlyEmptyWebShortcutsList() {
+        val json = """
+            {
+              "schema": "taunch/1",
+              "settings": {},
+              "layout": { "custom": true, "webShortcuts": [] }
+            }
+        """.trimIndent()
+        val decoded = BackupCodec.decode(json).getOrThrow()
+        assertTrue(decoded.layout.webShortcuts.isEmpty())
     }
 }

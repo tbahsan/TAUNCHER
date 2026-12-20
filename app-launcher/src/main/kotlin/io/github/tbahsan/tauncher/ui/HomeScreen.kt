@@ -100,6 +100,7 @@ import androidx.compose.ui.zIndex
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.tbahsan.tauncher.R
+import io.github.tbahsan.tauncher.data.AppCategory
 import io.github.tbahsan.tauncher.data.AppInfo
 import io.github.tbahsan.tauncher.data.AppShortcutItem
 import io.github.tbahsan.tauncher.data.BatteryState
@@ -123,6 +124,7 @@ import io.github.tbahsan.tauncher.theming.GirihLayer
 import io.github.tbahsan.tauncher.theming.GirihWeight
 import io.github.tbahsan.tauncher.theming.IconShape
 import io.github.tbahsan.tauncher.theming.IconShapes
+import io.github.tbahsan.tauncher.theming.IconSwipeAction
 import io.github.tbahsan.tauncher.theming.LauncherSettings
 import io.github.tbahsan.tauncher.theming.MotionTokens
 import io.github.tbahsan.tauncher.theming.PageMotionEffect
@@ -204,6 +206,7 @@ fun HomeScreen(
     onRenameFolder: (String, String) -> Unit,
     onReorderFolderApps: (String, Int, Int) -> Unit,
     onSaveAppEdits: (String, String?, String?) -> Unit,
+    onSetCategoryOverride: (String, AppCategory?) -> Unit = { _, _ -> },
     loadPackDrawables: (String) -> List<PackDrawableOption>,
     onDoubleTapAction: () -> Unit,
     onSetWidgetBgOverride: (String, WidgetBgOverride) -> Unit,
@@ -689,6 +692,32 @@ fun HomeScreen(
                                                     val p = coords.positionInWindow()
                                                     cellWin = Offset(p.x + coords.size.width / 2f, p.y + coords.size.height / 2f)
                                                 }
+                                                .pointerInput(item.id, app.packageName, settings.iconSwipeAction) {
+                                                    if (settings.iconSwipeAction == IconSwipeAction.NONE) return@pointerInput
+                                                    var swipeDy = 0f
+                                                    var swipedUp = false
+                                                    detectVerticalDragGestures(
+                                                        onDragStart = {
+                                                            swipeDy = 0f
+                                                            swipedUp = false
+                                                        },
+                                                        onVerticalDrag = { _, dragAmount ->
+                                                            if (activeDrag != null) return@detectVerticalDragGestures
+                                                            swipeDy += dragAmount
+                                                            if (!swipedUp && swipeDy < -with(density) { 28.dp.toPx() }) {
+                                                                swipedUp = true
+                                                                if (settings.hapticsEnabled) {
+                                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                                }
+                                                                when (settings.iconSwipeAction) {
+                                                                    IconSwipeAction.POPUP -> popoverTarget = app to cellWin
+                                                                    IconSwipeAction.APP_INFO -> onOpenAppInfo(app.packageName)
+                                                                    IconSwipeAction.NONE -> Unit
+                                                                }
+                                                            }
+                                                        },
+                                                    )
+                                                }
                                                 .pointerInput(item.id, app.packageName) {
                                                     var ptr = Offset.Zero
                                                     detectDragGesturesAfterLongPress(
@@ -1069,7 +1098,8 @@ fun HomeScreen(
                                                         val p = coords.positionInWindow()
                                                         slotWin = Offset(p.x + coords.size.width / 2f, p.y)
                                                     }
-                                                    .pointerInput(slotKey) {
+                                                    .pointerInput(slotKey, settings.iconSwipeAction) {
+                                                        if (settings.iconSwipeAction == IconSwipeAction.NONE) return@pointerInput
                                                         var swipeDy = 0f
                                                         var swipedUp = false
                                                         detectVerticalDragGestures(
@@ -1078,13 +1108,18 @@ fun HomeScreen(
                                                                 swipedUp = false
                                                             },
                                                             onVerticalDrag = { _, dragAmount ->
+                                                                if (activeDrag != null) return@detectVerticalDragGestures
                                                                 swipeDy += dragAmount
                                                                 if (!swipedUp && swipeDy < -with(density) { 28.dp.toPx() }) {
                                                                     swipedUp = true
                                                                     if (settings.hapticsEnabled) {
                                                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                                                                     }
-                                                                    popoverTarget = app to slotWin
+                                                                    when (settings.iconSwipeAction) {
+                                                                        IconSwipeAction.POPUP -> popoverTarget = app to slotWin
+                                                                        IconSwipeAction.APP_INFO -> onOpenAppInfo(app.packageName)
+                                                                        IconSwipeAction.NONE -> Unit
+                                                                    }
                                                                 }
                                                             },
                                                         )
@@ -1301,6 +1336,10 @@ fun HomeScreen(
                 frosted = settings.frostedGlass,
                 notificationPreview = if (settings.showNotificationPreview) livePreviews[app.packageName] else null,
                 folders = layout.folders,
+                categoryOverride = layout.categoryOverrides[app.packageName],
+                onSetCategoryOverride = { cat ->
+                    onSetCategoryOverride(app.packageName, cat)
+                },
                 onDismiss = { popoverTarget = null },
                 onLaunchShortcut = { item ->
                     popoverTarget = null

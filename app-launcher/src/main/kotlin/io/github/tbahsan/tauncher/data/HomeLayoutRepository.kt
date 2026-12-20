@@ -38,6 +38,9 @@ class HomeLayoutRepository(private val context: Context) {
             launchCounts = HomeOrderLogic.decodeIntMap(prefs[Keys.LAUNCH_COUNTS]),
             quickNote = prefs[Keys.QUICK_NOTE] ?: "",
             photoWidgetUris = HomeOrderLogic.decodeStringMap(prefs[Keys.PHOTO_WIDGET_URIS]),
+            webShortcuts = HomeOrderLogic.decodeWebShortcuts(prefs[Keys.WEB_SHORTCUTS]),
+            recentSearches = HomeOrderLogic.decodeRecentSearches(prefs[Keys.RECENT_SEARCHES]),
+            categoryOverrides = HomeOrderLogic.decodeCategoryOverrides(prefs[Keys.CATEGORY_OVERRIDES]),
         )
     }
 
@@ -437,6 +440,45 @@ class HomeLayoutRepository(private val context: Context) {
         }
     }
 
+    suspend fun saveWebShortcuts(items: List<WebShortcut>) {
+        context.homeDataStore.edit { prefs ->
+            // Store empty string (not remove) so deleting all defaults stays empty across restarts.
+            prefs[Keys.WEB_SHORTCUTS] = HomeOrderLogic.encodeWebShortcuts(items)
+        }
+    }
+
+    suspend fun pushRecentSearch(query: String) {
+        context.homeDataStore.edit { prefs ->
+            val next = HomeOrderLogic.pushRecentSearch(
+                HomeOrderLogic.decodeRecentSearches(prefs[Keys.RECENT_SEARCHES]),
+                query,
+            )
+            if (next.isEmpty()) prefs.remove(Keys.RECENT_SEARCHES)
+            else prefs[Keys.RECENT_SEARCHES] = HomeOrderLogic.encodeRecentSearches(next)
+        }
+    }
+
+    suspend fun clearRecentSearches() {
+        context.homeDataStore.edit { prefs ->
+            prefs.remove(Keys.RECENT_SEARCHES)
+        }
+    }
+
+    suspend fun setCategoryOverride(pkg: String, category: AppCategory?) {
+        context.homeDataStore.edit { prefs ->
+            val map = HomeOrderLogic.decodeCategoryOverrides(prefs[Keys.CATEGORY_OVERRIDES]).toMutableMap()
+            if (category == null || category == AppCategory.ALL) map.remove(pkg) else map[pkg] = category
+            if (map.isEmpty()) prefs.remove(Keys.CATEGORY_OVERRIDES)
+            else prefs[Keys.CATEGORY_OVERRIDES] = HomeOrderLogic.encodeCategoryOverrides(map)
+        }
+    }
+
+    suspend fun unhideAll() {
+        context.homeDataStore.edit { prefs ->
+            prefs.remove(Keys.HIDDEN)
+        }
+    }
+
     /** Restore a full HomeLayout atomically (used by SAF backup restore). */
     suspend fun restore(layout: HomeLayout) {
         context.homeDataStore.edit { prefs ->
@@ -462,6 +504,11 @@ class HomeLayoutRepository(private val context: Context) {
             if (layout.launchCounts.isEmpty()) prefs.remove(Keys.LAUNCH_COUNTS)
             else prefs[Keys.LAUNCH_COUNTS] = HomeOrderLogic.encodeIntMap(layout.launchCounts)
             if (layout.quickNote.isEmpty()) prefs.remove(Keys.QUICK_NOTE) else prefs[Keys.QUICK_NOTE] = layout.quickNote
+            prefs[Keys.WEB_SHORTCUTS] = HomeOrderLogic.encodeWebShortcuts(layout.webShortcuts)
+            if (layout.recentSearches.isEmpty()) prefs.remove(Keys.RECENT_SEARCHES)
+            else prefs[Keys.RECENT_SEARCHES] = HomeOrderLogic.encodeRecentSearches(layout.recentSearches)
+            if (layout.categoryOverrides.isEmpty()) prefs.remove(Keys.CATEGORY_OVERRIDES)
+            else prefs[Keys.CATEGORY_OVERRIDES] = HomeOrderLogic.encodeCategoryOverrides(layout.categoryOverrides)
         }
     }
 
@@ -516,5 +563,8 @@ class HomeLayoutRepository(private val context: Context) {
         val LAUNCH_COUNTS = stringPreferencesKey("launch_counts")
         val QUICK_NOTE = stringPreferencesKey("quick_note")
         val PHOTO_WIDGET_URIS = stringPreferencesKey("photo_widget_uris")
+        val WEB_SHORTCUTS = stringPreferencesKey("web_shortcuts")
+        val RECENT_SEARCHES = stringPreferencesKey("recent_searches")
+        val CATEGORY_OVERRIDES = stringPreferencesKey("category_overrides")
     }
 }

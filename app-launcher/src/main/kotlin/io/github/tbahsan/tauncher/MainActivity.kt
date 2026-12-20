@@ -332,6 +332,7 @@ class MainActivity : ComponentActivity() {
 
             fun performSwipeDown() {
                 when (settings.swipeDownAction) {
+                    SwipeDownAction.NONE -> Unit
                     SwipeDownAction.CONTROL_CENTER -> controlCenterOpen = true
                     SwipeDownAction.NOTIFICATION_SHADE -> expandNotificationShade()
                     SwipeDownAction.DRAWER_SEARCH -> {
@@ -449,12 +450,15 @@ class MainActivity : ComponentActivity() {
                         viewModel.setCustomLabel(pkg, lbl)
                         viewModel.setCustomIcon(pkg, ic)
                     },
+                    onSetCategoryOverride = { pkg, cat -> viewModel.setCategoryOverride(pkg, cat) },
                     loadPackDrawables = { packPkg -> viewModel.loadPackDrawables(packPkg) },
                     onDoubleTapAction = {
                         when (settings.doubleTapAction) {
                             DoubleTapAction.LOCK_SCREEN -> lockScreen()
                             DoubleTapAction.OPEN_DRAWER -> { focusDrawerSearch = false; drawerOpen = true }
                             DoubleTapAction.CONTROL_CENTER -> controlCenterOpen = true
+                            DoubleTapAction.NOTIFICATION_SHADE -> expandNotificationShade()
+                            DoubleTapAction.DRAWER_SEARCH -> { focusDrawerSearch = true; drawerOpen = true }
                             DoubleTapAction.SETTINGS -> { customizeStudioTab = 0; customizeStudioOpen = true }
                             DoubleTapAction.NONE -> Unit
                         }
@@ -483,6 +487,10 @@ class MainActivity : ComponentActivity() {
                         installedPacks = iconPacks,
                         customLabels = layout.customLabels,
                         customIcons = layout.customIcons,
+                        launchCounts = layout.launchCounts,
+                        recentSearches = layout.recentSearches,
+                        webShortcuts = layout.webShortcuts,
+                        categoryOverrides = layout.categoryOverrides,
                         notificationCounts = viewModel.notificationCounts,
                         notificationPreviews = viewModel.notificationPreviews,
                         hasHiddenPin = layout.hiddenPinHash != null,
@@ -528,6 +536,10 @@ class MainActivity : ComponentActivity() {
                             viewModel.setCustomLabel(pkg, lbl)
                             viewModel.setCustomIcon(pkg, ic)
                         },
+                        onSetCategoryOverride = { pkg, cat -> viewModel.setCategoryOverride(pkg, cat) },
+                        onPushRecentSearch = { q -> viewModel.pushRecentSearch(q) },
+                        onClearRecentSearches = { viewModel.clearRecentSearches() },
+                        onOpenWebShortcut = { sc -> viewModel.openWebShortcut(this, sc) },
                         loadPackDrawables = { packPkg -> viewModel.loadPackDrawables(packPkg) },
                         onAppInfo = { app -> viewModel.openAppInfo(this, app.packageName) },
                         onUninstall = { app -> viewModel.requestUninstall(this, app.packageName) },
@@ -556,9 +568,13 @@ class MainActivity : ComponentActivity() {
                     CustomizeStudioSheet(
                         settings = settings,
                         iconPacks = iconPacks,
+                        webShortcuts = layout.webShortcuts,
                         initialTab = customizeStudioTab,
                         onDismiss = { customizeStudioOpen = false },
                         onSave = { updated -> viewModel.saveSettings(updated) },
+                        onAddWebShortcut = { n, u -> viewModel.addWebShortcut(n, u) },
+                        onUpdateWebShortcut = { id, n, u -> viewModel.updateWebShortcut(id, n, u) },
+                        onRemoveWebShortcut = { id -> viewModel.removeWebShortcut(id) },
                         onPickWallpaper = {
                             pickWallpaper.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                         },
@@ -600,6 +616,7 @@ class MainActivity : ComponentActivity() {
                         settings = settings,
                         homeCustom = homeCustom,
                         hasHiddenPin = layout.hiddenPinHash != null,
+                        hiddenApps = hiddenDrawerApps,
                         hasCrashLog = crashFile.exists(),
                         onDismiss = { settingsOpen = false },
                         onSave = { updated -> viewModel.saveSettings(updated) },
@@ -622,6 +639,9 @@ class MainActivity : ComponentActivity() {
                             runCatching { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
                         },
                         onSetHiddenPin = { pin -> viewModel.setHiddenPin(pin) },
+                        onUnhideApp = { pkg -> viewModel.unhideApp(pkg) },
+                        onUnhideAll = { viewModel.unhideAll() },
+                        onVerifyPin = { pin -> viewModel.verifyHiddenPin(pin) },
                         onCopyCrash = {
                             lifecycleScope.launch {
                                 val text = withContext(Dispatchers.IO) {

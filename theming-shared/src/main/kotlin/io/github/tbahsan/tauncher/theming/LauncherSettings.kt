@@ -118,6 +118,14 @@ data class LauncherSettings(
     val swipeDownAction: SwipeDownAction = SwipeDownAction.CONTROL_CENTER,
     /** Double-tap empty home space action (opt-in; Lock screen uses AccessibilityService). */
     val doubleTapAction: DoubleTapAction = DoubleTapAction.NONE,
+    /** Phase 3: vertical swipe-up action on dock and home-grid app icons. */
+    val iconSwipeAction: IconSwipeAction = IconSwipeAction.POPUP,
+    /** Phase 3: opt-in category-grouped sections inside the app drawer. */
+    val drawerCategoryGroups: Boolean = false,
+    /** Phase 4: opt-in one-handed layout shift for large screens. */
+    val oneHandedMode: Boolean = false,
+    /** Phase 4: opt-in high-contrast boost for Control Center surfaces. */
+    val controlCenterContrastMode: Boolean = false,
     /** Clock format: follow Android 12h/24h setting, or force 24h / 12h. */
     val clockTimeFormat: ClockTimeFormat = ClockTimeFormat.SYSTEM,
     /** Global motion speed multiplier (0.5f..2.0f, or 0f for off; §2 row 20). */
@@ -286,6 +294,7 @@ enum class SearchPlacement(val label: String) {
 }
 
 enum class SwipeDownAction(val label: String) {
+    NONE("Off"),
     CONTROL_CENTER("Control center"),
     NOTIFICATION_SHADE("Notifications"),
     DRAWER_SEARCH("App search"),
@@ -296,7 +305,15 @@ enum class DoubleTapAction(val label: String) {
     LOCK_SCREEN("Lock screen"),
     OPEN_DRAWER("Open drawer"),
     CONTROL_CENTER("Control center"),
+    NOTIFICATION_SHADE("Notifications"),
+    DRAWER_SEARCH("App search"),
     SETTINGS("Settings"),
+}
+
+enum class IconSwipeAction(val label: String) {
+    NONE("Off"),
+    POPUP("Quick menu"),
+    APP_INFO("App info"),
 }
 
 enum class ClockTimeFormat(val label: String) {

@@ -17,6 +17,7 @@ import io.github.tbahsan.tauncher.theming.GirihPattern
 import io.github.tbahsan.tauncher.theming.GirihWeight
 import io.github.tbahsan.tauncher.theming.IconShape
 import io.github.tbahsan.tauncher.theming.IconSize
+import io.github.tbahsan.tauncher.theming.IconSwipeAction
 import io.github.tbahsan.tauncher.theming.LauncherSettings
 import io.github.tbahsan.tauncher.theming.PageMotionEffect
 import io.github.tbahsan.tauncher.theming.PrayerMethod
@@ -109,6 +110,10 @@ object BackupCodec {
             append("    \"showNotificationPreview\": ").append(s.showNotificationPreview).append(",\n")
             append("    \"swipeDownAction\": ").append(jsonStr(s.swipeDownAction.name)).append(",\n")
             append("    \"doubleTapAction\": ").append(jsonStr(s.doubleTapAction.name)).append(",\n")
+            append("    \"iconSwipeAction\": ").append(jsonStr(s.iconSwipeAction.name)).append(",\n")
+            append("    \"drawerCategoryGroups\": ").append(s.drawerCategoryGroups).append(",\n")
+            append("    \"oneHandedMode\": ").append(s.oneHandedMode).append(",\n")
+            append("    \"controlCenterContrastMode\": ").append(s.controlCenterContrastMode).append(",\n")
             append("    \"clockTimeFormat\": ").append(jsonStr(s.clockTimeFormat.name)).append(",\n")
             append("    \"motionScale\": ").append(s.motionScale).append(",\n")
             append("    \"drawerEffect\": ").append(jsonStr(s.drawerEffect.name)).append(",\n")
@@ -133,7 +138,10 @@ object BackupCodec {
             append("    \"pageCount\": ").append(l.pageCount).append(",\n")
             append("    \"customLabels\": ").append(jsonStrMap(l.customLabels)).append(",\n")
             append("    \"customIcons\": ").append(jsonStrMap(l.customIcons)).append(",\n")
-            append("    \"quickNote\": ").append(jsonStr(l.quickNote)).append("\n")
+            append("    \"quickNote\": ").append(jsonStr(l.quickNote)).append(",\n")
+            append("    \"webShortcuts\": ").append(jsonWebShortcutsArray(l.webShortcuts)).append(",\n")
+            append("    \"recentSearches\": ").append(jsonStringArray(l.recentSearches)).append(",\n")
+            append("    \"categoryOverrides\": ").append(jsonCategoryMap(l.categoryOverrides)).append("\n")
             append("  }\n")
             append("}\n")
         }
@@ -212,6 +220,10 @@ object BackupCodec {
             showNotificationPreview = (sMap["showNotificationPreview"] as? Boolean) ?: defaults.showNotificationPreview,
             swipeDownAction = enumOrDefault(sMap["swipeDownAction"], SwipeDownAction.entries, defaults.swipeDownAction),
             doubleTapAction = enumOrDefault(sMap["doubleTapAction"], DoubleTapAction.entries, defaults.doubleTapAction),
+            iconSwipeAction = enumOrDefault(sMap["iconSwipeAction"], IconSwipeAction.entries, defaults.iconSwipeAction),
+            drawerCategoryGroups = (sMap["drawerCategoryGroups"] as? Boolean) ?: defaults.drawerCategoryGroups,
+            oneHandedMode = (sMap["oneHandedMode"] as? Boolean) ?: defaults.oneHandedMode,
+            controlCenterContrastMode = (sMap["controlCenterContrastMode"] as? Boolean) ?: defaults.controlCenterContrastMode,
             clockTimeFormat = enumOrDefault(sMap["clockTimeFormat"], ClockTimeFormat.entries, defaults.clockTimeFormat),
             motionScale = ((sMap["motionScale"] as? Number)?.toFloat() ?: defaults.motionScale)
                 .let { if (it <= 0f) 0f else it.coerceIn(0.5f, 2.0f) },
@@ -274,6 +286,35 @@ object BackupCodec {
 
         val stack = stringList(lMap["widgetStack"]).ifEmpty { HomeLayout.DEFAULT_WIDGET_STACK }
 
+        val webShortcuts = if (lMap.containsKey("webShortcuts")) {
+            @Suppress("UNCHECKED_CAST")
+            val rawShortcuts = lMap["webShortcuts"] as? List<*> ?: emptyList<Any?>()
+            rawShortcuts.mapNotNull { item ->
+                @Suppress("UNCHECKED_CAST")
+                val sm = item as? Map<String, Any?> ?: return@mapNotNull null
+                val id = (sm["id"] as? String)?.ifBlank { null } ?: return@mapNotNull null
+                val name = (sm["name"] as? String)?.ifBlank { null } ?: return@mapNotNull null
+                val url = (sm["url"] as? String)?.ifBlank { null } ?: return@mapNotNull null
+                val createdAt = (sm["createdAt"] as? Number)?.toLong() ?: 0L
+                WebShortcut(id, name, url, createdAt)
+            }
+        } else {
+            WebShortcut.DEFAULTS
+        }
+
+        val recentSearches = stringList(lMap["recentSearches"]).take(HomeOrderLogic.MAX_RECENT_SEARCHES)
+
+        @Suppress("UNCHECKED_CAST")
+        val rawCatOverrides = lMap["categoryOverrides"] as? Map<String, Any?>
+        val categoryOverrides = LinkedHashMap<String, AppCategory>()
+        if (rawCatOverrides != null) {
+            for ((k, v) in rawCatOverrides) {
+                val catName = v as? String ?: continue
+                AppCategory.entries.firstOrNull { it.name == catName && it != AppCategory.ALL }
+                    ?.let { categoryOverrides[k] = it }
+            }
+        }
+
         val layout = HomeLayout(
             custom = (lMap["custom"] as? Boolean) ?: false,
             order = stringList(lMap["order"]),
@@ -290,6 +331,9 @@ object BackupCodec {
             customLabels = decodeStrMap(lMap["customLabels"]),
             customIcons = decodeStrMap(lMap["customIcons"]),
             quickNote = (lMap["quickNote"] as? String) ?: "",
+            webShortcuts = webShortcuts,
+            recentSearches = recentSearches,
+            categoryOverrides = categoryOverrides,
         )
 
         TauncherBackup(schema = schema, settings = settings, layout = layout)
@@ -349,6 +393,20 @@ object BackupCodec {
         return items.joinToString(prefix = "[", postfix = "]") { p ->
             "{\"id\":${jsonStr(p.id)},\"kind\":${jsonStr(p.kind.name)},\"key\":${jsonStr(p.key)},\"page\":${p.page},\"col\":${p.col},\"row\":${p.row},\"spanCols\":${p.spanCols},\"spanRows\":${p.spanRows}}"
         }
+    }
+
+    private fun jsonWebShortcutsArray(items: List<WebShortcut>): String {
+        if (items.isEmpty()) return "[]"
+        return items.joinToString(prefix = "[", postfix = "]") { s ->
+            "{\"id\":${jsonStr(s.id)},\"name\":${jsonStr(s.name)},\"url\":${jsonStr(s.url)},\"createdAt\":${s.createdAt}}"
+        }
+    }
+
+    private fun jsonCategoryMap(map: Map<String, AppCategory>): String {
+        val filtered = map.filterValues { it != AppCategory.ALL }
+        if (filtered.isEmpty()) return "{}"
+        return filtered.entries.sortedBy { it.key }
+            .joinToString(prefix = "{", postfix = "}") { "${jsonStr(it.key)}:${jsonStr(it.value.name)}" }
     }
 
     private fun jsonStr(value: String): String = buildString(value.length + 2) {

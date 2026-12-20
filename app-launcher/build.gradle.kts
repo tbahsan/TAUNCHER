@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.tbahsan.tauncher"
         minSdk = 28 // lowered to support Android 9 (API 28)
         targetSdk = 36 // conservative until the launcher is stable; bump later
-        versionCode = 13
-        versionName = "0.6.1"
+        versionCode = 14
+        versionName = "0.6.2"
     }
 
     signingConfigs {

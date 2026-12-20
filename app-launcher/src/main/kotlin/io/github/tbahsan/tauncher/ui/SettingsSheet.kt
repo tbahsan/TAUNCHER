@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.tbahsan.tauncher.R
+import io.github.tbahsan.tauncher.data.AppInfo
 import io.github.tbahsan.tauncher.service.NotificationBadgeStore
 import io.github.tbahsan.tauncher.service.TauncherLockService
 import io.github.tbahsan.tauncher.theming.DoubleTapAction
@@ -57,6 +58,7 @@ fun SettingsSheet(
     settings: LauncherSettings,
     homeCustom: Boolean,
     hasHiddenPin: Boolean,
+    hiddenApps: List<AppInfo> = emptyList(),
     hasCrashLog: Boolean,
     onDismiss: () -> Unit,
     onSave: (LauncherSettings) -> Unit,
@@ -68,6 +70,9 @@ fun SettingsSheet(
     onOpenNotificationAccess: () -> Unit,
     onOpenAccessibilitySettings: () -> Unit,
     onSetHiddenPin: (String?) -> Unit,
+    onUnhideApp: (String) -> Unit = {},
+    onUnhideAll: () -> Unit = {},
+    onVerifyPin: (String) -> Boolean = { true },
     onCopyCrash: () -> Unit,
     onRerunOnboarding: () -> Unit,
     onResetHome: () -> Unit,
@@ -76,6 +81,10 @@ fun SettingsSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showPinDialog by remember { mutableStateOf(false) }
     var newPin by remember { mutableStateOf("") }
+    var showHiddenDialog by remember { mutableStateOf(false) }
+    var showHiddenPinPrompt by remember { mutableStateOf(false) }
+    var verifyPinInput by remember { mutableStateOf("") }
+    var verifyPinError by remember { mutableStateOf(false) }
     val versionName = remember(context) {
         runCatching {
             @Suppress("DEPRECATION")
@@ -141,6 +150,9 @@ fun SettingsSheet(
             SwitchRow(stringResource(R.string.settings_drawer_smart), settings.drawerSmartFeatures) {
                 onSave(settings.copy(drawerSmartFeatures = it))
             }
+            SwitchRow(stringResource(R.string.settings_drawer_category_groups), settings.drawerCategoryGroups) {
+                onSave(settings.copy(drawerCategoryGroups = it))
+            }
             SwitchRow(stringResource(R.string.settings_drawer_index_rail), settings.showDrawerIndexRail) {
                 onSave(settings.copy(showDrawerIndexRail = it))
             }
@@ -201,6 +213,19 @@ fun SettingsSheet(
                         showPinDialog = true
                     }) {
                         Text(stringResource(if (hasHiddenPin) R.string.settings_change_pin else R.string.settings_set_pin))
+                    }
+                    if (hiddenApps.isNotEmpty()) {
+                        OutlinedButton(onClick = {
+                            if (hasHiddenPin) {
+                                verifyPinInput = ""
+                                verifyPinError = false
+                                showHiddenPinPrompt = true
+                            } else {
+                                showHiddenDialog = true
+                            }
+                        }) {
+                            Text(stringResource(R.string.settings_manage_hidden, hiddenApps.size))
+                        }
                     }
                     OutlinedButton(onClick = {
                         onDismiss()
@@ -311,6 +336,86 @@ fun SettingsSheet(
                     }
                     TextButton(onClick = { showPinDialog = false }) { Text(stringResource(R.string.cancel)) }
                 }
+            },
+        )
+    }
+
+    if (showHiddenPinPrompt) {
+        AlertDialog(
+            onDismissRequest = { showHiddenPinPrompt = false },
+            title = { Text(stringResource(R.string.hidden_pin_prompt_title)) },
+            text = {
+                OutlinedTextField(
+                    value = verifyPinInput,
+                    onValueChange = {
+                        verifyPinInput = it.filter(Char::isDigit).take(6)
+                        verifyPinError = false
+                    },
+                    label = { Text(stringResource(R.string.hidden_pin_label)) },
+                    isError = verifyPinError,
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (onVerifyPin(verifyPinInput)) {
+                        showHiddenPinPrompt = false
+                        showHiddenDialog = true
+                    } else {
+                        verifyPinError = true
+                    }
+                }) { Text(stringResource(R.string.unlock)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showHiddenPinPrompt = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
+
+    if (showHiddenDialog) {
+        AlertDialog(
+            onDismissRequest = { showHiddenDialog = false },
+            title = { Text(stringResource(R.string.settings_hidden_dialog_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.hidden_pin_honesty_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (hiddenApps.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.settings_hidden_empty),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    } else {
+                        for (app in hiddenApps) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(app.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                TextButton(onClick = { onUnhideApp(app.packageName) }) {
+                                    Text(stringResource(R.string.unhide_app))
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                if (hiddenApps.isNotEmpty()) {
+                    TextButton(onClick = {
+                        onUnhideAll()
+                        showHiddenDialog = false
+                    }) { Text(stringResource(R.string.settings_unhide_all)) }
+                } else {
+                    TextButton(onClick = { showHiddenDialog = false }) { Text(stringResource(R.string.done)) }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showHiddenDialog = false }) { Text(stringResource(R.string.close)) }
             },
         )
     }

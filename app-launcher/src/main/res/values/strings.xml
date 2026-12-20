@@ -369,4 +369,27 @@
     <string name="cc_lock_short">Lock</string>
     <string name="cc_girih_short">Girih</string>
     <string name="cc_all_apps_short">All apps</string>
+
+    <!-- v0.6.2 (Phase 3) -->
+    <string name="settings_icon_swipe">Icon swipe-up action</string>
+    <string name="settings_drawer_category_groups">Group drawer apps by category</string>
+    <string name="recent_searches_clear">Clear</string>
+    <string name="cant_open_link">Can\'t open link — no browser available</string>
+    <string name="studio_tab_shortcuts">Links</string>
+    <string name="web_shortcuts_disclosure">Links open in your browser only when you tap them. No data is sent in the background.</string>
+    <string name="web_shortcuts_search">Filter links</string>
+    <string name="web_shortcuts_add">Add</string>
+    <string name="web_shortcuts_empty">No saved links yet.</string>
+    <string name="web_shortcuts_delete">Delete</string>
+    <string name="web_shortcuts_dialog_add">Add link</string>
+    <string name="web_shortcuts_dialog_edit">Edit link</string>
+    <string name="web_shortcuts_name_label">Name</string>
+    <string name="web_shortcuts_url_label">URL (e.g. github.com)</string>
+    <string name="web_shortcuts_url_error">Enter a valid website address with no spaces</string>
+    <string name="cat_auto_default">System default</string>
+    <string name="popover_category_label">Category: %1$s</string>
+    <string name="settings_manage_hidden">Hidden apps (%1$d)</string>
+    <string name="settings_hidden_dialog_title">Hidden apps</string>
+    <string name="settings_hidden_empty">No apps are hidden.</string>
+    <string name="settings_unhide_all">Unhide all</string>
 </resources>

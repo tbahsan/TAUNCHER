@@ -226,4 +226,51 @@ class HomeOrderLogicTest {
         assertEquals(null, HomeOrderLogic.evaluateQuickMath("whatsapp"))
         assertEquals(null, HomeOrderLogic.evaluateQuickMath("10 / 0"))
     }
+
+    @Test
+    fun webShortcutsRoundTripAndDistinguishNullFromEmpty() {
+        assertEquals(WebShortcut.DEFAULTS, HomeOrderLogic.decodeWebShortcuts(null))
+        assertTrue(HomeOrderLogic.decodeWebShortcuts("").isEmpty())
+        val items = listOf(
+            WebShortcut("w1", "F-Droid", "f-droid.org", 10L),
+            WebShortcut("w2", "Docs", "https://example.com", 20L),
+        )
+        val encoded = HomeOrderLogic.encodeWebShortcuts(items)
+        assertEquals(items, HomeOrderLogic.decodeWebShortcuts(encoded))
+    }
+
+    @Test
+    fun recentSearchesDedupeTrimAndCapAtEight() {
+        var list = emptyList<String>()
+        for (i in 1..10) {
+            list = HomeOrderLogic.pushRecentSearch(list, "  q$i ")
+        }
+        assertEquals(8, list.size)
+        assertEquals("q10", list.first())
+        assertEquals("q3", list.last())
+
+        val deduped = HomeOrderLogic.pushRecentSearch(list, "Q5")
+        assertEquals(8, deduped.size)
+        assertEquals("Q5", deduped.first())
+        assertEquals(deduped, HomeOrderLogic.decodeRecentSearches(HomeOrderLogic.encodeRecentSearches(deduped)))
+    }
+
+    @Test
+    fun categoryOverridesRoundTripAndDropInvalidOrAll() {
+        val map = mapOf(
+            "com.chat" to AppCategory.COMMUNICATION,
+            "com.game" to AppCategory.GAMES,
+            "com.ignored" to AppCategory.ALL,
+        )
+        val encoded = HomeOrderLogic.encodeCategoryOverrides(map)
+        val decoded = HomeOrderLogic.decodeCategoryOverrides(encoded)
+        assertEquals(
+            mapOf("com.chat" to AppCategory.COMMUNICATION, "com.game" to AppCategory.GAMES),
+            decoded,
+        )
+        assertEquals(
+            mapOf("com.ok" to AppCategory.MEDIA),
+            HomeOrderLogic.decodeCategoryOverrides("com.ok\tMEDIA\ncom.bad\tUNKNOWN\ncom.all\tALL"),
+        )
+    }
 }

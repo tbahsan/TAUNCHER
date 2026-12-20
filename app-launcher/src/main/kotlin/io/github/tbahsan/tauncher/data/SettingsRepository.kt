@@ -24,6 +24,7 @@ import io.github.tbahsan.tauncher.theming.GirihPattern
 import io.github.tbahsan.tauncher.theming.GirihWeight
 import io.github.tbahsan.tauncher.theming.IconShape
 import io.github.tbahsan.tauncher.theming.IconSize
+import io.github.tbahsan.tauncher.theming.IconSwipeAction
 import io.github.tbahsan.tauncher.theming.LauncherSettings
 import io.github.tbahsan.tauncher.theming.PageMotionEffect
 import io.github.tbahsan.tauncher.theming.PrayerMethod
@@ -101,6 +102,10 @@ class SettingsRepository(private val context: Context) {
             showNotificationPreview = prefs[Keys.SHOW_NOTIFICATION_PREVIEW] ?: true,
             swipeDownAction = enumPref(prefs[Keys.SWIPE_DOWN_ACTION], SwipeDownAction.entries, SwipeDownAction.CONTROL_CENTER),
             doubleTapAction = enumPref(prefs[Keys.DOUBLE_TAP_ACTION], DoubleTapAction.entries, DoubleTapAction.NONE),
+            iconSwipeAction = enumPref(prefs[Keys.ICON_SWIPE_ACTION], IconSwipeAction.entries, IconSwipeAction.POPUP),
+            drawerCategoryGroups = prefs[Keys.DRAWER_CATEGORY_GROUPS] ?: false,
+            oneHandedMode = prefs[Keys.ONE_HANDED_MODE] ?: false,
+            controlCenterContrastMode = prefs[Keys.CC_CONTRAST_MODE] ?: false,
             clockTimeFormat = enumPref(prefs[Keys.CLOCK_TIME_FORMAT], ClockTimeFormat.entries, ClockTimeFormat.SYSTEM),
             motionScale = (prefs[Keys.MOTION_SCALE] ?: 1.0f)
                 .let { if (it <= 0f) 0f else it.coerceIn(0.5f, 2.0f) },
@@ -175,6 +180,10 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.SHOW_NOTIFICATION_PREVIEW] = settings.showNotificationPreview
             prefs[Keys.SWIPE_DOWN_ACTION] = settings.swipeDownAction.name
             prefs[Keys.DOUBLE_TAP_ACTION] = settings.doubleTapAction.name
+            prefs[Keys.ICON_SWIPE_ACTION] = settings.iconSwipeAction.name
+            prefs[Keys.DRAWER_CATEGORY_GROUPS] = settings.drawerCategoryGroups
+            prefs[Keys.ONE_HANDED_MODE] = settings.oneHandedMode
+            prefs[Keys.CC_CONTRAST_MODE] = settings.controlCenterContrastMode
             prefs[Keys.CLOCK_TIME_FORMAT] = settings.clockTimeFormat.name
             prefs[Keys.MOTION_SCALE] = settings.motionScale.let { if (it <= 0f) 0f else it.coerceIn(0.5f, 2.0f) }
             prefs[Keys.DRAWER_EFFECT] = settings.drawerEffect.name
@@ -273,6 +282,10 @@ class SettingsRepository(private val context: Context) {
         val SHOW_NOTIFICATION_PREVIEW = booleanPreferencesKey("show_notification_preview")
         val SWIPE_DOWN_ACTION = stringPreferencesKey("swipe_down_action")
         val DOUBLE_TAP_ACTION = stringPreferencesKey("double_tap_action")
+        val ICON_SWIPE_ACTION = stringPreferencesKey("icon_swipe_action")
+        val DRAWER_CATEGORY_GROUPS = booleanPreferencesKey("drawer_category_groups")
+        val ONE_HANDED_MODE = booleanPreferencesKey("one_handed_mode")
+        val CC_CONTRAST_MODE = booleanPreferencesKey("cc_contrast_mode")
         val CLOCK_TIME_FORMAT = stringPreferencesKey("clock_time_format")
         val MOTION_SCALE = floatPreferencesKey("motion_scale")
         val DRAWER_EFFECT = stringPreferencesKey("drawer_effect")

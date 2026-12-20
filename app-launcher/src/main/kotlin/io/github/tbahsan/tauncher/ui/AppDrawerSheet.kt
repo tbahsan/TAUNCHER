@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -67,6 +69,7 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -86,6 +89,10 @@ import io.github.tbahsan.tauncher.data.HomeFolder
 import io.github.tbahsan.tauncher.data.HomeOrderLogic
 import io.github.tbahsan.tauncher.data.InstalledIconPack
 import io.github.tbahsan.tauncher.data.PackDrawableOption
+import io.github.tbahsan.tauncher.data.SearchLogic
+import io.github.tbahsan.tauncher.data.SmartOrganization
+import io.github.tbahsan.tauncher.data.WebShortcut
+import io.github.tbahsan.tauncher.data.WebShortcuts
 import io.github.tbahsan.tauncher.service.NotificationPreview
 import io.github.tbahsan.tauncher.theming.DesignTokens
 import io.github.tbahsan.tauncher.theming.DrawerMotionEffect
@@ -114,6 +121,10 @@ fun AppDrawerOverlay(
     installedPacks: List<InstalledIconPack>,
     customLabels: Map<String, String>,
     customIcons: Map<String, String>,
+    launchCounts: Map<String, Int> = emptyMap(),
+    recentSearches: List<String> = emptyList(),
+    webShortcuts: List<WebShortcut> = emptyList(),
+    categoryOverrides: Map<String, AppCategory> = emptyMap(),
     notificationCounts: StateFlow<Map<String, Int>>,
     notificationPreviews: StateFlow<Map<String, NotificationPreview>>,
     hasHiddenPin: Boolean,
@@ -136,6 +147,10 @@ fun AppDrawerOverlay(
     onCreateFolder: (String, String) -> Unit,
     onAddToFolder: (String, String) -> Unit,
     onSaveAppEdits: (String, String?, String?) -> Unit,
+    onSetCategoryOverride: (String, AppCategory?) -> Unit = { _, _ -> },
+    onPushRecentSearch: (String) -> Unit = {},
+    onClearRecentSearches: () -> Unit = {},
+    onOpenWebShortcut: (WebShortcut) -> Unit = {},
     loadPackDrawables: (String) -> List<PackDrawableOption>,
     onAppInfo: (AppInfo) -> Unit,
     onUninstall: (AppInfo) -> Unit,
@@ -146,6 +161,7 @@ fun AppDrawerOverlay(
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
     val haptics = LocalHapticFeedback.current
+    val focusManager = LocalFocusManager.current
     val density = LocalDensity.current
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
@@ -170,6 +186,10 @@ fun AppDrawerOverlay(
         }
     }
 
+    LaunchedEffect(gridState.isScrollInProgress) {
+        if (gridState.isScrollInProgress) focusManager.clearFocus()
+    }
+
     val screenWidthDp = LocalConfiguration.current.screenWidthDp
     val screenHeightPx = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
     val effectiveColumns = if (screenWidthDp >= 600) maxOf(settings.drawerGridColumns, 6) else settings.drawerGridColumns
@@ -179,15 +199,23 @@ fun AppDrawerOverlay(
     }
 
     val sourceList = if (showingHidden) hiddenApps else apps
+    val presentCats = remember(sourceList) { SmartOrganization.presentCategories(sourceList) }
     val categoryFiltered = remember(sourceList, selectedCategory, showingHidden, query) {
         if (showingHidden || selectedCategory == AppCategory.ALL || query.isNotBlank()) {
             sourceList
         } else {
-            sourceList.filter { it.category == selectedCategory }
+            SmartOrganization.filterByCategory(sourceList, selectedCategory)
         }
     }
-    val filtered = remember(categoryFiltered, query) {
-        if (query.isBlank()) categoryFiltered else categoryFiltered.filter { it.label.contains(query, ignoreCase = true) }
+    val filtered = remember(categoryFiltered, query, launchCounts) {
+        SearchLogic.search(query, categoryFiltered, launchCounts)
+    }
+    val showCategoryGroups = settings.drawerCategoryGroups && !showingHidden && query.isBlank() && selectedCategory == AppCategory.ALL
+    val groupedByCategory = remember(filtered, showCategoryGroups) {
+        if (showCategoryGroups) SmartOrganization.groupByCategory(filtered) else emptyList()
+    }
+    val matchedShortcuts = remember(query, webShortcuts) {
+        if (query.isBlank()) emptyList() else WebShortcuts.search(query, webShortcuts).take(3)
     }
     val mathAnswer = remember(query) { HomeOrderLogic.evaluateQuickMath(query) }
 
@@ -272,7 +300,14 @@ fun AppDrawerOverlay(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(
                 onSearch = {
+                    val q = query.trim()
+                    if (q.isNotEmpty()) onPushRecentSearch(q)
+                    focusManager.clearFocus()
                     filtered.firstOrNull()?.let { onAppClick(it.packageName) }
+                        ?: matchedShortcuts.firstOrNull()?.let {
+                            onDismiss()
+                            onOpenWebShortcut(it)
+                        }
                         ?: matchedActions.firstOrNull()?.second?.invoke()
                 },
             ),
@@ -300,7 +335,8 @@ fun AppDrawerOverlay(
             }
             .background(cs.surface.copy(alpha = surfaceAlpha))
             .statusBarsPadding()
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .imePadding(),
     ) {
         Column(
             modifier = Modifier
@@ -321,7 +357,10 @@ fun AppDrawerOverlay(
                             },
                         )
                     }
-                    .clickable(onClick = onDismiss)
+                    .clickable {
+                        focusManager.clearFocus()
+                        onDismiss()
+                    }
                     .padding(top = 10.dp, bottom = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -336,6 +375,28 @@ fun AppDrawerOverlay(
             if (settings.drawerSearchPlacement == SearchPlacement.TOP) {
                 searchBox()
                 Spacer(Modifier.height(8.dp))
+            }
+
+            // Recent searches chips (Phase 3.2)
+            if (settings.drawerSearchPlacement != SearchPlacement.NONE && !showingHidden && query.isBlank() && recentSearches.isNotEmpty()) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                ) {
+                    items(recentSearches, key = { "rs_$it" }) { term ->
+                        TauncherOptionPill(
+                            label = term,
+                            selected = false,
+                            onClick = { query = term },
+                        )
+                    }
+                    item {
+                        TextButton(onClick = onClearRecentSearches) {
+                            Text(stringResource(R.string.recent_searches_clear), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
             }
 
             // Inline Quick-Math result chip
@@ -417,16 +478,14 @@ fun AppDrawerOverlay(
 )
                 }
                 if (settings.drawerSmartFeatures && !showingHidden && query.isBlank()) {
-                    items(AppCategory.entries) { cat ->
-                        if (cat != AppCategory.ALL) {
-                            TauncherOptionPill(
-                                label = stringResource(cat.labelRes()),
-                                selected = selectedCategory == cat,
-                                onClick = {
-                                    selectedCategory = if (selectedCategory == cat) AppCategory.ALL else cat
-                                },
-                            )
-                        }
+                    items(presentCats.filter { it != AppCategory.ALL }) { cat ->
+                        TauncherOptionPill(
+                            label = stringResource(cat.labelRes()),
+                            selected = selectedCategory == cat,
+                            onClick = {
+                                selectedCategory = if (selectedCategory == cat) AppCategory.ALL else cat
+                            },
+                        )
                     }
                 }
                 if (hiddenApps.isNotEmpty() || showingHidden) {
@@ -450,17 +509,35 @@ fun AppDrawerOverlay(
                 }
             }
 
-            if (matchedActions.isNotEmpty()) {
-                Row(
+            if (matchedActions.isNotEmpty() || matchedShortcuts.isNotEmpty()) {
+                LazyRow(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    for ((label, action) in matchedActions.take(3)) {
+                    items(matchedShortcuts, key = { "ws_${it.id}" }) { sc ->
                         TauncherOptionPill(
-    label = label,
-    selected = false,
-    onClick = { action() },
-)
+                            label = sc.name,
+                            selected = false,
+                            onClick = {
+                                val q = query.trim()
+                                if (q.isNotEmpty()) onPushRecentSearch(q)
+                                focusManager.clearFocus()
+                                onDismiss()
+                                onOpenWebShortcut(sc)
+                            },
+                        )
+                    }
+                    items(matchedActions.take(3), key = { "act_${it.first}" }) { (label, action) ->
+                        TauncherOptionPill(
+                            label = label,
+                            selected = false,
+                            onClick = {
+                                val q = query.trim()
+                                if (q.isNotEmpty()) onPushRecentSearch(q)
+                                focusManager.clearFocus()
+                                action()
+                            },
+                        )
                     }
                 }
             }
@@ -476,12 +553,11 @@ fun AppDrawerOverlay(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        items(filtered, key = { it.packageName }) { app ->
+                        val renderAppCell: @Composable (AppInfo) -> Unit = { app ->
                             var cellWindow by remember { mutableStateOf<Offset?>(null) }
                             var lastLongPressAt by remember { mutableStateOf(0L) }
                             Column(
                                 modifier = Modifier
-                                    .animateItem()
                                     .fillMaxWidth()
                                     .onGloballyPositioned { coords ->
                                         val p = coords.positionInWindow()
@@ -517,6 +593,9 @@ fun AppDrawerOverlay(
                                     }
                                     .clickable {
                                         if (SystemClock.elapsedRealtime() - lastLongPressAt > 400L) {
+                                            val q = query.trim()
+                                            if (q.isNotEmpty()) onPushRecentSearch(q)
+                                            focusManager.clearFocus()
                                             onAppClick(app.packageName)
                                         }
                                     }
@@ -540,6 +619,30 @@ fun AppDrawerOverlay(
                                     overflow = TextOverflow.Ellipsis,
                                     textAlign = TextAlign.Center,
                                 )
+                            }
+                        }
+
+                        if (showCategoryGroups && groupedByCategory.isNotEmpty()) {
+                            groupedByCategory.forEach { group ->
+                                item(
+                                    key = "cat_hdr_${group.category.name}",
+                                    span = { GridItemSpan(maxLineSpan) },
+                                ) {
+                                    Text(
+                                        text = stringResource(group.category.labelRes()),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = cs.onSurfaceVariant,
+                                        modifier = Modifier.padding(top = 8.dp, bottom = 2.dp, start = 4.dp),
+                                    )
+                                }
+                                items(group.apps, key = { "grp_${group.category.name}_${it.packageName}" }) { app ->
+                                    renderAppCell(app)
+                                }
+                            }
+                        } else {
+                            items(filtered, key = { it.packageName }) { app ->
+                                renderAppCell(app)
                             }
                         }
                     }
@@ -645,6 +748,10 @@ fun AppDrawerOverlay(
                 frosted = settings.frostedGlass,
                 notificationPreview = if (settings.showNotificationPreview) livePreviews[app.packageName] else null,
                 folders = folders,
+                categoryOverride = categoryOverrides[app.packageName],
+                onSetCategoryOverride = { cat ->
+                    onSetCategoryOverride(app.packageName, cat)
+                },
                 onDismiss = { popoverApp = null },
                 onLaunchShortcut = { item ->
                     popoverApp = null
@@ -741,7 +848,7 @@ fun AppDrawerOverlay(
     }
 }
 
-private fun AppCategory.labelRes(): Int = when (this) {
+internal fun AppCategory.labelRes(): Int = when (this) {
     AppCategory.ALL -> R.string.cat_all
     AppCategory.COMMUNICATION -> R.string.cat_comm
     AppCategory.MEDIA -> R.string.cat_media

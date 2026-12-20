@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import io.github.tbahsan.tauncher.R
+import io.github.tbahsan.tauncher.data.AppCategory
 import io.github.tbahsan.tauncher.data.AppInfo
 import io.github.tbahsan.tauncher.data.AppShortcutItem
 import io.github.tbahsan.tauncher.data.HomeFolder
@@ -83,6 +84,8 @@ fun AppContextPopover(
     frosted: Boolean,
     notificationPreview: NotificationPreview?,
     folders: List<HomeFolder>,
+    categoryOverride: AppCategory? = null,
+    onSetCategoryOverride: ((AppCategory?) -> Unit)? = null,
     onDismiss: () -> Unit,
     onLaunchShortcut: (AppShortcutItem) -> Unit,
     onToggleHome: () -> Unit,
@@ -99,6 +102,7 @@ fun AppContextPopover(
     val density = LocalDensity.current
     var shortcuts by remember(app.packageName) { mutableStateOf<List<Pair<AppShortcutItem, Drawable?>>>(emptyList()) }
     var pickingFolder by remember(app.packageName) { mutableStateOf(false) }
+    var pickingCategory by remember(app.packageName) { mutableStateOf(false) }
     var creatingNewFolder by remember(app.packageName) { mutableStateOf(false) }
     var newFolderName by remember(app.packageName) { mutableStateOf("") }
 
@@ -223,6 +227,23 @@ fun AppContextPopover(
                             if (clean.isNotEmpty()) onCreateFolder(clean)
                         }) { Text(stringResource(R.string.save)) }
                     }
+                } else if (pickingCategory && onSetCategoryOverride != null) {
+                    PopoverRow(TauncherGlyph.CLOSE, stringResource(R.string.cat_auto_default)) {
+                        onSetCategoryOverride(null)
+                        pickingCategory = false
+                    }
+                    for (cat in AppCategory.entries) {
+                        if (cat != AppCategory.ALL) {
+                            val selected = categoryOverride == cat
+                            PopoverRow(
+                                glyph = if (selected) TauncherGlyph.CHECK else TauncherGlyph.GRID,
+                                label = stringResource(cat.labelRes()),
+                            ) {
+                                onSetCategoryOverride(cat)
+                                pickingCategory = false
+                            }
+                        }
+                    }
                 } else if (pickingFolder) {
                     for (folder in folders) {
                         PopoverRow(TauncherGlyph.FOLDER, folder.name) { onAddToFolder(folder.id) }
@@ -274,6 +295,13 @@ fun AppContextPopover(
                             label = stringResource(R.string.folder_add_app),
                             onClick = { if (folders.isEmpty()) creatingNewFolder = true else pickingFolder = true },
                         )
+                        if (onSetCategoryOverride != null) {
+                            PopoverRow(
+                                glyph = TauncherGlyph.GRID,
+                                label = stringResource(R.string.popover_category_label, stringResource((categoryOverride ?: app.category).labelRes())),
+                                onClick = { pickingCategory = true },
+                            )
+                        }
                     }
                     if (showHideAction) {
                         PopoverRow(

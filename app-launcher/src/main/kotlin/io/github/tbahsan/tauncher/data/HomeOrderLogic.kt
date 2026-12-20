@@ -82,6 +82,12 @@ data class HomeLayout(
     val quickNote: String = "",
     /** User-selected Photo Picker URIs keyed by widget placement ID (zero permissions). */
     val photoWidgetUris: Map<String, String> = emptyMap(),
+    /** Phase 3: user web shortcuts (name + URL). Seeded with [WebShortcut.DEFAULTS] on first run. */
+    val webShortcuts: List<WebShortcut> = WebShortcut.DEFAULTS,
+    /** Phase 3+4: recent drawer search queries, most recent first (capped at 8). */
+    val recentSearches: List<String> = emptyList(),
+    /** Phase 3: per-app category overrides (packageName -> AppCategory), winning over system category. */
+    val categoryOverrides: Map<String, AppCategory> = emptyMap(),
 ) {
     companion object {
         val DEFAULT_WIDGET_STACK: List<String> = listOf(
@@ -736,4 +742,61 @@ object HomeOrderLogic {
             if (id.isEmpty() || name.isEmpty() || pkgs.isEmpty()) null else HomeFolder(id, name, pkgs)
         }
     }
+
+    // --- Web shortcuts (Phase 3): id \t name \t url \t createdAt, one per line ---
+
+    fun encodeWebShortcuts(items: List<WebShortcut>): String =
+        items.joinToString("\n") { s ->
+            val safeName = s.name.replace('\t', ' ').replace('\n', ' ')
+            val safeUrl = s.url.replace('\t', ' ').replace('\n', ' ')
+            "${s.id}\t$safeName\t$safeUrl\t${s.createdAt}"
+        }
+
+    fun decodeWebShortcuts(raw: String?): List<WebShortcut> {
+        if (raw == null) return WebShortcut.DEFAULTS
+        if (raw.isBlank()) return emptyList()
+        return raw.split('\n').mapNotNull { line ->
+            val parts = line.split('\t')
+            if (parts.size < 3) return@mapNotNull null
+            val id = parts[0].trim()
+            val name = parts[1].trim()
+            val url = parts[2].trim()
+            val createdAt = parts.getOrNull(3)?.toLongOrNull() ?: 0L
+            if (id.isEmpty() || name.isEmpty() || url.isEmpty()) null
+            else WebShortcut(id, name, url, createdAt)
+        }
+    }
+
+    /** Encode recent searches for persistence. */
+    fun encodeRecentSearches(searches: List<String>): String =
+        searches.map { it.trim().replace('\n', ' ') }.filter { it.isNotEmpty() }.take(MAX_RECENT_SEARCHES).joinToString("\n")
+
+    /** Decode recent searches from persisted string. */
+    fun decodeRecentSearches(raw: String?): List<String> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return raw.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.take(MAX_RECENT_SEARCHES)
+    }
+
+    /** Prepend a recent search (deduped, trimmed, capped at [MAX_RECENT_SEARCHES]). */
+    fun pushRecentSearch(current: List<String>, query: String): List<String> {
+        val clean = query.trim().replace('\n', ' ')
+        if (clean.isEmpty()) return current
+        return (listOf(clean) + current.filterNot { it.equals(clean, ignoreCase = true) })
+            .take(MAX_RECENT_SEARCHES)
+    }
+
+    const val MAX_RECENT_SEARCHES = 8
+
+    // --- Category overrides (Phase 3): pkg -> AppCategory.name ---
+
+    fun encodeCategoryOverrides(map: Map<String, AppCategory>): String =
+        encodeStringMap(
+            map.filterValues { it != AppCategory.ALL }.mapValues { it.value.name },
+        )
+
+    fun decodeCategoryOverrides(raw: String?): Map<String, AppCategory> =
+        decodeStringMap(raw).mapNotNull { (pkg, catName) ->
+            val cat = AppCategory.entries.firstOrNull { it.name == catName && it != AppCategory.ALL }
+            if (cat == null) null else pkg to cat
+        }.toMap()
 }
