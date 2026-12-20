@@ -1,0 +1,40 @@
+# Default text detection
+* text=auto
+
+# Linux shell scripts
+gradlew text eol=lf
+*.sh text eol=lf
+
+# Kotlin and Gradle
+*.kt text eol=lf
+*.kts text eol=lf
+*.gradle text eol=lf
+
+# Android resources and configuration
+*.xml text eol=lf
+*.properties text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Documentation
+*.md text eol=lf
+
+# Windows scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.jar binary
+*.zip binary
+*.ttf binary
+*.otf binary
+*.apk binary
+*.aab binary
