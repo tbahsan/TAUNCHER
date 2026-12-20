@@ -59,8 +59,6 @@ A beautiful, lightweight, fully open-source launcher for **Android 9+ (API 28+)*
 | Unit Converter (inline search) | 🔄 Planned | Not implemented |
 | Settings Search | 🔄 Planned | Not implemented |
 
-See [TAUNCHER_COMPETITIVE_ROADMAP.md](TAUNCHER_COMPETITIVE_ROADMAP.md) for the full
-breakdown and remaining work.
 
 ## Modules
 
@@ -142,7 +140,6 @@ and color accents (monochrome by default, Material You accent opt-in).
 ## Roadmap & documentation
 
 - Full plan, decisions log, and weekly roadmap: **[PROJECT.md](PROJECT.md)**
-- Competitive feature plan (what's shipped, what's next): **[TAUNCHER_COMPETITIVE_ROADMAP.md](TAUNCHER_COMPETITIVE_ROADMAP.md)**
 - Release notes: **[CHANGELOG.md](CHANGELOG.md)**
 - Detailed version history: [version_implimention.md](https://github.com/tbahsan/TAUNCHER/blob/master/version_implimention.md)
 - GitHub Pages documentation: [tbahsan.github.io/TAUNCHER](https://tbahsan.github.io/TAUNCHER/)
