@@ -133,7 +133,7 @@ never drift from the rendered UI because they read the same object.
 
 ## 5. Roadmap (solo, full-time — tight iterations)
 
-> **Status as of `v0.7.1` (2026-12-20):** Phases 0–3 are shipped; Phase 4 (`v0.7.1`) complete with web shortcuts management, icon swipe action customization, and recent searches management. Phase 5 is next (`v0.8.0`) — settings schema groundwork for `oneHandedMode` and `controlCenterContrastMode` is already persisted and backed up.
+> **Status as of `v0.8.0` (2026-12-21):** Phases 0–4 are shipped through v0.7.1 (web shortcuts management, icon swipe action customization, recent searches management). v0.8.0 is a version-bump and documentation-correction release with no runtime feature changes. Phase 5 features are next — settings schema groundwork for `oneHandedMode` and `controlCenterContrastMode` is already persisted and backed up.
 > The checklists below are the original plan and are not maintained line-by-line — see
 > the decision log (§2) and [CHANGELOG.md](CHANGELOG.md) for what actually shipped.
 
