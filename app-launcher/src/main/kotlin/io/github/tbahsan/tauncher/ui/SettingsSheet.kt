@@ -40,9 +40,11 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.tbahsan.tauncher.R
 import io.github.tbahsan.tauncher.data.AppInfo
+import io.github.tbahsan.tauncher.data.WebShortcut
 import io.github.tbahsan.tauncher.service.NotificationBadgeStore
 import io.github.tbahsan.tauncher.service.TauncherLockService
 import io.github.tbahsan.tauncher.theming.DoubleTapAction
+import io.github.tbahsan.tauncher.theming.IconSwipeAction
 import io.github.tbahsan.tauncher.theming.LauncherSettings
 import io.github.tbahsan.tauncher.theming.SearchPlacement
 
@@ -60,6 +62,7 @@ fun SettingsSheet(
     hasHiddenPin: Boolean,
     hiddenApps: List<AppInfo> = emptyList(),
     hasCrashLog: Boolean,
+    webShortcuts: List<WebShortcut>,
     onDismiss: () -> Unit,
     onSave: (LauncherSettings) -> Unit,
     onOpenCustomizeStudio: () -> Unit,
@@ -76,6 +79,11 @@ fun SettingsSheet(
     onCopyCrash: () -> Unit,
     onRerunOnboarding: () -> Unit,
     onResetHome: () -> Unit,
+    onAddWebShortcut: (name: String, url: String) -> Unit,
+    onUpdateWebShortcut: (id: String, name: String, url: String) -> Unit,
+    onRemoveWebShortcut: (id: String) -> Unit,
+    onClearRecentSearches: () -> Unit,
+    onSetIconSwipeAction: (IconSwipeAction) -> Unit,
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -246,6 +254,49 @@ fun SettingsSheet(
             }
 
             HorizontalDivider()
+
+            Section(stringResource(R.string.settings_shortcuts_title)) {
+                ShortcutsStudioTab(
+                    shortcuts = webShortcuts,
+                    onAdd = { name, url ->
+                        onAddWebShortcut(name, url)
+                    },
+                    onUpdate = { id, name, url ->
+                        onUpdateWebShortcut(id, name, url)
+                    },
+                    onRemove = { id ->
+                        onRemoveWebShortcut(id)
+                    },
+                )
+            }
+
+            Section(stringResource(R.string.settings_recent_searches)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_recent_searches),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedButton(onClick = onClearRecentSearches) {
+                        Text(stringResource(R.string.recent_searches_clear))
+                    }
+                }
+            }
+
+            Section(stringResource(R.string.settings_icon_swipe)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (act in IconSwipeAction.entries) {
+                        TauncherOptionPill(
+                            label = act.label,
+                            selected = settings.iconSwipeAction == act,
+                            onClick = { onSetIconSwipeAction(act) },
+                        )
+                    }
+                }
+            }
 
             Section(stringResource(R.string.settings_about_title)) {
                 Text(text = stringResource(R.string.settings_about_version, versionName), style = MaterialTheme.typography.bodyMedium)

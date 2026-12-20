@@ -1,20 +1,60 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+All notable changes to Tauncher will be documented in this file.
 
-## [0.6.2] — Phase 3: Retention
+## [v0.7.1] - 2026-12-20
 
-### Added
-- Configurable gestures: `SwipeDownAction.NONE`, `DoubleTapAction` + `NOTIFICATION_SHADE` / `DRAWER_SEARCH`, and `IconSwipeAction` (`NONE` / `POPUP` / `APP_INFO`) on dock and home-grid icons.
-- Ranked instant local search (`SearchLogic`) with recent search chips (deduped, capped at 8, clearable), keyboard `imePadding()` for bottom search placement, and keyboard dismiss on scroll/close.
-- Custom web shortcuts (`WebShortcut`) with Customize Studio **Links** tab (filter, add, edit, delete, URL validation, plain-language disclosure) and drawer search action pills launching `ACTION_VIEW` on explicit tap only.
-- Smart organization: per-app category overrides via context popover, non-empty category chips (`SmartOrganization`), opt-in grouped category drawer view, and Settings PIN-gated hidden-apps list with Unhide / Unhide all.
-- JVM golden tests: `SearchLogicTest`, `WebShortcutTest`, plus expanded `BackupCodecTest` and `HomeOrderLogicTest`.
-- Phase 4 schema groundwork: `oneHandedMode` and `controlCenterContrastMode` settings persisted and backed up (default `false`; UI wiring lands in `v0.7.0`).
+### Features Restored (Phase 4)
+- **Web Shortcuts Management**
+  - Add, edit, and remove web shortcuts in Settings
+  - Web shortcuts are persisted via DataStore
+  - Uses `ShortcutsStudioTab` component for easy management
+  - Validates URL format before adding
+  
+- **Icon Swipe Action Customization**
+  - Configure icon swipe-up actions in Settings: None, Quick menu, or App info
+  - Toggle icon swipe action preferences via Settings
+  - Persistent settings saved to DataStore
 
-### Fixed
-- Repaired corrupted `LauncherSettings.kt`, missing DataStore keys in `HomeLayoutRepository.kt`, misplaced keys in `SettingsRepository.kt`, missing `BackupCodec.kt` fields, and `.gitignore` regressions.
+- **Recent Searches Management**
+  - Clear all recent search history with one click
+  - "Clear" button added to Recent searches section in Settings
 
-### Security
-- Offline-first, zero tracking, zero new permissions added.
-- Maintains backward-compatible `taunch/1` JSON backup format.
+### Technical Details
+- Added `webShortcuts` state in `MainActivity`
+- Implemented web shortcuts callbacks in `LauncherViewModel`
+  - `addWebShortcut(name: String, url: String)`
+  - `updateWebShortcut(id: String, name: String, url: String)`
+  - `removeWebShortcut(id: String)`
+  - `clearRecentSearches()`
+  - `setIconSwipeAction(iconSwipeAction: IconSwipeAction)`
+- Updated `SettingsSheet` with new sections for web shortcuts, recent searches, and icon swipe action
+- Added string resources:
+  - `settings_shortcuts_title` = "Web Shortcuts"
+  - `settings_recent_searches` = "Recent searches"
+  - `recent_searches_clear` = "Clear"
+  - `settings_swipe_down` = "Swipe-down action"
+
+### Known Issues
+- None at this time
+
+## [v0.6.2] - Previous Release
+
+### Features
+- Monochrome Geometry theming engine
+- Customize Studio UI
+- Home folders
+- Long-press context menus
+- App Shortcuts
+- Notification badges
+- Double-tap lock service
+- Clock/calendar/prayer widgets
+- SAF backup/restore
+- Smart category organization
+- Hidden apps management
+- 5 language locales
+- 16-motif girih icon pack
+
+---
+
+[v0.6.2]: https://github.com/tbahsan/TAUNCHER/compare/v0.6.1...v0.6.2

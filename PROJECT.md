@@ -1,7 +1,7 @@
 # Project Plan — Open-Source Android Launcher + Icon Pack
 
 > **Living document.** Every significant decision gets logged here as we make it.
-> Last updated: 2026-12-04.
+> Last updated: 2026-12-20 (synced through `v0.6.2`).
 > **Launcher author:** Tasneem Bin Ahsan — [github.com/tbahsan](https://github.com/tbahsan).
 > **Repository:** [github.com/tbahsan/TAUNCHER](https://github.com/tbahsan/TAUNCHER) · **Application ID:** `io.github.tbahsan.tauncher` (F-Droid convention for GitHub-hosted repos — changeable before first release) · **License:** GPL-3.0 (per README).
 
@@ -9,9 +9,11 @@
 
 ## 1. Vision
 
-An aesthetic, lightweight, open-source launcher for **Android 14+ (API 34+)** with
-its own icon pack and widget set — so the whole visual experience is guaranteed,
-and the pack also works standalone in other theme-aware launchers (Nova, Lawnchair).
+An aesthetic, lightweight, open-source launcher for **Android 9+ (API 28+)** — lowered
+from API 34 in `v0.6.0` for the launcher and theming modules; the icon pack stays at
+API 34+ — with its own icon pack and widget set, so the whole visual experience is
+guaranteed, and the pack also works standalone in other theme-aware launchers
+(Nova, Lawnchair).
 
 **Non-goals (for now):** iOS-like clones, AI features, cloud sync, paid tier.
 Every feature must justify its weight.
@@ -66,6 +68,10 @@ Every feature must justify its weight.
 | 42 | Hardening & polish pass (v0.1.6) | Fixed edge-case bugs found in v0.1.5 review: (1) `HomeScreen` now scales home page count dynamically (`maxOf(3, ceil(apps/perPage))`), attaches/cleans per-page `LazyGridState` via `DisposableEffect`, supports dropping onto sparse/empty trailing pages, adds bottom clearance above the floating dock, removes the full-screen tap ripple on empty-space `combinedClickable`, memoizes `PrayerSolarEngine.compute()` per day/city rather than per clock tick, downsamples large user wallpaper photos to ≤2048 px on `Dispatchers.IO`, and wires `MotionTokens` + `ANIMATOR_DURATION_SCALE` reduce-motion into page-hop and lift animations; (2) `MainActivity` moves SAF backup read/write off the main thread onto `Dispatchers.IO` and checks for null output streams; (3) `IconPackRepository` clears caches on package changes; (4) `SystemStatusRepository` unregisters receivers/callbacks on `ViewModel.onCleared()`; (5) `ControlCenterSheet` syncs live torch state via `TorchCallback` and adds an Auto brightness reset; (6) `AppDrawerSheet` adds `navigationBarsPadding()`, bottom `contentPadding`, and `animateItem()`; (7) `docs/index.html` and `README.md` updated for `v0.1.6` honesty. Both modules bumped to 0.1.6 (code 7) | Agent review + execution 2026-12-04 |
 | 43 | Full Launcher & Production Release Pipeline (v0.2.0) | Completed the remaining core launcher, widget, and release-engineering milestones: (1) **Widgets & stacks (`WidgetShelf.kt` + `TauncherWidgets.kt`)** — built-in horizontal widget stack (Analog clock in 4 dial styles, Triple calendar, Moon & sun arc, Battery with reduce-motion charge pulse, opt-in Prayer & Qibla), global + per-widget background overrides (`Inherit`/`None`/`Soft`/`Solid`), Crisp vs Sketch widget skin, Android `AppWidgetHost` picker/hosting, and 3 lock-screen-eligible `AppWidgetProvider`s (`Clock`, `Calendar`, `Battery`); (2) **Drawer & Typography** — alphabetical A–Z index scrubber rail, apps + launcher/system quick-actions search, SAF user-installed `.ttf/.otf` font loader (`FontChoice.CUSTOM`), and `WindowSizeClass`-aware column/width scaling (`600dp`/`840dp`); (3) **QS & Triage** — second `ControlCenterTileService` QS tile, debug `StrictMode` policy, and zero-network local crash recorder with Settings "Copy last crash" clipboard triage; (4) **Engines** — leap-year-aware multi-year Bangla calendar stepping + configurable `PrayerMethod` (`Karachi`/`MWL`/`ISNA`/`Umm al-Qura`) and `hanafiAsr` toggle + expanded golden tests; (5) **Icon Pack** — native preview UI in `IconPackActivity` (`com.novalauncher.THEME` + `org.adw.launcher.THEMES`) and `tools/app_map.json` expanded to 68 app entries; (6) **Production Build & F-Droid** — R8 `assembleRelease` CI verification + `≤ 12 MB` APK size budget check, env-var release keystore signing (with `CI_SIGN_WITH_DEBUG` fallback when secrets aren't set), ProGuard keep rules, and `fastlane/metadata/android/en-US/` listing assets. Both modules bumped to `0.2.0` (`versionCode = 8`) | Agent execution 2026-12-05 |
 | 44 | International Polish, Folders, Shortcuts & Gestures (v0.3.0) | Competitive launcher polish while preserving §9 near-zero permissions: (1) **Home Folders (`HomeLayout.folders`)** — create/add/remove/rename monochrome home folders strip + modal grid backed by DataStore & `taunch/1` JSON backup; (2) **Home Context Menus & App Shortcuts (`ShortcutHelper`)** — hold-without-drag on Home or long-press on Dock/Drawer opens shared `AppActionDialog` showing live Android dynamic/manifest shortcuts (`LauncherApps.getShortcuts`), pin/home/folder controls, App info, and Uninstall; (3) **Opt-In Notification Count Badges** — `TauncherNotificationListener` (strictly local, ignoring ongoing/summary notifications, OFF by default) rendering monochrome pill counts across Home, Dock, Folders & Drawer; (4) **Configurable Double-Tap Home & Lock Service** — `DoubleTapAction` (`Off`/`Lock screen`/`App drawer`/`Control center`/`Settings`) plus opt-in `TauncherLockService` accessibility action (`canRetrieveWindowContent="false"`); (5) **Clock 12/24h & Internationalization** — `ClockTimeFormat` (`System`/`24h`/`12h`), `Locale`-aware Gregorian formatting, localized moon phases & prayer names, TalkBack headings & content descriptions, non-blocking Android Lint CI report, "About Tauncher" card, and complete 5-locale translations (`en`, `bn`, `ar`, `in`, `es`). Both modules bumped to `0.3.0` (`versionCode = 9`) | Agent execution 2026-12-05 |
+| 45 | Polish release (v0.4.0) | Sparse home grid, live Customize Studio, universal icons, frosted drawer (`77ea150`, `8a5ae20`). Both modules bumped to `0.4.0` (`versionCode = 10`) | Git history 2026-12-05 |
+| 46 | Polish release (v0.5.0) | Premium SIM top bar, on-home widget controls, clock/widget polish, control center redesign. Both modules bumped to `0.5.0` (`versionCode = 11`) | Git history 2026-12-08 |
+| 47 | Premium polish pass 1+2 (v0.6.0–v0.6.1) | Contrast/surfaces pass, presets, opt-in Material You, donation support; **launcher + theming-shared minSdk lowered 34 → 28 (Android 9+)** while the icon pack stays at minSdk 34; second contrast pass in v0.6.1 (`605b3b8`, `e24a5a4`, `2ca3530`, `68edff3`, `52dab18`, `897992c`). Both modules bumped to `0.6.1` (`versionCode = 13`) | Git history 2026-12-10 → 2026-12-17 |
+| 48 | Phase 3 retention (v0.6.2) | Configurable gestures (`SwipeDownAction.NONE`, `DoubleTapAction` notification shade / drawer search, `IconSwipeAction`), ranked instant local search + recent search chips, custom web shortcuts with Customize Studio Links tab + drawer action pills, smart category organization + Settings PIN-gated hidden-apps Unhide / Unhide all, new golden tests (`SearchLogicTest`, `WebShortcutTest`), and Phase 4 settings schema groundwork (`oneHandedMode`, `controlCenterContrastMode` — persisted/backed up, UI wiring deferred to `v0.7.1`). Both modules bumped to `0.6.2` (`versionCode = 14`). Full notes: [CHANGELOG.md](CHANGELOG.md) | Agent execution 2026-12-20 |
 
 ---
 
@@ -126,6 +132,10 @@ never drift from the rendered UI because they read the same object.
 ---
 
 ## 5. Roadmap (solo, full-time — tight iterations)
+
+> **Status as of `v0.7.1` (2026-12-20):** Phases 0–3 are shipped; Phase 4 (`v0.7.1`) complete with web shortcuts management, icon swipe action customization, and recent searches management. Phase 5 is next (`v0.8.0`) — settings schema groundwork for `oneHandedMode` and `controlCenterContrastMode` is already persisted and backed up.
+> The checklists below are the original plan and are not maintained line-by-line — see
+> the decision log (§2) and [CHANGELOG.md](CHANGELOG.md) for what actually shipped.
 
 ### Phase 0 — Skeleton ✅ (done in this scaffold)
 - [x] Monorepo: 3 modules, verified toolchain, CI workflow, GPL-3.0

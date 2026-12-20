@@ -374,6 +374,8 @@
     <string name="settings_icon_swipe">Icon swipe-up action</string>
     <string name="settings_drawer_category_groups">Group drawer apps by category</string>
     <string name="recent_searches_clear">Clear</string>
+    <string name="settings_shortcuts_title">Web Shortcuts</string>
+    <string name="settings_recent_searches">Recent searches</string>
     <string name="cant_open_link">Can\'t open link — no browser available</string>
     <string name="studio_tab_shortcuts">Links</string>
     <string name="web_shortcuts_disclosure">Links open in your browser only when you tap them. No data is sent in the background.</string>

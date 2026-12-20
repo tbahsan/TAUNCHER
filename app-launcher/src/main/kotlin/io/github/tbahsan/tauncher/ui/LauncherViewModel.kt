@@ -37,6 +37,7 @@ import io.github.tbahsan.tauncher.service.NotificationBadgeStore
 import io.github.tbahsan.tauncher.service.NotificationPreview
 import io.github.tbahsan.tauncher.theming.BuiltInWidgetKind
 import io.github.tbahsan.tauncher.theming.LauncherSettings
+import io.github.tbahsan.tauncher.theming.IconSwipeAction
 import io.github.tbahsan.tauncher.theming.ThemeMode
 import io.github.tbahsan.tauncher.theming.WidgetBgOverride
 import io.github.tbahsan.tauncher.theming.WidgetSkin
@@ -650,5 +651,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         runCatching { context.startActivity(intent) }.getOrNull()
+    }
+
+    fun setIconSwipeAction(iconSwipeAction: IconSwipeAction) {
+        viewModelScope.launch { settingsRepository.save(settings.value.copy(iconSwipeAction = iconSwipeAction)) }
     }
 }

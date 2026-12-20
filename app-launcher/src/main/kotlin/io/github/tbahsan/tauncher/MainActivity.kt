@@ -277,7 +277,9 @@ class MainActivity : ComponentActivity() {
 
             val settings by viewModel.settings.collectAsStateWithLifecycle()
             val layout by viewModel.layout.collectAsStateWithLifecycle()
+            val webShortcuts by viewModel.webShortcuts.collectAsStateWithLifecycle()
             val livePlacements by viewModel.effectivePlacements.collectAsStateWithLifecycle()
+            
             val liveHome by viewModel.homeApps.collectAsStateWithLifecycle()
             val liveDockKeys by viewModel.dockSlotKeys.collectAsStateWithLifecycle()
             val allApps by viewModel.apps.collectAsStateWithLifecycle()
@@ -616,6 +618,7 @@ class MainActivity : ComponentActivity() {
                         settings = settings,
                         homeCustom = homeCustom,
                         hasHiddenPin = layout.hiddenPinHash != null,
+                        webShortcuts = webShortcuts,
                         hiddenApps = hiddenDrawerApps,
                         hasCrashLog = crashFile.exists(),
                         onDismiss = { settingsOpen = false },
@@ -657,6 +660,11 @@ class MainActivity : ComponentActivity() {
                         },
                         onRerunOnboarding = { forceOnboarding = true },
                         onResetHome = { viewModel.resetHomeLayout() },
+                    onAddWebShortcut = { name, url -> viewModel.addWebShortcut(name, url) },
+                    onUpdateWebShortcut = { id, name, url -> viewModel.updateWebShortcut(id, name, url) },
+                    onRemoveWebShortcut = { id -> viewModel.removeWebShortcut(id) },
+                    onClearRecentSearches = { viewModel.clearRecentSearches() },
+                    onSetIconSwipeAction = { viewModel.setIconSwipeAction(it) },
                     )
                 }
 

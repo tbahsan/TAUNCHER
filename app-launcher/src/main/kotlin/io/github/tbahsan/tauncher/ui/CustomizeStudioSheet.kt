@@ -793,7 +793,7 @@ private fun MotionGesturesStudioTab(
 }
 
 @Composable
-private fun ShortcutsStudioTab(
+internal fun ShortcutsStudioTab(
     shortcuts: List<WebShortcut>,
     onAdd: (name: String, url: String) -> Unit,
     onUpdate: (id: String, name: String, url: String) -> Unit,

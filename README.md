@@ -3,15 +3,9 @@
 By **Tasneem Bin Ahsan** · [github.com/tbahsan/TAUNCHER](https://github.com/tbahsan/TAUNCHER)
 **Promo page:** [tbahsan.github.io/TAUNCHER](https://tbahsan.github.io/TAUNCHER/) — built from `docs/`, served by GitHub Pages
 
-A beautiful, lightweight, fully open-source launcher for **Android 14+**, with its own icon pack.
+A beautiful, lightweight, fully open-source launcher for **Android 9+ (API 28+)**, with its own icon pack (**Android 14+**).
 
-> **Status:** `v0.3.0` — production-ready core launcher, Monochrome Geometry theming engine,
-> Home folders, long-press context menus with live Android App Shortcuts, opt-in
-> notification badges & double-tap lock service, 12/24h & locale-aware clock/calendar/prayer
-> widgets, drawer auto-focus search, Android `AppWidgetHost`, SAF backup/restore & custom
-> fonts, 5 locales (`en`, `bn`, `ar`, `in`, `es`), R8 release CI, F-Droid `fastlane`
-> metadata, and 16-motif girih icon pack (68 app mappings). See [PROJECT.md](PROJECT.md)
-> for the full plan and decision log.
+> **Status:** `v0.7.1` — production-ready launcher with **web shortcuts management**, **icon swipe action customization**, and **recent searches management** (Phase 4).
 
 ## Modules
 
@@ -36,7 +30,7 @@ A beautiful, lightweight, fully open-source launcher for **Android 14+**, with i
 ## Tech
 
 Kotlin (AGP 9 built-in Kotlin support) · Jetpack Compose · Material 3 ·
-DataStore · minSdk 34 (Android 14) · compileSdk 37 · Gradle 9.9.3
+DataStore · minSdk 28 (Android 9; icon pack: 34) · compileSdk 37 · Gradle 9.9.3
 
 ## Building
 
